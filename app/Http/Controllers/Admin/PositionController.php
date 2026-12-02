@@ -4,16 +4,48 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Department;
+use App\Models\Division;
 use App\Models\Position;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class PositionController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $positions = Position::with('department.division')->paginate(15);
-        return view('admin.positions.index', compact('positions'));
+        $search = trim($request->input('search', ''));
+        $divisionId = $request->input('division_id', '');
+        $departmentId = $request->input('department_id', '');
+
+        $query = Position::with('department.division');
+
+        if ($search !== '') {
+            $query->where('name', 'LIKE', '%' . $search . '%');
+        }
+
+        if ($divisionId !== '') {
+            $query->whereHas('department', function ($q) use ($divisionId) {
+                $q->withTrashed()->where('division_id', $divisionId);
+            });
+        }
+
+        if ($departmentId !== '') {
+            $query->where('department_id', $departmentId);
+        }
+
+        $positions = $query->orderBy('name', 'ASC')->paginate(15)->withQueryString();
+
+        $divisions = Division::with(['departments' => function ($q) {
+            $q->orderBy('name', 'ASC');
+        }])->orderBy('name', 'ASC')->get();
+
+        return view('admin.positions.index', compact(
+            'positions',
+            'divisions',
+            'search',
+            'divisionId',
+            'departmentId'
+        ));
     }
 
     public function create()

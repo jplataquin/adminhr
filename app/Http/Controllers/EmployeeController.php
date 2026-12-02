@@ -764,7 +764,11 @@ class EmployeeController extends Controller
             },'style'=>'min-width:100px;text-align:center'],
 
             'Employment Start Date' => ['key'=>'employment_start_date','style'=>'min-width:200px;text-align:center'],
-            'Employment End Date'   => ['key'=>'employment_end_data','style'=>'min-width:200px;text-align:center'],
+            'Employment End Date'   => ['key'=>'employment_end_date','style'=>'min-width:200px;text-align:center'],
+            'Tenure (Months)'       => ['key'=>function($data){
+                $tenure = $data->tenure_months;
+                return $tenure !== null ? $tenure . ' ' . \Illuminate\Support\Str::plural('month', $tenure) : '-';
+            },'style'=>'min-width:150px;text-align:center'],
             
             'Email'                     => ['key'=>'email','style'=>'min-width:250px;text-align:center'],
             'Mobile No.'                => ['key'=>'mobile_no','style'=>'min-width:100px'],

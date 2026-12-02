@@ -29,6 +29,53 @@
                 </div>
             @endif
 
+            <!-- Filter Controls -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <form method="GET" action="{{ route('admin.positions.index') }}" class="row g-3 align-items-end" id="filterForm">
+                        <div class="col-md-4">
+                            <label for="search" class="form-label small text-muted font-weight-bold">Position Title</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Search position title...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="division_id" class="form-label small text-muted font-weight-bold">Division</label>
+                            <select class="form-select" id="division_id" name="division_id">
+                                <option value="">All Divisions</option>
+                                @foreach ($divisions as $division)
+                                    <option value="{{ $division->id }}" {{ (string)$divisionId === (string)$division->id ? 'selected' : '' }}>
+                                        {{ $division->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="department_id" class="form-label small text-muted font-weight-bold">Department</label>
+                            <select class="form-select" id="department_id" name="department_id">
+                                <option value="">All Departments</option>
+                                @foreach ($divisions as $division)
+                                    @foreach ($division->departments as $department)
+                                        <option value="{{ $department->id }}" data-division-id="{{ $division->id }}" {{ (string)$departmentId === (string)$department->id ? 'selected' : '' }}>
+                                            {{ $department->name }}
+                                        </option>
+                                    @endforeach
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex gap-2">
+                            <button type="submit" class="btn btn-warning text-dark font-weight-bold flex-grow-1">
+                                <i class="bi bi-funnel-fill me-1"></i> Filter
+                            </button>
+                            <a href="{{ route('admin.positions.index') }}" class="btn btn-outline-secondary" title="Reset Filters">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             <!-- List Table -->
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-0">
@@ -83,7 +130,11 @@
                                     <tr>
                                         <td colspan="7" class="text-center py-5 text-white-50">
                                             <div class="fs-4 mb-2"><i class="bi bi-info-circle"></i></div>
-                                            No positions are configured yet.
+                                            @if ($search !== '' || $divisionId !== '' || $departmentId !== '')
+                                                No positions found matching your criteria.
+                                            @else
+                                                No positions are configured yet.
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforelse
@@ -99,4 +150,44 @@
             </div>
         </div>
     </div>
+
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function() {
+            const divisionSelect = document.getElementById('division_id');
+            const departmentSelect = document.getElementById('department_id');
+            const departmentOptions = departmentSelect.querySelectorAll('option');
+
+            function updateDepartmentOptions() {
+                const selectedDivisionId = divisionSelect.value;
+                let currentDeptStillVisible = false;
+
+                departmentOptions.forEach(opt => {
+                    if (opt.value === '') {
+                        opt.hidden = false;
+                        opt.style.display = '';
+                        return;
+                    }
+
+                    const deptDivisionId = opt.getAttribute('data-division-id');
+                    if (!selectedDivisionId || deptDivisionId === selectedDivisionId) {
+                        opt.hidden = false;
+                        opt.style.display = '';
+                        if (opt.value === departmentSelect.value) {
+                            currentDeptStillVisible = true;
+                        }
+                    } else {
+                        opt.hidden = true;
+                        opt.style.display = 'none';
+                    }
+                });
+
+                if (departmentSelect.value !== '' && !currentDeptStillVisible) {
+                    departmentSelect.value = '';
+                }
+            }
+
+            divisionSelect.addEventListener('change', updateDepartmentOptions);
+            updateDepartmentOptions();
+        });
+    </script>
 </x-app-layout>

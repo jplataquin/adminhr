@@ -10,6 +10,7 @@ use App\Models\LedgerAccount;
 use App\Models\LedgerType;
 use App\Models\LedgerEntry;
 use Illuminate\Support\Facades\Storage;
+use Carbon\Carbon;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -794,6 +795,43 @@ it('renders empty state on print page when no employees match filters', function
     $response->assertOk();
     $response->assertSee('No employees found matching the current applied filters.');
 });
+
+it('calculates and renders tenure in months on the employee print page for both fixed and ongoing employment', function () {
+    $empWithEndDate = createTestEmployee($this->user, [
+        'firstname' => 'EndedTenureEmp',
+        'employment_start_date' => '2023-01-01',
+        'employment_end_date' => '2024-01-01',
+    ]);
+
+    $sixMonthsAgo = Carbon::now()->subMonths(6)->format('Y-m-d');
+    $empOngoing = createTestEmployee($this->user, [
+        'firstname' => 'OngoingTenureEmp',
+        'employment_start_date' => $sixMonthsAgo,
+        'employment_end_date' => null,
+    ]);
+
+    $response = $this->actingAs($this->user)->get('/employees/print');
+
+    $response->assertOk();
+    $response->assertSee('Tenure (Months)');
+    $response->assertSee('12 months');
+    $response->assertSee('6 months');
+});
+
+it('correctly calculates tenure in months on the Employee model', function () {
+    $employee = new Employee();
+    expect($employee->getTenureMonths())->toBeNull();
+
+    $employee->employment_start_date = '2023-01-01';
+    $employee->employment_end_date = '2023-07-01';
+    expect($employee->getTenureMonths())->toBe(6);
+    expect($employee->tenure_months)->toBe(6);
+
+    $employee->employment_end_date = null;
+    $asOf = Carbon::parse('2024-01-01');
+    expect($employee->getTenureMonths($asOf))->toBe(12);
+});
+
 
 
 

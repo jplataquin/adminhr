@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\LedgerAccount;
 use App\Models\Ledger;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class Employee extends Model
 {
@@ -200,6 +201,25 @@ class Employee extends Model
         ]);
 
         return implode(' ', $parts);
+    }
+
+    public function getTenureMonths($asOf = null): ?int
+    {
+        if (empty($this->employment_start_date)) {
+            return null;
+        }
+
+        $startDate = Carbon::parse($this->employment_start_date);
+        $endDate = !empty($this->employment_end_date)
+            ? Carbon::parse($this->employment_end_date)
+            : ($asOf ? Carbon::parse($asOf) : Carbon::now());
+
+        return (int) $startDate->diffInMonths($endDate);
+    }
+
+    public function getTenureMonthsAttribute(): ?int
+    {
+        return $this->getTenureMonths();
     }
 
     public static function division_options($key = null){
