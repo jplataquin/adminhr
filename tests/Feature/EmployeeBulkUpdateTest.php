@@ -404,3 +404,126 @@ it('cleans up legacy and invalid department data using the artisan command', fun
     expect($employee2->department_id)->toBeNull();
     expect($employee3->department_id)->toBe($valid_dept3->id);
 });
+
+it('rejects bulk update when employment end date is before employment start date', function () {
+    $division = Division::where('code', 'ADMNHR')->first() ?? Division::first();
+    $department = Department::where('code', 'PURCHA')->first() ?? Department::first();
+    $position = Position::where('code', 'ADHRST')->first() ?? Position::first();
+
+    $employee = createEmployee($this->user, [
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'employment_start_date' => '2023-01-01',
+    ]);
+
+    $payload = [
+        'rows' => [
+            [
+                'id' => $employee->id,
+                'prefix' => 'Mr.',
+                'firstname' => 'InvalidEnd',
+                'middlename' => null,
+                'lastname' => 'DateTest',
+                'suffix' => null,
+                'birthdate' => '1990-01-01',
+                'gender' => 'M',
+                'marital_status' => 'SING',
+                'religion' => null,
+                'mobile_no' => null,
+                'email' => null,
+                'current_address' => '123 St',
+                'permanent_address' => '123 St',
+                'employment_start_date' => '2023-06-01',
+                'employment_end_date' => '2023-05-31',
+                'employment_status' => 'REGU',
+                'duty_status' => 'ONDU',
+                'division_id' => $division->id,
+                'department_id' => $department->id,
+                'position_id' => $position->id,
+                'sss' => null,
+                'philhealth' => null,
+                'pagibig' => null,
+                'tin' => null,
+                'passport_no' => null,
+                'drivers_license_no' => null,
+                'educational_attainment' => 'BD',
+                'school_university' => null,
+                'degree' => null,
+                'bank_name' => null,
+                'bank_account_no' => null,
+                'emergency_contact_person' => null,
+                'emergency_contact_no' => null,
+            ]
+        ]
+    ];
+
+    $response = $this->actingAs($this->user)->postJson('/employees/bulk-update/commit', $payload);
+
+    $response->assertStatus(200);
+    $response->assertJsonPath('status', -2);
+    $response->assertJsonStructure(['errors']);
+    $response->assertJsonPath("errors.{$employee->id}.employment_end_date.0", "The employment end date field must be a date after or equal to employment start date.");
+});
+
+it('accepts bulk update when employment end date is equal to or after employment start date', function () {
+    $division = Division::where('code', 'ADMNHR')->first() ?? Division::first();
+    $department = Department::where('code', 'PURCHA')->first() ?? Department::first();
+    $position = Position::where('code', 'ADHRST')->first() ?? Position::first();
+
+    $employee = createEmployee($this->user, [
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'employment_start_date' => '2023-01-01',
+    ]);
+
+    $payload = [
+        'rows' => [
+            [
+                'id' => $employee->id,
+                'prefix' => 'Mr.',
+                'firstname' => 'ValidEnd',
+                'middlename' => null,
+                'lastname' => 'DateTest',
+                'suffix' => null,
+                'birthdate' => '1990-01-01',
+                'gender' => 'M',
+                'marital_status' => 'SING',
+                'religion' => null,
+                'mobile_no' => null,
+                'email' => null,
+                'current_address' => '123 St',
+                'permanent_address' => '123 St',
+                'employment_start_date' => '2023-06-01',
+                'employment_end_date' => '2023-06-01',
+                'employment_status' => 'CONT',
+                'duty_status' => 'ONDU',
+                'division_id' => $division->id,
+                'department_id' => $department->id,
+                'position_id' => $position->id,
+                'sss' => null,
+                'philhealth' => null,
+                'pagibig' => null,
+                'tin' => null,
+                'passport_no' => null,
+                'drivers_license_no' => null,
+                'educational_attainment' => 'BD',
+                'school_university' => null,
+                'degree' => null,
+                'bank_name' => null,
+                'bank_account_no' => null,
+                'emergency_contact_person' => null,
+                'emergency_contact_no' => null,
+            ]
+        ]
+    ];
+
+    $response = $this->actingAs($this->user)->postJson('/employees/bulk-update/commit', $payload);
+
+    $response->assertStatus(200);
+    $response->assertJsonPath('status', 1);
+
+    $employee->refresh();
+    expect($employee->employment_start_date)->toBe('2023-06-01');
+    expect($employee->employment_end_date)->toBe('2023-06-01');
+});
+

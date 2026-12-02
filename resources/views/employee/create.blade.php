@@ -193,11 +193,33 @@
             employment_end_date
         ]);
 
+        const updateEndDateMin = () => {
+            if (employment_start_date.value) {
+                employment_end_date.min = employment_start_date.value;
+            } else {
+                employment_end_date.removeAttribute('min');
+            }
+        };
+
+        employment_start_date.addEventListener('change', updateEndDateMin);
+        employment_start_date.addEventListener('input', updateEndDateMin);
+        updateEndDateMin();
+
         cancelBtn.onclick = (e)=>{
             window.$url('/employees');
         }
         
         submitBtn.onclick = (e)=>{
+            if (employment_start_date.value && employment_end_date.value && employment_end_date.value < employment_start_date.value) {
+                $ui.showError({
+                    status: -2,
+                    data: {
+                        employment_end_date: ['The employment end date must be a date after or equal to employment start date.']
+                    }
+                });
+                return false;
+            }
+
             $ui.blockUI();
 
             $_POST('/api/employee/create',{

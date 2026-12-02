@@ -9,6 +9,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\File;
 use App\Models\Employee;
+use App\Models\Division;
+use App\Models\Department;
 use App\Models\Ledger;
 use App\Models\LedgerAccount;
 use App\Rules\UploadExists;
@@ -214,7 +216,11 @@ class EmployeeController extends Controller
                 'required',
                 'date_format:Y-m-d'
             ],
-            
+            'employment_end_date'         => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after_or_equal:employment_start_date'
+            ],
             'employment_status'         => [
                 'required',
                 'in:'.$this->format_in( $employee->employment_status_options() )
@@ -247,11 +253,12 @@ class EmployeeController extends Controller
             'emergency_contact_no'      => ['max:255'],
         ];
 
-        if( ! in_array($data['employment_status'],['REGU','PROB']) ){
+        if( ! in_array($data['employment_status'] ?? null, ['REGU','PROB']) ){
 
             $rules['employment_end_date'] = [
                 'required',
-                'date_format:Y-m-d'    
+                'date_format:Y-m-d',
+                'after_or_equal:employment_start_date'
             ];
         }
 
@@ -328,6 +335,11 @@ class EmployeeController extends Controller
                 'required',
                 'date_format:Y-m-d'
             ],
+            'employment_end_date'         => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after_or_equal:employment_start_date'
+            ],
             'employment_status'         => [
                 'required',
                 'in:'.$this->format_in( $employee->employment_status_options() )
@@ -360,11 +372,12 @@ class EmployeeController extends Controller
             'emergency_contact_no'      => ['max:255'],
         ];
 
-        if( ! in_array($data['employment_status'],['REGU','PROB']) ){
+        if( ! in_array($data['employment_status'] ?? null, ['REGU','PROB']) ){
 
             $rules['employment_end_date'] = [
                 'required',
-                'date_format:Y-m-d'    
+                'date_format:Y-m-d',
+                'after_or_equal:employment_start_date'
             ];
         }
 
@@ -406,7 +419,7 @@ class EmployeeController extends Controller
         $current_address                = $request->input('current_address');
         $permanent_address              = $request->input('permanent_address');
         $employment_start_date          = $request->input('employment_start_date');
-        $employment_end_date            = $request->input('employment_end_date');
+        $employment_end_date            = $request->input('employment_end_date') ?: null;
         $employment_status              = $request->input('employment_status');
         $duty_status                    = $request->input('duty_status');
         $division_id                    = $request->input('division_id');
@@ -530,7 +543,7 @@ class EmployeeController extends Controller
         $current_address                = $request->input('current_address');
         $permanent_address              = $request->input('permanent_address');
         $employment_start_date          = $request->input('employment_start_date');
-        $employment_end_date            = $request->input('employment_end_date');
+        $employment_end_date            = $request->input('employment_end_date') ?: null;
         $employment_status              = $request->input('employment_status');
         $duty_status                    = $request->input('duty_status');
         $division_id                    = $request->input('division_id');
@@ -888,36 +901,90 @@ class EmployeeController extends Controller
 
     public function print(Request $request){
 
-        $employees = new Employee();
+        $query         = trim($request->input('query') ?? '');
+        $status        = $request->input('employment_status') ?: ($request->input('status') ?? '');
+        $division_id   = $request->input('division_id') ?? '';
+        $department_id = $request->input('department_id') ?? '';
 
-        $employees = $employees->orderBy('id','ASC');
+        $employeeQuery = Employee::query()->with(['division', 'department', 'position']);
 
-        $employees = $employees->get();
+        if ($query !== '') {
+            $terms = array_filter(explode(' ', $query));
+            $employeeQuery->where(function ($q) use ($terms) {
+                foreach ($terms as $term) {
+                    $q->where(function ($sub) use ($term) {
+                        $sub->where('firstname', 'LIKE', '%' . $term . '%')
+                            ->orWhere('middlename', 'LIKE', '%' . $term . '%')
+                            ->orWhere('lastname', 'LIKE', '%' . $term . '%');
+                    });
+                }
+            });
+        }
+
+        if ($status !== '') {
+            $employeeQuery->where('employment_status', '=', $status);
+        }
+
+        if ($division_id !== '') {
+            $employeeQuery->where('division_id', '=', $division_id);
+        }
+
+        if ($department_id !== '') {
+            $employeeQuery->where('department_id', '=', $department_id);
+        }
+
+        $employees = $employeeQuery->orderBy('lastname', 'ASC')->orderBy('firstname', 'ASC')->get();
 
         $divisions = [];
 
-        foreach($employees as $employee){
+        foreach ($employees as $employee) {
+            $divisionName   = $employee->division?->name ?? 'Unassigned Division';
+            $departmentName = $employee->department?->name ?? 'Unassigned Department';
 
-            if(!isset($divisions[$employee->division])){
-                $divisions[$employee->division] = [];
+            if (!isset($divisions[$divisionName])) {
+                $divisions[$divisionName] = [];
             }
 
+            if (!isset($divisions[$divisionName][$departmentName])) {
+                $divisions[$divisionName][$departmentName] = [];
+            }
 
-            $divisions[$employee->division][] = $employee;
+            $divisions[$divisionName][$departmentName][] = $employee;
         }
 
-        $headers = $this->table_headers();
-        
         ksort($divisions);
-       
-        
-        $division_options = Employee::division_options();
+        foreach ($divisions as $divName => &$deptGroups) {
+            ksort($deptGroups);
+        }
+        unset($deptGroups);
 
-        return view('employee/print',[
-            'divisions'             => $divisions,
-            'headers'               => $headers,
-            'division_options'      => $division_options,
-            'now'                   => Carbon::now()
+        $appliedFilters = [];
+        if ($query !== '') {
+            $appliedFilters['Search'] = $query;
+        }
+        if ($status !== '') {
+            $statusOptions = (array) Employee::employment_status_options();
+            $appliedFilters['Employment Status'] = $statusOptions[$status] ?? $status;
+        }
+        if ($division_id !== '') {
+            $div = Division::find($division_id);
+            $appliedFilters['Division'] = $div ? $div->name : ('Division #' . $division_id);
+        }
+        if ($department_id !== '') {
+            $dept = Department::find($department_id);
+            $appliedFilters['Department'] = $dept ? $dept->name : ('Department #' . $department_id);
+        }
+
+        $employment_status_options = (array) Employee::employment_status_options();
+        $duty_status_options       = (array) Employee::duty_status_options();
+
+        return view('employee/print', [
+            'divisions'                 => $divisions,
+            'totalCount'                => $employees->count(),
+            'appliedFilters'            => $appliedFilters,
+            'employment_status_options' => $employment_status_options,
+            'duty_status_options'       => $duty_status_options,
+            'now'                       => Carbon::now()
         ]);
     }
 
@@ -1108,7 +1175,7 @@ class EmployeeController extends Controller
             'current_address' => 'required|max:600',
             'permanent_address' => 'required|max:600',
             'employment_start_date' => 'required|date_format:Y-m-d',
-            'employment_end_date' => 'nullable|date_format:Y-m-d',
+            'employment_end_date' => 'nullable|date_format:Y-m-d|after_or_equal:employment_start_date',
             'employment_status' => 'required|in:' . $this->format_in($employee->employment_status_options()),
             'duty_status' => 'required|in:' . $this->format_in($employee->duty_status_options()),
             'division_id' => 'required|exists:divisions,id',
@@ -1130,7 +1197,7 @@ class EmployeeController extends Controller
         ];
 
         if (isset($row['employment_status']) && !in_array($row['employment_status'], ['REGU', 'PROB'])) {
-            $rules['employment_end_date'] = 'required|date_format:Y-m-d';
+            $rules['employment_end_date'] = 'required|date_format:Y-m-d|after_or_equal:employment_start_date';
         }
 
         if (!empty($row['division'])) {

@@ -1,208 +1,489 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
-<!--[if lt IE 7]>      <html class="no-js lt-ie9 lt-ie8 lt-ie7"> <![endif]-->
-<!--[if IE 7]>         <html class="no-js lt-ie9 lt-ie8"> <![endif]-->
-<!--[if IE 8]>         <html class="no-js lt-ie9"> <![endif]-->
-<!--[if gt IE 8]><!--> <html class="no-js" lang="en-US"> <!--<![endif]-->
+<html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <link rel="pingback" href="https: //domainname.com/xmlrpc.php" />
-        <title>Employee Masterlist - {{$now}}</title>
-        <!-- style and script resources -->
-        <link rel="stylesheet" href="" media="all">
-        <script type="text/javascript">
-            window.$base_url = '{{ url('') }}';
-        </script>
-        <!--meta properties -->
-        <meta name="description" content=" Your site description." />
-        <!--detailed robots meta https://developers.google.com/search/reference/robots_meta_tag -->
-        <meta name="robots" content="index, follow, max-snippet: -1, max-image-preview:large, max-video-preview: -1" />
-        <link rel="canonical" href="" />
-        <!--open graph meta tags for social sites and search engines-->
-        <meta property="og:locale" content="en_US" />
-        <meta property="og:type" content="website" />
-        <meta property="og:title" content="  Opengraph content 25 char are best" />
-        <meta property="og:description" content="  #description." />
-        <meta property="og:url" content="" />
-        <meta property="og:site_name" content="" />
-        <meta property="og:image" content="images//hom-banner-compressed.jpg" />
-        <meta property="og:image:secure_url" content="images//hom-banner-compressed.jpg" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="660" />
-        <!--twitter description-->
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:description" content="." />
-        <meta name="twitter:title" content="" />
-        <meta name="twitter:site" content="@" />
-        <meta name="twitter:image" content="images/hom-banner-compressed.jpg" />
-        <meta name="twitter:creator" content="@" />
-        <!--opengraph tags for location or address for information panel in google-->
-        <meta name="og:latitude" content="" />
-        <meta name="og:longitude" content="" />
-        <meta name="og:street-address" content="" />
-        <meta name="og:locality" content="" />
-        <meta name="og:region" content="" />
-        <meta name="og:postal-code" content="" />
-        <meta name="og:country-name" content="" />
-        <!--search engine verification-->
-        <meta name="google-site-verification" content="" />
-        <meta name="yandex-verification" content="" />
-        <!--powered by meta-->
-        <meta name="generator" content="" />
-        <!-- Site fevicon icons -->
-        <meta name="msapplication-TileImage" content="images/icon/cropped-cropped-favicon-1-1-270x270.png" />
-
+        <title>Employee Masterlist - {{ $now->format('Y-m-d') }}</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
         <style>
-                        table{
+            *, *::before, *::after {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+                font-size: 11px;
+                line-height: 1.4;
+                color: #212529;
+                background-color: #f4f6f9;
+                margin: 0;
+                padding: 20px;
+            }
+
+            .no-print {
+                margin-bottom: 20px;
+            }
+
+            .toolbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                max-width: 1200px;
+                margin: 0 auto 16px auto;
+                padding: 12px 18px;
+                background-color: #ffffff;
+                border: 1px solid #dee2e6;
+                border-radius: 6px;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            }
+
+            .toolbar-actions {
+                display: flex;
+                gap: 8px;
+            }
+
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 14px;
+                font-size: 13px;
+                font-weight: 500;
+                border-radius: 4px;
+                border: 1px solid transparent;
+                cursor: pointer;
+                text-decoration: none;
+                transition: background-color 0.15s ease-in-out;
+            }
+
+            .btn-primary {
+                background-color: #0d6efd;
+                color: #ffffff;
+                border-color: #0d6efd;
+            }
+
+            .btn-primary:hover {
+                background-color: #0b5ed7;
+            }
+
+            .btn-secondary {
+                background-color: #6c757d;
+                color: #ffffff;
+                border-color: #6c757d;
+            }
+
+            .btn-secondary:hover {
+                background-color: #5c636a;
+            }
+
+            .print-container {
+                max-width: 1200px;
+                margin: 0 auto;
+                background-color: #ffffff;
+                padding: 30px;
+                border: 1px solid #dee2e6;
+                border-radius: 6px;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            }
+
+            .report-header {
+                border-bottom: 2px solid #212529;
+                padding-bottom: 14px;
+                margin-bottom: 24px;
+            }
+
+            .report-title-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                margin-bottom: 10px;
+            }
+
+            .report-title {
+                font-size: 22px;
+                font-weight: 700;
+                margin: 0;
+                color: #1a1e21;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+            .report-meta {
+                text-align: right;
+                font-size: 11px;
+                color: #555555;
+            }
+
+            .filters-section {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                font-size: 11px;
+                margin-top: 8px;
+                padding: 8px 12px;
+                background-color: #f8f9fa;
+                border: 1px solid #e9ecef;
+                border-radius: 4px;
+            }
+
+            .filter-label {
+                font-weight: 600;
+                color: #495057;
+                margin-right: 4px;
+            }
+
+            .filter-chip {
+                display: inline-block;
+                padding: 2px 8px;
+                background-color: #e7f1ff;
+                color: #0d6efd;
+                border: 1px solid #b6d4fe;
+                border-radius: 3px;
+                font-size: 11px;
+            }
+
+            .division-group {
+                margin-bottom: 28px;
+                page-break-inside: auto;
+            }
+
+            .division-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 8px 12px;
+                background-color: #e9ecef;
+                border-left: 4px solid #0d6efd;
+                margin-bottom: 14px;
+            }
+
+            .division-title {
+                font-size: 15px;
+                font-weight: 700;
+                margin: 0;
+                color: #212529;
+            }
+
+            .division-count {
+                font-size: 11px;
+                font-weight: 600;
+                color: #495057;
+            }
+
+            .department-group {
+                margin-bottom: 18px;
+                padding-left: 8px;
+                page-break-inside: avoid;
+            }
+
+            .department-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 4px 8px;
+                background-color: #f1f3f5;
+                border-left: 3px solid #6c757d;
+                margin-bottom: 8px;
+            }
+
+            .department-title {
+                font-size: 13px;
+                font-weight: 600;
+                margin: 0;
+                color: #343a40;
+            }
+
+            .department-count {
+                font-size: 11px;
+                color: #6c757d;
+            }
+
+            .table-wrapper {
                 width: 100%;
+                overflow-x: auto;
+                margin-bottom: 8px;
             }
 
-            table, figure {
-                page-break-inside: avoid; /* Prevent the table from breaking across pages */
-            }
-
-            table, tr, td, th {
-                border: solid 1px #000000;
+            table {
+                width: 100%;
                 border-collapse: collapse;
+                font-size: 10.5px;
             }
 
-            
-            th, td {
-                vertical-align: text-top;
-                padding: 3px;
+            table, th, td {
+                border: 1px solid #ced4da;
             }
 
-            .text-center{
-                text-align:center;
+            th {
+                background-color: #f8f9fa;
+                font-weight: 600;
+                text-align: left;
+                padding: 6px 8px;
+                color: #212529;
             }
 
-            .text-right{
-                text-align:right;
+            td {
+                padding: 5px 8px;
+                vertical-align: middle;
             }
 
-            .text-left{
-                text-align:left;
+            tr:nth-child(even) td {
+                background-color: #fafbfc;
             }
-            
-            .mt-10px{
-                margin-top:10px !important;
+
+            .text-center {
+                text-align: center;
             }
-            
+
+            .text-right {
+                text-align: right;
+            }
+
+            .font-mono {
+                font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            }
+
+            .font-bold {
+                font-weight: 600;
+            }
+
+            .badge {
+                display: inline-block;
+                padding: 2px 6px;
+                font-size: 10px;
+                font-weight: 600;
+                border-radius: 3px;
+                text-align: center;
+            }
+
+            .badge-status {
+                background-color: #e9ecef;
+                color: #495057;
+            }
+
+            .empty-state {
+                text-align: center;
+                padding: 40px 20px;
+                color: #6c757d;
+                font-size: 14px;
+                background-color: #f8f9fa;
+                border: 1px dashed #dee2e6;
+                border-radius: 4px;
+            }
+
+            .report-footer {
+                margin-top: 24px;
+                padding-top: 10px;
+                border-top: 1px solid #dee2e6;
+                display: flex;
+                justify-content: space-between;
+                font-size: 10px;
+                color: #6c757d;
+            }
+
             @media print {
                 @page {
-                    margin: 0.25in;
+                    size: landscape;
+                    margin: 0.35in;
                 }
 
-                body{
-                    font-size: 10px;
-                }
-
-                section {
-                    page-break-after: always; /* Start a new page after <section> elements */
-                }
-
-                table{
-                    width: 100%;
-                }
-
-                table, figure {
-                    page-break-inside: avoid; /* Prevent the table from breaking across pages */
-                }
-
-                table, tr, td, th {
-                    border: solid 1px #000000;
-                    border-collapse: collapse;
-                }
-
-                th, td {
-                    vertical-align: text-top;
-                    padding: 3px;
-                }
-
-                .text-center{
-                    text-align:center;
-                }
-
-                .text-right{
-                    text-align:right;
-                }
-
-                .mt-10px{
-                    margin-top:10px !important;
+                body {
+                    background: none !important;
+                    padding: 0 !important;
+                    margin: 0 !important;
+                    font-size: 9.5pt;
+                    color: #000000;
                 }
 
                 .no-print {
-                    display: none;
+                    display: none !important;
+                }
+
+                .print-container {
+                    max-width: 100% !important;
+                    border: none !important;
+                    box-shadow: none !important;
+                    padding: 0 !important;
+                    border-radius: 0 !important;
+                }
+
+                .division-group {
+                    page-break-inside: auto;
+                    margin-bottom: 20px;
+                }
+
+                .department-group {
+                    page-break-inside: avoid;
+                    margin-bottom: 14px;
+                    padding-left: 0;
+                }
+
+                table {
+                    width: 100%;
+                    page-break-inside: auto;
+                    border-collapse: collapse;
+                }
+
+                table, th, td {
+                    border: 1px solid #000000 !important;
+                }
+
+                th {
+                    background-color: #e9ecef !important;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+
+                tr:nth-child(even) td {
+                    background-color: #f9f9f9 !important;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+
+                tr {
+                    page-break-inside: avoid;
+                    page-break-after: auto;
+                }
+
+                thead {
+                    display: table-header-group;
+                }
+
+                .division-header {
+                    background-color: #e9ecef !important;
+                    border-left: 4px solid #000000 !important;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+
+                .department-header {
+                    background-color: #f8f9fa !important;
+                    border-left: 3px solid #666666 !important;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
                 }
             }
-
         </style>
-        <!--complete list of meta tags at - https://gist.github.com/lancejpollard/1978404 -->
     </head>
     <body>
-        <!--[if lt IE 7]>
-            <p class="browsehappy">You are using an <strong>outdated</strong> browser. Please <a href="#">upgrade your browser</a> to improve your experience.</p>
-        <![endif]-->
-        
-        <h3>As of {{$now}}</h3>
-        <br><br>
-        @foreach($divisions as $division => $employees)
-        <h1>{{ $division_options->$division }}</h1>
-        <table border="1">
-            <tr>
-                @foreach($headers as $title=>$key)
-                    <th>
-                        {{$title}}
-                    </th>
-                @endforeach
-            </tr>
-            @foreach($employees as $employee)
-            <tr>
-                @foreach($headers as $title=>$key)
-                    
-                    @if(is_array($key))
-                        <td style="{{ $key['style'] }}">
-                            @if( is_callable($key['key']) )
+        <div class="no-print">
+            <div class="toolbar">
+                <div>
+                    <strong>Print Preview</strong> &mdash; {{ $totalCount }} {{ Str::plural('employee', $totalCount) }}
+                </div>
+                <div class="toolbar-actions">
+                    <button type="button" class="btn btn-primary" onclick="window.print()">
+                        <i class="bi bi-printer"></i> Print
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="window.close()">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
 
-                                {{$key['key']($employee)}}
-                            
-                            @else
+        <div class="print-container">
+            <div class="report-header">
+                <div class="report-title-row">
+                    <div>
+                        <h1 class="report-title">Employee Masterlist</h1>
+                    </div>
+                    <div class="report-meta">
+                        <div><strong>Date:</strong> {{ $now->format('F d, Y h:i A') }}</div>
+                        <div><strong>Total Records:</strong> {{ number_format($totalCount) }}</div>
+                    </div>
+                </div>
 
-                                @php 
-                                
-                                    $row_key = $key['key'] 
-                                
-                                @endphp
-
-                                {{$employee->$row_key}}
-
-                            @endif
-                        </td>
-
+                <div class="filters-section">
+                    <span class="filter-label">Applied Filters:</span>
+                    @if(!empty($appliedFilters))
+                        @foreach($appliedFilters as $filterKey => $filterVal)
+                            <span class="filter-chip"><strong>{{ $filterKey }}:</strong> {{ $filterVal }}</span>
+                        @endforeach
                     @else
-                        <td>
-                            @if( is_callable($key) )
-
-                                {{$key($employee)}}
-                            
-                            @else
-                            
-                                {{$employee->$key}}
-
-                            @endif
-                        </td>
+                        <span>All Employees (No filters applied)</span>
                     @endif
-                    
-                @endforeach
-            </tr>
-            @endforeach
-        </table>
-        <br><br>
-        @endforeach
-        
-        <script type="module">
-        </script>
+                </div>
+            </div>
+
+            @if(empty($divisions))
+                <div class="empty-state">
+                    <p>No employees found matching the current applied filters.</p>
+                </div>
+            @else
+                <div class="report-body">
+                    @foreach($divisions as $divisionName => $departments)
+                        @php
+                            $divTotal = 0;
+                            foreach($departments as $deptEmps) {
+                                $divTotal += count($deptEmps);
+                            }
+                        @endphp
+                        <div class="division-group">
+                            <div class="division-header">
+                                <h2 class="division-title">Division: {{ $divisionName }}</h2>
+                                <span class="division-count">{{ $divTotal }} {{ Str::plural('employee', $divTotal) }}</span>
+                            </div>
+
+                            <div class="division-departments">
+                                @foreach($departments as $departmentName => $deptEmployees)
+                                    <div class="department-group">
+                                        <div class="department-header">
+                                            <h3 class="department-title">Department: {{ $departmentName }}</h3>
+                                            <span class="department-count">{{ count($deptEmployees) }} {{ Str::plural('employee', count($deptEmployees)) }}</span>
+                                        </div>
+
+                                        <div class="table-wrapper">
+                                            <table>
+                                                <thead>
+                                                    <tr>
+                                                        <th class="text-center" style="width: 40px;">#</th>
+                                                        <th class="text-center" style="width: 75px;">ID</th>
+                                                        <th>Name</th>
+                                                        <th>Position</th>
+                                                        <th class="text-center" style="width: 125px;">Employment Status</th>
+                                                        <th class="text-center" style="width: 100px;">Duty Status</th>
+                                                        <th class="text-center" style="width: 95px;">Start Date</th>
+                                                        <th class="text-center" style="width: 95px;">End Date</th>
+                                                        <th style="width: 120px;">Contact No.</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach($deptEmployees as $idx => $emp)
+                                                        <tr>
+                                                            <td class="text-center">{{ $idx + 1 }}</td>
+                                                            <td class="text-center font-mono">{{ str_pad($emp->id, 6, '0', STR_PAD_LEFT) }}</td>
+                                                            <td class="font-bold">{{ $emp->full_name }}</td>
+                                                            <td>{{ $emp->position?->name ?? '-' }}</td>
+                                                            <td class="text-center">
+                                                                <span class="badge badge-status">
+                                                                    {{ $employment_status_options[$emp->employment_status] ?? $emp->employment_status }}
+                                                                </span>
+                                                            </td>
+                                                            <td class="text-center">
+                                                                {{ $duty_status_options[$emp->duty_status] ?? $emp->duty_status }}
+                                                            </td>
+                                                            <td class="text-center">{{ $emp->employment_start_date ?? '-' }}</td>
+                                                            <td class="text-center">{{ $emp->employment_end_date ?? '-' }}</td>
+                                                            <td>{{ $emp->mobile_no ?: ($emp->emergency_contact_no ?: '-') }}</td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            <div class="report-footer">
+                <div>AdminHR Employee Management System</div>
+                <div>Page generated on {{ $now->format('F d, Y h:i A') }}</div>
+            </div>
+        </div>
     </body>
 </html>

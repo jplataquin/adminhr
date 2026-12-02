@@ -9,6 +9,7 @@
                 <a href="{{ route('org-chart') }}" class="btn btn-outline-info btn-sm me-2" id="orgChartBtn"><i class="bi bi-diagram-3 me-1"></i> Org Chart</a>
                 <button class="btn btn-success btn-sm me-2" id="bulkUpdateBtn">Bulk Update</button>
                 <button class="btn btn-primary btn-sm me-2" id="exportCSVBtn">Export CSV</button>
+                <button class="btn btn-secondary btn-sm me-2" id="printBtn"><i class="bi bi-printer me-1"></i> Print</button>
                 <button class="btn btn-primary btn-sm" id="createRecordBtn">Create Record</button>
             </div>
         </div>
@@ -109,6 +110,7 @@
 
         const createRecordBtn   = $q('#createRecordBtn').first();
         const exportCSVBtn      = $q('#exportCSVBtn').first();
+        const printBtn          = $q('#printBtn').first();
         const bulkUpdateBtn     = $q('#bulkUpdateBtn').first();
         const division_id       = $q('#division_id').first();
         const department_id     = $q('#department_id').first();
@@ -152,6 +154,26 @@
 
         exportCSVBtn.onclick = (e)=>{
             window.$tab('/employees/export/csv');
+        }
+
+        printBtn.onclick = (e)=>{
+            const params = new URLSearchParams();
+            if (search.value && search.value.trim() !== '') {
+                params.set('query', search.value.trim());
+            }
+            if (activeStatus && activeStatus !== '') {
+                params.set('employment_status', activeStatus);
+            }
+            if (division_id.value && division_id.value !== '') {
+                params.set('division_id', division_id.value);
+            }
+            if (department_id.value && department_id.value !== '') {
+                params.set('department_id', department_id.value);
+            }
+
+            const queryString = params.toString();
+            const url = '/employees/print' + (queryString ? '?' + queryString : '');
+            window.$tab(url);
         }
 
         search.value = '';

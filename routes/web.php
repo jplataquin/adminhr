@@ -38,12 +38,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/alerts/{alert}/renew', [App\Http\Controllers\AlertController::class, 'renew'])->name('alerts.renew');
 
     //Employee
-    Route::get('/employee/create', [App\Http\Controllers\EmployeeController::class, 'create'])->name('employees');
-    Route::get('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'display'])->name('employees');
-    Route::get('/employee/template_id/{id}', [App\Http\Controllers\EmployeeController::class, 'employee_template_id'])->name('employees');
+    Route::get('/employee/create', [App\Http\Controllers\EmployeeController::class, 'create'])->name('employees.create');
+    Route::get('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'display'])->name('employees.display');
+    Route::get('/employee/template_id/{id}', [App\Http\Controllers\EmployeeController::class, 'employee_template_id'])->name('employees.template_id');
     Route::get('/employees', [App\Http\Controllers\EmployeeController::class, 'list'])->name('employees');
-    Route::get('/employees/print', [App\Http\Controllers\EmployeeController::class, 'print'])->name('employees');
-    Route::get('/employees/export/csv', [App\Http\Controllers\EmployeeController::class, 'export_csv'])->name('employees');
+    Route::get('/employees/print', [App\Http\Controllers\EmployeeController::class, 'print'])->name('employees.print');
+    Route::get('/employees/export/csv', [App\Http\Controllers\EmployeeController::class, 'export_csv'])->name('employees.export_csv');
     
     // Organization Chart
     Route::get('/organization-chart', [App\Http\Controllers\OrgChartController::class, 'index'])->name('org-chart');

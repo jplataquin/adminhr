@@ -214,7 +214,7 @@
                                         <input type="date" class="form-control form-control-sm" x-model="emp.employment_start_date" required :class="emp.errors?.employment_start_date ? 'is-invalid' : ''" :title="emp.errors?.employment_start_date?.join(' ')">
                                     </td>
                                     <td>
-                                        <input type="date" class="form-control form-control-sm" x-model="emp.employment_end_date" :class="emp.errors?.employment_end_date ? 'is-invalid' : ''" :title="emp.errors?.employment_end_date?.join(' ')">
+                                        <input type="date" class="form-control form-control-sm" x-model="emp.employment_end_date" :min="emp.employment_start_date" :class="emp.errors?.employment_end_date ? 'is-invalid' : ''" :title="emp.errors?.employment_end_date?.join(' ')">
                                     </td>
                                     <td>
                                         <select class="form-select form-select-sm" x-model="emp.employment_status" required :class="emp.errors?.employment_status ? 'is-invalid' : ''" :title="emp.errors?.employment_status?.join(' ')">
@@ -505,6 +505,26 @@
 
                     this.loading = true;
                     this.employees.forEach(emp => emp.errors = null);
+
+                    // Validate that employment_end_date is not before employment_start_date
+                    let hasInvalidDate = false;
+                    for (const emp of this.employees) {
+                        if (emp.employment_start_date && emp.employment_end_date && emp.employment_end_date < emp.employment_start_date) {
+                            hasInvalidDate = true;
+                            if (!emp.errors) emp.errors = {};
+                            emp.errors.employment_end_date = ['The employment end date must be a date after or equal to employment start date.'];
+                        }
+                    }
+
+                    if (hasInvalidDate) {
+                        this.loading = false;
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Validation Failed',
+                            text: 'Employment end date should not be before the employment start date.'
+                        });
+                        return;
+                    }
 
                     // Clean the data to map to expected parameters
                     const payload = {

@@ -527,5 +527,274 @@ it('includes all employment status options in the employee index view and stats 
     expect($stats['DECE'])->toBe(0);
 });
 
+it('rejects employee creation when employment end date is before employment start date', function () {
+    $photoName = 'temp_photo_end_date.jpg';
+    Storage::disk('local')->put('temp_uploads/' . $photoName, 'dummy image content');
+
+    $division = Division::where('code', 'ADMNHR')->first() ?? Division::first();
+    $department = Department::where('code', 'PURCHA')->first() ?? Department::first();
+    $position = Position::where('code', 'ADHRDM')->first() ?? Position::first();
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => $photoName,
+        'prefix' => 'Mr.',
+        'birthdate' => '1995-05-15',
+        'firstname' => 'Invalid',
+        'lastname' => 'Date',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 Main St',
+        'permanent_address' => '123 Main St',
+        'educational_attainment' => 'BD',
+        'position_id' => $position->id,
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-06-01',
+        'employment_end_date' => '2023-05-31',
+    ]);
+
+    $response->assertStatus(200);
+    $response->assertJson([
+        'status' => -2,
+        'message' => 'Failed Validation',
+    ]);
+    expect($response->json('data.employment_end_date'))->toContain('The employment end date field must be a date after or equal to employment start date.');
+});
+
+it('allows employee creation when employment end date is equal to or after employment start date', function () {
+    $photoName = 'temp_photo_valid_dates.jpg';
+    Storage::disk('local')->put('temp_uploads/' . $photoName, 'dummy image content');
+
+    $division = Division::where('code', 'ADMNHR')->first() ?? Division::first();
+    $department = Department::where('code', 'PURCHA')->first() ?? Department::first();
+    $position = Position::where('code', 'ADHRDM')->first() ?? Position::first();
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => $photoName,
+        'prefix' => 'Mr.',
+        'birthdate' => '1995-05-15',
+        'firstname' => 'Valid',
+        'lastname' => 'Date',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 Main St',
+        'permanent_address' => '123 Main St',
+        'educational_attainment' => 'BD',
+        'position_id' => $position->id,
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'employment_status' => 'CONT',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-06-01',
+        'employment_end_date' => '2023-06-01',
+    ]);
+
+    $response->assertStatus(200);
+    $response->assertJson([
+        'status' => 1
+    ]);
+
+    $this->assertDatabaseHas('employees', [
+        'firstname' => 'Valid',
+        'lastname' => 'Date',
+        'employment_start_date' => '2023-06-01',
+        'employment_end_date' => '2023-06-01',
+    ]);
+});
+
+it('rejects employee update when employment end date is before employment start date', function () {
+    $employee = createTestEmployee($this->user, [
+        'photo' => 'old_photo.jpg',
+        'employment_start_date' => '2023-01-01',
+        'employment_end_date' => '2023-12-31',
+    ]);
+
+    $newPhotoName = 'update_temp_photo.jpg';
+    Storage::disk('local')->put('temp_uploads/' . $newPhotoName, 'dummy content');
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/update', [
+        'id' => $employee->id,
+        'photo' => $newPhotoName,
+        'prefix' => $employee->prefix,
+        'birthdate' => $employee->birthdate,
+        'firstname' => $employee->firstname,
+        'lastname' => $employee->lastname,
+        'gender' => $employee->gender,
+        'marital_status' => $employee->marital_status,
+        'current_address' => $employee->current_address,
+        'permanent_address' => $employee->permanent_address,
+        'educational_attainment' => $employee->educational_attainment,
+        'position_id' => $employee->position_id,
+        'division_id' => $employee->division_id,
+        'department_id' => $employee->department_id,
+        'employment_status' => $employee->employment_status,
+        'duty_status' => $employee->duty_status,
+        'employment_start_date' => '2023-06-01',
+        'employment_end_date' => '2023-05-01',
+    ]);
+
+    $response->assertStatus(200);
+    $response->assertJson([
+        'status' => -2,
+        'message' => 'Failed Validation',
+    ]);
+    expect($response->json('data.employment_end_date'))->toContain('The employment end date field must be a date after or equal to employment start date.');
+});
+
+it('allows employee update when employment end date is equal to or after employment start date', function () {
+    $employee = createTestEmployee($this->user, [
+        'photo' => 'old_photo.jpg',
+        'employment_start_date' => '2023-01-01',
+        'employment_end_date' => '2023-12-31',
+    ]);
+
+    $newPhotoName = 'update_temp_photo_valid.jpg';
+    Storage::disk('local')->put('temp_uploads/' . $newPhotoName, 'dummy content');
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/update', [
+        'id' => $employee->id,
+        'photo' => $newPhotoName,
+        'prefix' => $employee->prefix,
+        'birthdate' => $employee->birthdate,
+        'firstname' => 'UpdatedValid',
+        'lastname' => $employee->lastname,
+        'gender' => $employee->gender,
+        'marital_status' => $employee->marital_status,
+        'current_address' => $employee->current_address,
+        'permanent_address' => $employee->permanent_address,
+        'educational_attainment' => $employee->educational_attainment,
+        'position_id' => $employee->position_id,
+        'division_id' => $employee->division_id,
+        'department_id' => $employee->department_id,
+        'employment_status' => $employee->employment_status,
+        'duty_status' => $employee->duty_status,
+        'employment_start_date' => '2023-06-01',
+        'employment_end_date' => '2023-06-01',
+    ]);
+
+    $response->assertStatus(200);
+    $response->assertJson([
+        'status' => 1,
+    ]);
+
+    $this->assertDatabaseHas('employees', [
+        'id' => $employee->id,
+        'firstname' => 'UpdatedValid',
+        'employment_start_date' => '2023-06-01',
+        'employment_end_date' => '2023-06-01',
+    ]);
+});
+
+it('displays the print button on the employee list page', function () {
+    $response = $this->actingAs($this->user)->get('/employees');
+
+    $response->assertOk();
+    $response->assertSee('id="printBtn"', false);
+    $response->assertSee('Print');
+});
+
+it('requires authentication to access the employee print page', function () {
+    $response = $this->get('/employees/print');
+    $response->assertRedirect('/login');
+});
+
+it('renders the dedicated print page grouping employees by division and department using divs and tables', function () {
+    $division1 = Division::where('code', 'ADMNHR')->first() ?? Division::first();
+    $division2 = Division::where('code', 'ACCFIN')->first() ?? Division::skip(1)->first();
+
+    $department1 = Department::where('division_id', $division1->id)->first() ?? Department::first();
+    $department2 = Department::where('division_id', $division2->id)->first() ?? Department::skip(1)->first();
+
+    $emp1 = createTestEmployee($this->user, [
+        'firstname' => 'DivOneDeptOne',
+        'division_id' => $division1->id,
+        'department_id' => $department1->id,
+    ]);
+
+    $emp2 = createTestEmployee($this->user, [
+        'firstname' => 'DivTwoDeptTwo',
+        'division_id' => $division2->id,
+        'department_id' => $department2->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->get('/employees/print');
+
+    $response->assertOk();
+    // Div structures
+    $response->assertSee('class="division-group"', false);
+    $response->assertSee('class="department-group"', false);
+    // Division titles
+    $response->assertSee('Division: ' . $division1->name);
+    $response->assertSee('Division: ' . $division2->name);
+    // Department titles
+    $response->assertSee('Department: ' . $department1->name);
+    $response->assertSee('Department: ' . $department2->name);
+    // Table element
+    $response->assertSee('<table>', false);
+    // Employee names
+    $response->assertSee('DivOneDeptOne');
+    $response->assertSee('DivTwoDeptTwo');
+});
+
+it('filters employees on the dedicated print page by status, division, department, and query', function () {
+    $division1 = Division::where('code', 'ADMNHR')->first() ?? Division::first();
+    $division2 = Division::where('code', 'ACCFIN')->first() ?? Division::skip(1)->first();
+
+    $department1 = Department::where('division_id', $division1->id)->first() ?? Department::first();
+    $department2 = Department::where('division_id', $division2->id)->first() ?? Department::skip(1)->first();
+
+    $emp1 = createTestEmployee($this->user, [
+        'firstname' => 'AliceFiltered',
+        'lastname' => 'Smith',
+        'employment_status' => 'REGU',
+        'division_id' => $division1->id,
+        'department_id' => $department1->id,
+    ]);
+
+    $emp2 = createTestEmployee($this->user, [
+        'firstname' => 'BobFiltered',
+        'lastname' => 'Jones',
+        'employment_status' => 'CONT',
+        'division_id' => $division2->id,
+        'department_id' => $department2->id,
+        'employment_end_date' => '2026-12-31',
+    ]);
+
+    // Filter by employment_status
+    $statusResponse = $this->actingAs($this->user)->get('/employees/print?employment_status=REGU');
+    $statusResponse->assertOk();
+    $statusResponse->assertSee('AliceFiltered');
+    $statusResponse->assertDontSee('BobFiltered');
+    $statusResponse->assertSee('Regular');
+
+    // Filter by division_id
+    $divResponse = $this->actingAs($this->user)->get('/employees/print?division_id=' . $division2->id);
+    $divResponse->assertOk();
+    $divResponse->assertSee('BobFiltered');
+    $divResponse->assertDontSee('AliceFiltered');
+
+    // Filter by department_id
+    $deptResponse = $this->actingAs($this->user)->get('/employees/print?department_id=' . $department1->id);
+    $deptResponse->assertOk();
+    $deptResponse->assertSee('AliceFiltered');
+    $deptResponse->assertDontSee('BobFiltered');
+
+    // Filter by search query
+    $queryResponse = $this->actingAs($this->user)->get('/employees/print?query=AliceFiltered');
+    $queryResponse->assertOk();
+    $queryResponse->assertSee('AliceFiltered');
+    $queryResponse->assertDontSee('BobFiltered');
+});
+
+it('renders empty state on print page when no employees match filters', function () {
+    $response = $this->actingAs($this->user)->get('/employees/print?query=NonExistentPersonXyZ999');
+
+    $response->assertOk();
+    $response->assertSee('No employees found matching the current applied filters.');
+});
+
+
 
 
