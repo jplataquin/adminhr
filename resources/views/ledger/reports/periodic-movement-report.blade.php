@@ -39,7 +39,7 @@
                     <div class="col-12 col-md-4">
                         <div class="p-3 bg-body rounded border">
                             <span class="small text-secondary text-uppercase fw-semibold d-block">Accounts In Type</span>
-                            <span class="fs-6 fw-semibold">{{ number_format($reportData->count()) }}</span>
+                            <span class="fs-6 fw-semibold" id="headerAccountsCount">{{ number_format($reportData->count()) }}</span>
                         </div>
                     </div>
                 </div>
@@ -163,7 +163,12 @@
                             });
 
                             if (countSpan) {
-                                countSpan.innerText = visibleCount;
+                                countSpan.innerText = visibleCount.toLocaleString('en-US');
+                            }
+
+                            const headerAccountsCount = document.getElementById('headerAccountsCount');
+                            if (headerAccountsCount) {
+                                headerAccountsCount.innerText = visibleCount.toLocaleString('en-US');
                             }
 
                             const footerPrev = document.getElementById('footerSumPrev');

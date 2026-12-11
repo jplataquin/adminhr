@@ -158,6 +158,7 @@ test('authenticated user can generate periodic movement report in dedicated layo
     $response->assertSee('id="tablePrintBtn"', false);
     $response->assertSee('id="topPrintBtn"', false);
     $response->assertSee('id="hideZeroBalance"', false);
+    $response->assertSee('id="headerAccountsCount"', false);
     $response->assertSee('Hide rows with zero balance');
     $response->assertSee('data-is-zero-balance="0"', false);
     $response->assertSee('data-is-zero-balance="1"', false);
