@@ -134,8 +134,9 @@
             <div class="card bg-body-tertiary">
                 <div class="card-body">
                     <h5 class="card-title">Administrative Actions</h5>
-                    <div class="mt-3">
+                    <div class="mt-3 d-flex gap-2">
                         <x-primary-button id="generate_id_btn">Generate ID</x-primary-button>
+                        <x-danger-button type="button" id="delete_employee_btn"><i class="bi bi-trash me-1"></i> Delete Record</x-danger-button>
                     </div>
                 </div>
             </div>
@@ -148,11 +149,32 @@
 
         const employee_record_display = $q('#employee_record_display').first();
         const generate_id_btn         = $q('#generate_id_btn').first();
+        const delete_employee_btn     = $q('#delete_employee_btn').first();
         
         Technologia.init(employee_record_display);
 
         generate_id_btn.onclick = (e)=>{
             window.$tab('/employee/template_id/{{$employee->id}}','Company ID');
+        }
+
+        if (delete_employee_btn) {
+            delete_employee_btn.onclick = (e) => {
+                $ui.confirm('Are you sure you want to delete this employee record?').then(result => {
+                    if (result.isConfirmed) {
+                        $ui.blockUI();
+                        $_POST('/api/employee/delete', {
+                            id: '{{$employee->id}}'
+                        }).then(reply => {
+                            $ui.unblockUI();
+                            if (reply.status <= 0) {
+                                $ui.showError(reply);
+                                return false;
+                            }
+                            window.$url('/employees');
+                        });
+                    }
+                });
+            };
         }
 
     </script>

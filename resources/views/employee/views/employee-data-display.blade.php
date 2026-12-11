@@ -173,6 +173,7 @@
         </div>
 
         <div class="card-footer d-flex justify-content-end py-3 bg-body">
+            <x-danger-button type="button" class="me-auto" id="deleteBtn"><i class="bi bi-trash me-1"></i> Delete</x-danger-button>
             <x-primary-button class="me-2" id="editBtn">Edit</x-primary-button>
             <x-primary-button class="d-none me-2" id="updateBtn">Update</x-primary-button>
             <x-secondary-button class="me-2" id="cancelBtn">Cancel</x-secondary-button>
@@ -184,6 +185,27 @@
             const editBtn   = $id('editBtn');
             const updateBtn = $id('updateBtn');
             const cancelBtn = $id('cancelBtn');
+            const deleteBtn = $id('deleteBtn');
+
+            if (deleteBtn) {
+                deleteBtn.onclick = () => {
+                    $ui.confirm('Are you sure you want to delete this employee record?').then(result => {
+                        if (result.isConfirmed) {
+                            $ui.blockUI();
+                            $_POST('/api/employee/delete', {
+                                id: '{{$employee->id}}'
+                            }).then(reply => {
+                                $ui.unblockUI();
+                                if (reply.status <= 0) {
+                                    $ui.showError(reply);
+                                    return false;
+                                }
+                                window.$url('/employees');
+                            });
+                        }
+                    });
+                };
+            }
 
             const required_indicator = $q('.required_indicator').items();
 

@@ -40,6 +40,7 @@ Route::middleware('auth')->group(function () {
     //Employee
     Route::get('/employee/create', [App\Http\Controllers\EmployeeController::class, 'create'])->name('employees.create');
     Route::get('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'display'])->name('employees.display');
+    Route::delete('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'destroy'])->name('employees.destroy');
     Route::get('/employee/template_id/{id}', [App\Http\Controllers\EmployeeController::class, 'employee_template_id'])->name('employees.template_id');
     Route::get('/employees', [App\Http\Controllers\EmployeeController::class, 'list'])->name('employees');
     Route::get('/employees/print', [App\Http\Controllers\EmployeeController::class, 'print'])->name('employees.print');

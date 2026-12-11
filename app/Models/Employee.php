@@ -67,6 +67,13 @@ class Employee extends Model
                 }
             }
         });
+
+        static::deleting(function (Employee $employee) {
+            if (Auth::check() && empty($employee->deleted_by)) {
+                $employee->deleted_by = Auth::id();
+                $employee->saveQuietly();
+            }
+        });
     }
 
     public static function employment_status_options($key = null){

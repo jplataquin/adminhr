@@ -832,6 +832,119 @@ it('correctly calculates tenure in months on the Employee model', function () {
     expect($employee->getTenureMonths($asOf))->toBe(12);
 });
 
+it('can soft delete an employee via POST /api/employee/delete', function () {
+    $employee = createTestEmployee($this->user, [
+        'firstname' => 'SoftDeleteTest',
+        'lastname' => 'User',
+    ]);
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/delete', [
+        'id' => $employee->id,
+    ]);
+
+    $response->assertStatus(200);
+    $response->assertJson([
+        'status' => 1,
+        'message' => 'Employee record deleted successfully',
+        'data' => [
+            'id' => $employee->id,
+        ],
+    ]);
+
+    expect(Employee::find($employee->id))->toBeNull();
+    $deletedEmp = Employee::withTrashed()->find($employee->id);
+    expect($deletedEmp)->not->toBeNull();
+    expect($deletedEmp->deleted_at)->not->toBeNull();
+    expect($deletedEmp->deleted_by)->toBe($this->user->id);
+    expect($deletedEmp->DeletedByUser()->id)->toBe($this->user->id);
+});
+
+it('excludes soft-deleted employees from employee list API and metrics', function () {
+    $empActive = createTestEmployee($this->user, [
+        'firstname' => 'ActiveEmployeeUnique',
+        'employment_status' => 'REGU',
+    ]);
+
+    $empDeleted = createTestEmployee($this->user, [
+        'firstname' => 'DeletedEmployeeUnique',
+        'employment_status' => 'REGU',
+    ]);
+
+    $this->actingAs($this->user)->postJson('/api/employee/delete', [
+        'id' => $empDeleted->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->getJson('/api/employees');
+    $response->assertStatus(200);
+
+    $rows = collect($response->json('data.rows'));
+    expect($rows->pluck('id')->contains($empActive->id))->toBeTrue();
+    expect($rows->pluck('id')->contains($empDeleted->id))->toBeFalse();
+});
+
+it('can soft delete an employee via DELETE /employee/{id}', function () {
+    $employee = createTestEmployee($this->user, [
+        'firstname' => 'WebDeleteTest',
+        'lastname' => 'User',
+    ]);
+
+    $response = $this->actingAs($this->user)->delete('/employee/' . $employee->id);
+
+    $response->assertRedirect('/employees');
+    $response->assertSessionHas('success');
+
+    expect(Employee::find($employee->id))->toBeNull();
+    $deletedEmp = Employee::withTrashed()->find($employee->id);
+    expect($deletedEmp)->not->toBeNull();
+    expect($deletedEmp->deleted_at)->not->toBeNull();
+    expect($deletedEmp->deleted_by)->toBe($this->user->id);
+});
+
+it('returns 404 when viewing a soft-deleted employee record page', function () {
+    $employee = createTestEmployee($this->user, [
+        'firstname' => 'NotFoundTest',
+    ]);
+
+    $employee->delete();
+
+    $response = $this->actingAs($this->user)->get('/employee/' . $employee->id);
+    $response->assertStatus(404);
+});
+
+it('automatically records deleted_by via model deleting event hook', function () {
+    $employee = createTestEmployee($this->user, [
+        'firstname' => 'HookTest',
+    ]);
+
+    $this->actingAs($this->user);
+    $employee->delete();
+
+    $deletedEmp = Employee::withTrashed()->find($employee->id);
+    expect($deletedEmp->deleted_by)->toBe($this->user->id);
+});
+
+it('returns validation error when deleting without valid id', function () {
+    $response = $this->actingAs($this->user)->postJson('/api/employee/delete', []);
+
+    $response->assertStatus(200);
+    $response->assertJson([
+        'status' => -2,
+    ]);
+});
+
+it('returns not found message when deleting non-existent employee', function () {
+    $response = $this->actingAs($this->user)->postJson('/api/employee/delete', [
+        'id' => 9999999,
+    ]);
+
+    $response->assertStatus(200);
+    $response->assertJson([
+        'status' => 0,
+        'message' => 'Record not found',
+    ]);
+});
+
+
 
 
 

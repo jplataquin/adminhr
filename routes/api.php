@@ -21,6 +21,8 @@ Route::middleware('auth:sanctum')->group(function () {
     //Employees
     Route::post('/employee/create', [App\Http\Controllers\EmployeeController::class, '_create']);
     Route::post('/employee/update', [App\Http\Controllers\EmployeeController::class, '_update']);
+    Route::post('/employee/delete', [App\Http\Controllers\EmployeeController::class, '_delete']);
+    Route::delete('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'destroy']);
     Route::get('/employees',[App\Http\Controllers\EmployeeController::class, '_list']);
  
     //Ledger Account

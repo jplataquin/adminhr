@@ -1218,93 +1218,19 @@ class EmployeeController extends Controller
         $trimmed = trim($val);
         return $trimmed === '' ? null : $trimmed;
     }
-    /***
 
-    public function _update(Request $request){
-
-        //todo check role
-
-        $id       = (int) $request->input('id') ?? 0;
-        $name     = $request->input('name') ?? '';
-        $status   = $request->input('status') ?? '';
-        
-        $validator = Validator::make($request->all(),[
-            'id'   => [
-                'required',
-                'integer',               
-            ],
-            'name' => [
-                'required',
-                'max:255',
-                Rule::unique('projects')->where(
-                    function ($query) use ($name,$id) {
-                        return $query
-                        ->where('name', $name)
-                        ->where('id','!=',$id)
-                        ->where('deleted_at',null);
-                }),
-            ],
-            'status' => [
-                'required',
-                'max:4'
-            ]
-        ]);
-
-        if ($validator->fails()) {
-            
-            return response()->json([
-                'status'    => -2,
-                'message'   => 'Failed Validation',
-                'data'      => $validator->messages()
-            ]);
-        }
-
-        $user_id = Auth::user()->id;
-        $employee = Employee::find($id);
-
-        if(!$employee){
-            return response()->json([
-                'status'    => 0,
-                'message'   => 'Record not found',
-                'data'      => [
-                    'id' => $id
-                ]
-            ]);
-        }
-
-        $employee->name                         = $name;
-        $employee->status                       = $status;
-        $employee->updated_by                   = $user_id;
-
-        $employee->save();
-
-
-        return response()->json([
-            'status'    => 1,
-            'message'   => '',
-            'data'      => [
-                'id' => $id
-            ]
-        ]);
-
-    }
-
-    
-
-    public function _delete(Request $request){
-
+    public function _delete(Request $request)
+    {
         $id = (int) $request->input('id');
 
-
-        $validator = Validator::make($request->all(),[
+        $validator = Validator::make($request->all(), [
             'id' => [
                 'required',
                 'integer',
             ]
         ]);
 
-        if($validator->fails()){
-            
+        if ($validator->fails()) {
             return response()->json([
                 'status'    => -2,
                 'message'   => 'Failed Validation',
@@ -1312,32 +1238,54 @@ class EmployeeController extends Controller
             ]);
         }
 
-        $project = Employee::find($id);
+        $employee = Employee::find($id);
 
-        if(!$project){
+        if (!$employee) {
             return response()->json([
                 'status'    => 0,
                 'message'   => 'Record not found',
                 'data'      => []
             ]);
         }
-        
-       
-        if(!$project->delete()){
-           
-           return response()->json([
-               'status'    => 0,
-               'message'   => '' ,
-               'data'      => []
-           ]);
+
+        $employee->deleted_by = Auth::id();
+        $employee->save();
+
+        if (!$employee->delete()) {
+            return response()->json([
+                'status'    => 0,
+                'message'   => 'Failed to delete record',
+                'data'      => []
+            ]);
         }
 
         return response()->json([
-           'status'    => 1,
-           'message'   => '',
-           'data'      => []
-       ]);
-    }**/
+            'status'    => 1,
+            'message'   => 'Employee record deleted successfully',
+            'data'      => [
+                'id' => $id
+            ]
+        ]);
+    }
+
+    public function destroy($id)
+    {
+        $employee = Employee::findOrFail((int) $id);
+
+        $employee->deleted_by = Auth::id();
+        $employee->save();
+        $employee->delete();
+
+        if (request()->wantsJson()) {
+            return response()->json([
+                'status'  => 1,
+                'message' => 'Employee record deleted successfully',
+                'data'    => ['id' => (int) $id]
+            ]);
+        }
+
+        return redirect()->route('employees')->with('success', 'Employee record deleted successfully.');
+    }
 }
 
 
