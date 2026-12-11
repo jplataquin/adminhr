@@ -48,8 +48,8 @@
                             <tr>
                                 <th scope="col" style="width: 35%;">Ledger Account Name</th>
                                 <th scope="col" class="text-end" style="width: 16%;">Previous Balance</th>
-                                <th scope="col" class="text-end" style="width: 16%;">Increased this Period (Credit)</th>
-                                <th scope="col" class="text-end" style="width: 16%;">Decreased this Period (Debit)</th>
+                                <th scope="col" class="text-end" style="width: 16%;">Increased this Period</th>
+                                <th scope="col" class="text-end" style="width: 16%;">Decreased this Period</th>
                                 <th scope="col" class="text-end" style="width: 17%;">Total Balance</th>
                             </tr>
                         </thead>

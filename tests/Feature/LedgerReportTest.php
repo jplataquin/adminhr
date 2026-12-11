@@ -121,6 +121,10 @@ test('authenticated user can generate periodic movement report in dedicated layo
     $response->assertSee('General Fund');
     $response->assertSee('Account Alpha');
     $response->assertSee('400.00'); // Previous Balance
+    $response->assertSee('Increased this Period');
+    $response->assertSee('Decreased this Period');
+    $response->assertDontSee('Increased this Period (Credit)');
+    $response->assertDontSee('Decreased this Period (Debit)');
     $response->assertSee('+250.00'); // Credit
     $response->assertSee('-50.00'); // Debit
     $response->assertSee('600.00'); // Total
