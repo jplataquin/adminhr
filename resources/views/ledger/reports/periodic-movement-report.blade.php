@@ -40,10 +40,23 @@
                 </div>
             </div>
 
-            <!-- Report Results Table -->
+            <!-- Report Results Section -->
             @if($reportData && $reportData->count() > 0)
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped table-hover align-middle mb-0">
+                <!-- Controls / Filter Toolbar -->
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3 no-print">
+                    <div class="text-secondary small">
+                        Showing <span id="visibleAccountsCount" class="fw-bold">{{ number_format($reportData->count()) }}</span> of {{ number_format($reportData->count()) }} accounts
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="hideZeroBalance">
+                        <label class="form-check-label small fw-semibold user-select-none" for="hideZeroBalance">
+                            Hide rows with zero balance
+                        </label>
+                    </div>
+                </div>
+
+                <div class="table-responsive" id="tableContainer">
+                    <table class="table table-bordered table-striped table-hover align-middle mb-0" id="reportTable">
                         <thead class="table-dark">
                             <tr>
                                 <th scope="col" style="width: 35%;">Ledger Account Name</th>
@@ -66,8 +79,13 @@
                                     $sumCredit += $row['credit'];
                                     $sumDebit += $row['debit'];
                                     $sumTotal += $row['total'];
+                                    $isZeroBalance = abs($row['total']) < 0.005 ? '1' : '0';
                                 @endphp
-                                <tr>
+                                <tr data-is-zero-balance="{{ $isZeroBalance }}"
+                                    data-prev="{{ $row['prev_balance'] }}"
+                                    data-credit="{{ $row['credit'] }}"
+                                    data-debit="{{ $row['debit'] }}"
+                                    data-total="{{ $row['total'] }}">
                                     <td class="fw-semibold">{{ $row['account_name'] }}</td>
                                     <td class="text-end font-monospace">{{ number_format($row['prev_balance'], 2) }}</td>
                                     <td class="text-end font-monospace text-success">+{{ number_format($row['credit'], 2) }}</td>
@@ -76,17 +94,90 @@
                                 </tr>
                             @endforeach
                         </tbody>
-                        <tfoot class="table-group-divider fw-bold">
+                        <tfoot class="table-group-divider fw-bold" id="reportFooter">
                             <tr class="table-active">
                                 <td>Total</td>
-                                <td class="text-end font-monospace">{{ number_format($sumPrev, 2) }}</td>
-                                <td class="text-end font-monospace text-success">+{{ number_format($sumCredit, 2) }}</td>
-                                <td class="text-end font-monospace text-danger">-{{ number_format($sumDebit, 2) }}</td>
-                                <td class="text-end font-monospace">{{ number_format($sumTotal, 2) }}</td>
+                                <td class="text-end font-monospace" id="footerSumPrev">{{ number_format($sumPrev, 2) }}</td>
+                                <td class="text-end font-monospace text-success" id="footerSumCredit">+{{ number_format($sumCredit, 2) }}</td>
+                                <td class="text-end font-monospace text-danger" id="footerSumDebit">-{{ number_format($sumDebit, 2) }}</td>
+                                <td class="text-end font-monospace" id="footerSumTotal">{{ number_format($sumTotal, 2) }}</td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
+
+                <div id="noVisibleRowsNotice" class="text-center py-5 text-secondary d-none">
+                    <i class="bi bi-filter-circle fs-2 d-block mb-2"></i>
+                    <p class="mb-0">All accounts have a zero balance and are currently hidden.</p>
+                </div>
+
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        const hideZeroCheckbox = document.getElementById('hideZeroBalance');
+                        const rows = document.querySelectorAll('#reportTable tbody tr');
+                        const countSpan = document.getElementById('visibleAccountsCount');
+                        const noRowsNotice = document.getElementById('noVisibleRowsNotice');
+                        const tableContainer = document.getElementById('tableContainer');
+
+                        function updateTotals() {
+                            let sumPrev = 0;
+                            let sumCredit = 0;
+                            let sumDebit = 0;
+                            let sumTotal = 0;
+                            let visibleCount = 0;
+
+                            rows.forEach(row => {
+                                if (!row.classList.contains('d-none')) {
+                                    sumPrev += parseFloat(row.dataset.prev || 0);
+                                    sumCredit += parseFloat(row.dataset.credit || 0);
+                                    sumDebit += parseFloat(row.dataset.debit || 0);
+                                    sumTotal += parseFloat(row.dataset.total || 0);
+                                    visibleCount++;
+                                }
+                            });
+
+                            if (countSpan) {
+                                countSpan.innerText = visibleCount;
+                            }
+
+                            const footerPrev = document.getElementById('footerSumPrev');
+                            const footerCredit = document.getElementById('footerSumCredit');
+                            const footerDebit = document.getElementById('footerSumDebit');
+                            const footerTotal = document.getElementById('footerSumTotal');
+
+                            if (footerPrev) footerPrev.innerText = sumPrev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            if (footerCredit) footerCredit.innerText = '+' + sumCredit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            if (footerDebit) footerDebit.innerText = '-' + sumDebit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            if (footerTotal) footerTotal.innerText = sumTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+                            if (noRowsNotice && tableContainer) {
+                                if (visibleCount === 0) {
+                                    noRowsNotice.classList.remove('d-none');
+                                    tableContainer.classList.add('d-none');
+                                } else {
+                                    noRowsNotice.classList.add('d-none');
+                                    tableContainer.classList.remove('d-none');
+                                }
+                            }
+                        }
+
+                        if (hideZeroCheckbox) {
+                            hideZeroCheckbox.addEventListener('change', () => {
+                                const hide = hideZeroCheckbox.checked;
+                                rows.forEach(row => {
+                                    if (row.dataset.isZeroBalance === '1') {
+                                        if (hide) {
+                                            row.classList.add('d-none');
+                                        } else {
+                                            row.classList.remove('d-none');
+                                        }
+                                    }
+                                });
+                                updateTotals();
+                            });
+                        }
+                    });
+                </script>
             @else
                 <div class="text-center py-5 text-secondary">
                     <i class="bi bi-inbox fs-2 d-block mb-2"></i>

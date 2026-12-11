@@ -108,6 +108,21 @@ test('authenticated user can generate periodic movement report in dedicated layo
     $entry4->created_by = $this->user->id;
     $entry4->save();
 
+    $accountZero = new LedgerAccount();
+    $accountZero->name = 'Account Zero Balance';
+    $accountZero->type_category = 'Operating';
+    $accountZero->status = 'APRV';
+    $accountZero->created_by = $this->user->id;
+    $accountZero->save();
+
+    $ledgerZero = new Ledger();
+    $ledgerZero->name = 'Zero Ledger';
+    $ledgerZero->ledger_account_id = $accountZero->id;
+    $ledgerZero->ledger_type_id = $type->id;
+    $ledgerZero->status = 'APRV';
+    $ledgerZero->created_by = $this->user->id;
+    $ledgerZero->save();
+
     // Total should be: 400 (prev) + 250 (credit) - 50 (debit) = 600
 
     $response = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement.generate', [
@@ -120,6 +135,7 @@ test('authenticated user can generate periodic movement report in dedicated layo
     $response->assertSee('Periodic Movement Report');
     $response->assertSee('General Fund');
     $response->assertSee('Account Alpha');
+    $response->assertSee('Account Zero Balance');
     $response->assertSee('400.00'); // Previous Balance
     $response->assertSee('Increased this Period');
     $response->assertSee('Decreased this Period');
@@ -129,4 +145,8 @@ test('authenticated user can generate periodic movement report in dedicated layo
     $response->assertSee('-50.00'); // Debit
     $response->assertSee('600.00'); // Total
     $response->assertSee('window.print()', false); // Dedicated layout print toolbar
+    $response->assertSee('id="hideZeroBalance"', false);
+    $response->assertSee('Hide rows with zero balance');
+    $response->assertSee('data-is-zero-balance="0"', false);
+    $response->assertSee('data-is-zero-balance="1"', false);
 });
