@@ -27,16 +27,18 @@ test('authenticated user can access the ledger reports dashboard', function () {
     $response->assertSee(route('ledger.reports.periodic-movement'));
 });
 
-test('authenticated user can view the periodic movement report page', function () {
+test('authenticated user can view the periodic movement report form page', function () {
     $response = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement'));
 
     $response->assertStatus(200);
     $response->assertSee('Periodic Movement Report');
     $response->assertSee('From Date');
     $response->assertSee('To Date');
+    $response->assertSee(route('ledger.reports.periodic-movement.generate'));
+    $response->assertSee('target="_blank"', false);
 });
 
-test('authenticated user can generate periodic movement report with correct calculations', function () {
+test('authenticated user can generate periodic movement report in dedicated layout with correct calculations', function () {
     $type = LedgerType::create(['text' => 'General Fund']);
 
     $account = new LedgerAccount();
@@ -108,16 +110,19 @@ test('authenticated user can generate periodic movement report with correct calc
 
     // Total should be: 400 (prev) + 250 (credit) - 50 (debit) = 600
 
-    $response = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement', [
+    $response = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement.generate', [
         'ledger_type_id' => $type->id,
         'date_from' => '2026-02-01',
         'date_to' => '2026-02-28',
     ]));
 
     $response->assertStatus(200);
+    $response->assertSee('Periodic Movement Report');
+    $response->assertSee('General Fund');
     $response->assertSee('Account Alpha');
     $response->assertSee('400.00'); // Previous Balance
     $response->assertSee('+250.00'); // Credit
     $response->assertSee('-50.00'); // Debit
     $response->assertSee('600.00'); // Total
+    $response->assertSee('window.print()', false); // Dedicated layout print toolbar
 });

@@ -82,6 +82,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/ledger/account/{id}', [App\Http\Controllers\LedgerAccountController::class, 'display'])->name('ledger');
 
     //Ledger
+    Route::get('/ledger/reports/periodic-movement/generate', [App\Http\Controllers\LedgerReportController::class, 'generatePeriodicMovement'])->name('ledger.reports.periodic-movement.generate');
     Route::get('/ledger/reports/periodic-movement', [App\Http\Controllers\LedgerReportController::class, 'periodicMovement'])->name('ledger.reports.periodic-movement');
     Route::get('/ledger/reports', [App\Http\Controllers\LedgerReportController::class, 'index'])->name('ledger.reports');
     Route::get('/ledgers/search', [App\Http\Controllers\LedgerController::class, 'search'])->name('ledgers.search');
