@@ -69,7 +69,9 @@
                     <table class="table table-bordered table-striped table-hover align-middle mb-0" id="reportTable">
                         <thead class="table-dark">
                             <tr>
-                                <th scope="col" style="width: 35%;">Ledger Account Name</th>
+                                <th scope="col" style="width: 35%; cursor: pointer;" id="sortAccountCol" class="user-select-none" title="Click to toggle sort order">
+                                    Ledger Account Name <i class="bi bi-sort-alpha-down text-info ms-1" id="accountSortIcon"></i>
+                                </th>
                                 <th scope="col" class="text-end" style="width: 16%;">Previous Balance</th>
                                 <th scope="col" class="text-end" style="width: 16%;">Increased this Period</th>
                                 <th scope="col" class="text-end" style="width: 16%;">Decreased this Period</th>
@@ -91,7 +93,8 @@
                                     $sumTotal += $row['total'];
                                     $isZeroBalance = abs($row['total']) < 0.005 ? '1' : '0';
                                 @endphp
-                                <tr data-is-zero-balance="{{ $isZeroBalance }}"
+                                <tr data-account-name="{{ $row['account_name'] }}"
+                                    data-is-zero-balance="{{ $isZeroBalance }}"
                                     data-prev="{{ $row['prev_balance'] }}"
                                     data-credit="{{ $row['credit'] }}"
                                     data-debit="{{ $row['debit'] }}"
@@ -182,6 +185,29 @@
                                     tableContainer.classList.remove('d-none');
                                 }
                             }
+                        }
+
+                        let sortAsc = true;
+                        const sortAccountCol = document.getElementById('sortAccountCol');
+                        const accountSortIcon = document.getElementById('accountSortIcon');
+
+                        if (sortAccountCol && accountSortIcon) {
+                            sortAccountCol.addEventListener('click', () => {
+                                sortAsc = !sortAsc;
+                                accountSortIcon.className = sortAsc ? 'bi bi-sort-alpha-down text-info ms-1' : 'bi bi-sort-alpha-up-alt text-info ms-1';
+
+                                const tbody = document.querySelector('#reportTable tbody');
+                                const allRows = Array.from(tbody.querySelectorAll('tr'));
+                                allRows.sort((a, b) => {
+                                    const nameA = a.dataset.accountName || '';
+                                    const nameB = b.dataset.accountName || '';
+                                    return sortAsc
+                                        ? nameA.localeCompare(nameB, undefined, { sensitivity: 'base', numeric: true })
+                                        : nameB.localeCompare(nameA, undefined, { sensitivity: 'base', numeric: true });
+                                });
+
+                                allRows.forEach(row => tbody.appendChild(row));
+                            });
                         }
 
                         if (hideZeroCheckbox) {

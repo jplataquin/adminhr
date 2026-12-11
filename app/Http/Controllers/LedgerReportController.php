@@ -57,7 +57,7 @@ class LedgerReportController extends Controller
             ->selectRaw("SUM(CASE WHEN ledger_entries.date >= ? AND ledger_entries.date <= ? AND ledger_entries.type = 'CRED' THEN ledger_entries.quantity * ledger_entries.unit_amount ELSE 0 END) as period_credit", [$dateFrom, $dateTo])
             ->selectRaw("SUM(CASE WHEN ledger_entries.date >= ? AND ledger_entries.date <= ? AND ledger_entries.type = 'DEBI' THEN ledger_entries.quantity * ledger_entries.unit_amount ELSE 0 END) as period_debit", [$dateFrom, $dateTo])
             ->groupBy('ledgers.id', 'ledger_accounts.name')
-            ->orderBy('ledger_accounts.name', 'asc')
+            ->orderByRaw('LOWER(ledger_accounts.name) asc')
             ->get();
 
         return $stats->map(function ($row) {
@@ -73,7 +73,7 @@ class LedgerReportController extends Controller
                 'debit' => $debit,
                 'total' => $total,
             ];
-        });
+        })->sortBy('account_name', SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
 
     /**

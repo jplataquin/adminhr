@@ -318,3 +318,58 @@ test('authenticated user can view dedicated print page of periodic movement repo
     $responseHideZero->assertDontSee('Print Account Zero');
     $responseHideZero->assertSee('Zero Balances Excluded');
 });
+
+test('periodic movement report sorts accounts alphabetically by default', function () {
+    $type = LedgerType::create(['text' => 'Alpha Order Test Type']);
+
+    $names = ['Zulu Account', 'Bravo Account', 'Alpha Account'];
+    foreach ($names as $name) {
+        $acc = new LedgerAccount();
+        $acc->name = $name;
+        $acc->type_category = 'Operating';
+        $acc->status = 'APRV';
+        $acc->created_by = $this->user->id;
+        $acc->save();
+
+        $led = new Ledger();
+        $led->name = 'Ledger ' . $name;
+        $led->ledger_account_id = $acc->id;
+        $led->ledger_type_id = $type->id;
+        $led->status = 'APRV';
+        $led->created_by = $this->user->id;
+        $led->save();
+    }
+
+    $response = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement.generate', [
+        'ledger_type_id' => $type->id,
+        'date_from' => '2026-01-01',
+        'date_to' => '2026-12-31',
+    ]));
+
+    $response->assertStatus(200);
+    $html = $response->getContent();
+
+    $posAlpha = strpos($html, 'Alpha Account');
+    $posBravo = strpos($html, 'Bravo Account');
+    $posZulu = strpos($html, 'Zulu Account');
+
+    expect($posAlpha)->toBeLessThan($posBravo);
+    expect($posBravo)->toBeLessThan($posZulu);
+
+    // Also verify on the print page
+    $responsePrint = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement.print', [
+        'ledger_type_id' => $type->id,
+        'date_from' => '2026-01-01',
+        'date_to' => '2026-12-31',
+    ]));
+
+    $responsePrint->assertStatus(200);
+    $printHtml = $responsePrint->getContent();
+
+    $posAlphaPrint = strpos($printHtml, 'Alpha Account');
+    $posBravoPrint = strpos($printHtml, 'Bravo Account');
+    $posZuluPrint = strpos($printHtml, 'Zulu Account');
+
+    expect($posAlphaPrint)->toBeLessThan($posBravoPrint);
+    expect($posBravoPrint)->toBeLessThan($posZuluPrint);
+});
