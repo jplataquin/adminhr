@@ -5,6 +5,10 @@ use App\Models\LedgerType;
 use App\Models\LedgerAccount;
 use App\Models\Ledger;
 use App\Models\LedgerEntry;
+use App\Models\Employee;
+use App\Models\Division;
+use App\Models\Department;
+use App\Models\Position;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -36,6 +40,8 @@ test('authenticated user can view the periodic movement report form page', funct
     $response->assertSee('To Date');
     $response->assertSee(route('ledger.reports.periodic-movement.generate'));
     $response->assertSee('target="_blank"', false);
+    $response->assertSee('name="only_with_employee"', false);
+    $response->assertSee('Only accounts with mapped employee ID');
 });
 
 test('authenticated user can generate periodic movement report in dedicated layout with correct calculations', function () {
@@ -149,4 +155,86 @@ test('authenticated user can generate periodic movement report in dedicated layo
     $response->assertSee('Hide rows with zero balance');
     $response->assertSee('data-is-zero-balance="0"', false);
     $response->assertSee('data-is-zero-balance="1"', false);
+});
+
+test('can filter periodic movement report to only accounts with mapped employee ID', function () {
+    $division = Division::first() ?? Division::create(['name' => 'Div 1', 'code' => 'D1']);
+    $department = Department::first() ?? Department::create(['name' => 'Dept 1', 'code' => 'DP1', 'division_id' => $division->id]);
+    $position = Position::first() ?? Position::create(['name' => 'Pos 1', 'code' => 'P1']);
+
+    $employee = new Employee();
+    $employee->firstname = 'John';
+    $employee->lastname = 'Doe';
+    $employee->birthdate = '1990-01-01';
+    $employee->gender = 'M';
+    $employee->marital_status = 'SING';
+    $employee->current_address = 'Address';
+    $employee->permanent_address = 'Address';
+    $employee->educational_attainment = 'BD';
+    $employee->division_id = $division->id;
+    $employee->department_id = $department->id;
+    $employee->position_id = $position->id;
+    $employee->employment_status = 'REGU';
+    $employee->duty_status = 'ONDU';
+    $employee->employment_start_date = '2020-01-01';
+    $employee->created_by = $this->user->id;
+    $employee->save();
+
+    $type = LedgerType::create(['text' => 'Employee Accounts']);
+
+    // Account with employee
+    $accountWithEmp = new LedgerAccount();
+    $accountWithEmp->name = 'Account With Employee';
+    $accountWithEmp->employee_id = $employee->id;
+    $accountWithEmp->status = 'APRV';
+    $accountWithEmp->created_by = $this->user->id;
+    $accountWithEmp->save();
+
+    $ledgerWithEmp = new Ledger();
+    $ledgerWithEmp->name = 'Ledger With Employee';
+    $ledgerWithEmp->ledger_account_id = $accountWithEmp->id;
+    $ledgerWithEmp->ledger_type_id = $type->id;
+    $ledgerWithEmp->status = 'APRV';
+    $ledgerWithEmp->created_by = $this->user->id;
+    $ledgerWithEmp->save();
+
+    // Account without employee
+    $accountNoEmp = new LedgerAccount();
+    $accountNoEmp->name = 'Account Without Employee';
+    $accountNoEmp->employee_id = null;
+    $accountNoEmp->status = 'APRV';
+    $accountNoEmp->created_by = $this->user->id;
+    $accountNoEmp->save();
+
+    $ledgerNoEmp = new Ledger();
+    $ledgerNoEmp->name = 'Ledger Without Employee';
+    $ledgerNoEmp->ledger_account_id = $accountNoEmp->id;
+    $ledgerNoEmp->ledger_type_id = $type->id;
+    $ledgerNoEmp->status = 'APRV';
+    $ledgerNoEmp->created_by = $this->user->id;
+    $ledgerNoEmp->save();
+
+    // 1. Without only_with_employee filter: both accounts should be present
+    $responseUnfiltered = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement.generate', [
+        'ledger_type_id' => $type->id,
+        'date_from' => '2026-01-01',
+        'date_to' => '2026-12-31',
+    ]));
+
+    $responseUnfiltered->assertStatus(200);
+    $responseUnfiltered->assertSee('Account With Employee');
+    $responseUnfiltered->assertSee('Account Without Employee');
+
+    // 2. With only_with_employee = 1: only Account With Employee should be present
+    $responseFiltered = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement.generate', [
+        'ledger_type_id' => $type->id,
+        'date_from' => '2026-01-01',
+        'date_to' => '2026-12-31',
+        'only_with_employee' => '1',
+    ]));
+
+    $responseFiltered->assertStatus(200);
+    $responseFiltered->assertSee('Account With Employee');
+    $responseFiltered->assertDontSee('Account Without Employee');
+    $responseFiltered->assertSee('Mapped Employees Only');
 });

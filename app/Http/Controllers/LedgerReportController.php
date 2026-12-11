@@ -42,10 +42,11 @@ class LedgerReportController extends Controller
         $dateFrom = $request->date_from;
         $dateTo = $request->date_to;
         $ledgerTypeId = $request->ledger_type_id;
+        $onlyWithEmployee = $request->boolean('only_with_employee');
 
         $selectedLedgerType = LedgerType::findOrFail($ledgerTypeId);
 
-        $stats = DB::table('ledgers')
+        $query = DB::table('ledgers')
             ->join('ledger_accounts', 'ledgers.ledger_account_id', '=', 'ledger_accounts.id')
             ->leftJoin('ledger_entries', function ($join) {
                 $join->on('ledgers.id', '=', 'ledger_entries.ledger_id')
@@ -53,8 +54,14 @@ class LedgerReportController extends Controller
                      ->whereNull('ledger_entries.deleted_at');
             })
             ->where('ledgers.ledger_type_id', $ledgerTypeId)
-            ->whereNull('ledgers.deleted_at')
-            ->select(
+            ->whereNull('ledgers.deleted_at');
+
+        if ($onlyWithEmployee) {
+            $query->whereNotNull('ledger_accounts.employee_id')
+                  ->where('ledger_accounts.employee_id', '>', 0);
+        }
+
+        $stats = $query->select(
                 'ledgers.id as ledger_id',
                 'ledger_accounts.name as account_name'
             )
@@ -85,6 +92,7 @@ class LedgerReportController extends Controller
             'selectedLedgerType' => $selectedLedgerType,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
+            'onlyWithEmployee' => $onlyWithEmployee,
             'reportData' => $reportData,
         ]);
     }

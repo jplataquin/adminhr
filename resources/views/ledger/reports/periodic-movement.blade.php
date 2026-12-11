@@ -45,6 +45,15 @@
                             <i class="bi bi-box-arrow-up-right me-1"></i>Generate Report
                         </button>
                     </div>
+
+                    <div class="col-12 mt-3 pt-2 border-top">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="only_with_employee" id="only_with_employee" value="1">
+                            <label class="form-check-label small fw-semibold user-select-none" for="only_with_employee">
+                                Only accounts with mapped employee ID
+                            </label>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>

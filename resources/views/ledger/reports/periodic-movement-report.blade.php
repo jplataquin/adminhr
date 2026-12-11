@@ -7,7 +7,12 @@
                     <div>
                         <span class="text-uppercase tracking-wider small fw-bold text-primary d-block mb-1">Financial Report</span>
                         <h1 class="h3 fw-bold mb-1">Periodic Movement Report</h1>
-                        <p class="text-secondary small mb-0">Movement summary across ledger accounts for the selected type and period.</p>
+                        <p class="text-secondary small mb-0">
+                            Movement summary across ledger accounts for the selected type and period.
+                            @if(!empty($onlyWithEmployee))
+                                <span class="badge bg-info-subtle text-info ms-1 border border-info-subtle">Mapped Employees Only</span>
+                            @endif
+                        </p>
                     </div>
                     <div class="text-md-end small text-secondary">
                         <div><strong>Generated On:</strong> {{ now()->format('M d, Y h:i A') }}</div>
