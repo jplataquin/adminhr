@@ -36,9 +36,9 @@
                             </div>
 
                             <div class="mt-4 pt-3 border-top d-flex justify-content-end">
-                                <button type="button" class="btn btn-primary btn-sm" id="btnOpenPeriodicMovement">
+                                <a href="{{ route('ledger.reports.periodic-movement') }}" class="btn btn-primary btn-sm" id="btnOpenPeriodicMovement">
                                     Generate Report <i class="bi bi-chevron-right ms-1"></i>
-                                </button>
+                                </a>
                             </div>
                         </div>
                     </div>

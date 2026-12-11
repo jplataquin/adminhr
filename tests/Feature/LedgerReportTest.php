@@ -1,6 +1,10 @@
 <?php
 
 use App\Models\User;
+use App\Models\LedgerType;
+use App\Models\LedgerAccount;
+use App\Models\Ledger;
+use App\Models\LedgerEntry;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -20,4 +24,100 @@ test('authenticated user can access the ledger reports dashboard', function () {
     $response->assertStatus(200);
     $response->assertSee('Ledger Reporting Dashboard');
     $response->assertSee('Periodic Movement Report');
+    $response->assertSee(route('ledger.reports.periodic-movement'));
+});
+
+test('authenticated user can view the periodic movement report page', function () {
+    $response = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement'));
+
+    $response->assertStatus(200);
+    $response->assertSee('Periodic Movement Report');
+    $response->assertSee('From Date');
+    $response->assertSee('To Date');
+});
+
+test('authenticated user can generate periodic movement report with correct calculations', function () {
+    $type = LedgerType::create(['text' => 'General Fund']);
+
+    $account = new LedgerAccount();
+    $account->name = 'Account Alpha';
+    $account->type_category = 'Operating';
+    $account->status = 'APRV';
+    $account->created_by = $this->user->id;
+    $account->save();
+
+    $ledger = new Ledger();
+    $ledger->name = 'Alpha Ledger';
+    $ledger->ledger_account_id = $account->id;
+    $ledger->ledger_type_id = $type->id;
+    $ledger->status = 'APRV';
+    $ledger->created_by = $this->user->id;
+    $ledger->save();
+
+    // 1. Entry before period (Previous balance)
+    // Credit 500, Debit 100 => Net Prev Balance = 400
+    $entry1 = new LedgerEntry();
+    $entry1->ledger_id = $ledger->id;
+    $entry1->status = 'APRV';
+    $entry1->type = 'CRED';
+    $entry1->tag = 'REGU';
+    $entry1->particular = 'Prev Credit';
+    $entry1->quantity = 1;
+    $entry1->unit_amount = 500.00;
+    $entry1->date = '2026-01-10';
+    $entry1->created_by = $this->user->id;
+    $entry1->save();
+
+    $entry2 = new LedgerEntry();
+    $entry2->ledger_id = $ledger->id;
+    $entry2->status = 'APRV';
+    $entry2->type = 'DEBI';
+    $entry2->tag = 'REGU';
+    $entry2->particular = 'Prev Debit';
+    $entry2->quantity = 1;
+    $entry2->unit_amount = 100.00;
+    $entry2->date = '2026-01-12';
+    $entry2->created_by = $this->user->id;
+    $entry2->save();
+
+    // 2. Entries in period (2026-02-01 to 2026-02-28)
+    // Credit 250, Debit 50
+    $entry3 = new LedgerEntry();
+    $entry3->ledger_id = $ledger->id;
+    $entry3->status = 'APRV';
+    $entry3->type = 'CRED';
+    $entry3->tag = 'REGU';
+    $entry3->particular = 'Period Credit';
+    $entry3->quantity = 1;
+    $entry3->unit_amount = 250.00;
+    $entry3->date = '2026-02-05';
+    $entry3->created_by = $this->user->id;
+    $entry3->save();
+
+    $entry4 = new LedgerEntry();
+    $entry4->ledger_id = $ledger->id;
+    $entry4->status = 'APRV';
+    $entry4->type = 'DEBI';
+    $entry4->tag = 'REGU';
+    $entry4->particular = 'Period Debit';
+    $entry4->quantity = 1;
+    $entry4->unit_amount = 50.00;
+    $entry4->date = '2026-02-15';
+    $entry4->created_by = $this->user->id;
+    $entry4->save();
+
+    // Total should be: 400 (prev) + 250 (credit) - 50 (debit) = 600
+
+    $response = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement', [
+        'ledger_type_id' => $type->id,
+        'date_from' => '2026-02-01',
+        'date_to' => '2026-02-28',
+    ]));
+
+    $response->assertStatus(200);
+    $response->assertSee('Account Alpha');
+    $response->assertSee('400.00'); // Previous Balance
+    $response->assertSee('+250.00'); // Credit
+    $response->assertSee('-50.00'); // Debit
+    $response->assertSee('600.00'); // Total
 });
