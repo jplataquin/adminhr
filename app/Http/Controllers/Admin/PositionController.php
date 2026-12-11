@@ -17,15 +17,46 @@ class PositionController extends Controller
         $divisionId = $request->input('division_id', '');
         $departmentId = $request->input('department_id', '');
 
-        $query = Position::with('department.division');
+        $query = Position::with(['division', 'department.division']);
 
         if ($search !== '') {
-            $query->where('name', 'LIKE', '%' . $search . '%');
+            $hasWildcard = str_contains($search, '*') || str_contains($search, '?') || str_contains($search, '%');
+
+            if ($hasWildcard) {
+                // Convert user wildcards (* and ?) to SQL wildcards (% and _)
+                $pattern = str_replace(['*', '?'], ['%', '_'], $search);
+                if (!str_starts_with($pattern, '%')) {
+                    $pattern = '%' . $pattern;
+                }
+                if (!str_ends_with($pattern, '%')) {
+                    $pattern = $pattern . '%';
+                }
+                $pattern = preg_replace('/%+/', '%', $pattern);
+
+                $query->where('name', 'LIKE', $pattern);
+            } else {
+                $terms = array_filter(preg_split('/\s+/', $search));
+                if (count($terms) > 1) {
+                    $query->where(function ($q) use ($terms, $search) {
+                        $q->where('name', 'LIKE', '%' . str_replace(' ', '%', $search) . '%')
+                          ->orWhere(function ($sub) use ($terms) {
+                              foreach ($terms as $term) {
+                                  $sub->where('name', 'LIKE', '%' . $term . '%');
+                              }
+                          });
+                    });
+                } else {
+                    $query->where('name', 'LIKE', '%' . $search . '%');
+                }
+            }
         }
 
         if ($divisionId !== '') {
-            $query->whereHas('department', function ($q) use ($divisionId) {
-                $q->withTrashed()->where('division_id', $divisionId);
+            $query->where(function ($q) use ($divisionId) {
+                $q->where('division_id', $divisionId)
+                  ->orWhereHas('department', function ($sub) use ($divisionId) {
+                      $sub->withTrashed()->where('division_id', $divisionId);
+                  });
             });
         }
 
@@ -50,15 +81,25 @@ class PositionController extends Controller
 
     public function create()
     {
-        $divisions = \App\Models\Division::with('departments')->get();
+        $divisions = Division::with(['departments' => function ($q) {
+            $q->orderBy('name', 'ASC');
+        }])->orderBy('name', 'ASC')->get();
         return view('admin.positions.create', compact('divisions'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
-            'department_id' => 'required|exists:departments,id',
-            'name' => 'required|string|max:255',
+            'division_id'   => 'required|exists:divisions,id',
+            'department_id' => [
+                'nullable',
+                Rule::exists('departments', 'id')->where(function ($query) use ($request) {
+                    if ($request->division_id) {
+                        $query->where('division_id', $request->division_id);
+                    }
+                }),
+            ],
+            'name'          => 'required|string|max:255',
         ]);
 
         $baseCode = strtoupper(str_replace(' ', '_', preg_replace('/[^A-Za-z0-9 ]/', '', $request->name)));
@@ -66,9 +107,10 @@ class PositionController extends Controller
         $code = $baseCode . '_' . strtoupper(bin2hex(random_bytes(4)));
 
         Position::create([
-            'department_id' => $request->department_id,
-            'name' => $request->name,
-            'code' => $code,
+            'division_id'   => $request->division_id,
+            'department_id' => $request->department_id ?: null,
+            'name'          => $request->name,
+            'code'          => $code,
         ]);
 
         return redirect()->route('admin.positions.index')->with('success', 'Position created successfully.');
@@ -76,20 +118,31 @@ class PositionController extends Controller
 
     public function edit(Position $position)
     {
-        $divisions = \App\Models\Division::with('departments')->get();
+        $divisions = Division::with(['departments' => function ($q) {
+            $q->orderBy('name', 'ASC');
+        }])->orderBy('name', 'ASC')->get();
         return view('admin.positions.edit', compact('position', 'divisions'));
     }
 
     public function update(Request $request, Position $position)
     {
         $request->validate([
-            'department_id' => 'required|exists:departments,id',
-            'name' => 'required|string|max:255',
+            'division_id'   => 'required|exists:divisions,id',
+            'department_id' => [
+                'nullable',
+                Rule::exists('departments', 'id')->where(function ($query) use ($request) {
+                    if ($request->division_id) {
+                        $query->where('division_id', $request->division_id);
+                    }
+                }),
+            ],
+            'name'          => 'required|string|max:255',
         ]);
 
         $position->update([
-            'department_id' => $request->department_id,
-            'name' => $request->name,
+            'division_id'   => $request->division_id,
+            'department_id' => $request->department_id ?: null,
+            'name'          => $request->name,
         ]);
 
         return redirect()->route('admin.positions.index')->with('success', 'Position updated successfully.');

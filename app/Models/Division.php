@@ -29,4 +29,9 @@ class Division extends Model
             $q->whereNull('department_id')->orWhere('department_id', 0);
         });
     }
+
+    public function positions()
+    {
+        return $this->hasMany(Position::class, 'division_id');
+    }
 }

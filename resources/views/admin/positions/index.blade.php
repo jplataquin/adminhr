@@ -37,7 +37,7 @@
                             <label for="search" class="form-label small text-muted font-weight-bold">Position Title</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-search"></i></span>
-                                <input type="text" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Search position title...">
+                                <input type="text" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Search position title (e.g. Admin*Manager)...">
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -97,7 +97,7 @@
                                     <tr>
                                         <td class="px-4 text-white-50">{{ $position->id }}</td>
                                         <td>
-                                            <span class="text-white">{{ $position->department?->division?->name ?? ' - ' }}</span>
+                                            <span class="text-white">{{ $position->division?->name ?? $position->department?->division?->name ?? ' - ' }}</span>
                                         </td>
                                         <td>
                                             <span class="text-white">{{ $position->department?->name ?? ' - ' }}</span>

@@ -43,7 +43,7 @@
                                     <select class="form-select" id="division_id" name="division_id" required autofocus>
                                         <option value="">-- Select Division --</option>
                                         @foreach ($divisions as $division)
-                                            <option value="{{ $division->id }}" {{ old('division_id', $position->department?->division_id) == $division->id ? 'selected' : '' }}>
+                                            <option value="{{ $division->id }}" {{ old('division_id', $position->division_id ?? $position->department?->division_id) == $division->id ? 'selected' : '' }}>
                                                 {{ $division->name }}
                                             </option>
                                         @endforeach
@@ -52,9 +52,9 @@
                                 </div>
 
                                 <div class="mb-4">
-                                    <label for="department_id" class="form-label small font-weight-bold">Department <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="department_id" name="department_id" required>
-                                        <option value="">-- Select Department --</option>
+                                    <label for="department_id" class="form-label small font-weight-bold">Department <span class="text-muted fw-normal">(Optional)</span></label>
+                                    <select class="form-select" id="department_id" name="department_id">
+                                        <option value="">-- None (Direct to Division) --</option>
                                         @foreach ($divisions as $division)
                                             @foreach ($division->departments as $department)
                                                 <option value="{{ $department->id }}" data-division-id="{{ $division->id }}" {{ old('department_id', $position->department_id) == $department->id ? 'selected' : '' }} style="display: none;">
@@ -63,7 +63,7 @@
                                             @endforeach
                                         @endforeach
                                     </select>
-                                    <div class="form-text small text-muted">Select the department this position belongs to.</div>
+                                    <div class="form-text small text-muted">Optional. Select the department this position belongs to, or leave as None if it belongs directly to the division.</div>
                                 </div>
 
                                 <div class="mb-4">
