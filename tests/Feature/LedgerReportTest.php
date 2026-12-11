@@ -150,7 +150,13 @@ test('authenticated user can generate periodic movement report in dedicated layo
     $response->assertSee('+250.00'); // Credit
     $response->assertSee('-50.00'); // Debit
     $response->assertSee('600.00'); // Total
-    $response->assertSee('window.print()', false); // Dedicated layout print toolbar
+    $response->assertSee(route('ledger.reports.periodic-movement.print', [
+        'ledger_type_id' => $type->id,
+        'date_from' => '2026-02-01',
+        'date_to' => '2026-02-28',
+    ]));
+    $response->assertSee('id="tablePrintBtn"', false);
+    $response->assertSee('id="topPrintBtn"', false);
     $response->assertSee('id="hideZeroBalance"', false);
     $response->assertSee('Hide rows with zero balance');
     $response->assertSee('data-is-zero-balance="0"', false);
@@ -237,4 +243,78 @@ test('can filter periodic movement report to only accounts with mapped employee 
     $responseFiltered->assertSee('Account With Employee');
     $responseFiltered->assertDontSee('Account Without Employee');
     $responseFiltered->assertSee('Mapped Employees Only');
+});
+
+test('authenticated user can view dedicated print page of periodic movement report', function () {
+    $type = LedgerType::create(['text' => 'Print Test Fund']);
+
+    $account = new LedgerAccount();
+    $account->name = 'Print Account Alpha';
+    $account->type_category = 'Operating';
+    $account->status = 'APRV';
+    $account->created_by = $this->user->id;
+    $account->save();
+
+    $ledger = new Ledger();
+    $ledger->name = 'Print Ledger Alpha';
+    $ledger->ledger_account_id = $account->id;
+    $ledger->ledger_type_id = $type->id;
+    $ledger->status = 'APRV';
+    $ledger->created_by = $this->user->id;
+    $ledger->save();
+
+    $entry = new LedgerEntry();
+    $entry->ledger_id = $ledger->id;
+    $entry->status = 'APRV';
+    $entry->type = 'CRED';
+    $entry->tag = 'REGU';
+    $entry->particular = 'Print Credit';
+    $entry->quantity = 1;
+    $entry->unit_amount = 300.00;
+    $entry->date = '2026-03-05';
+    $entry->created_by = $this->user->id;
+    $entry->save();
+
+    // Zero balance account
+    $accountZero = new LedgerAccount();
+    $accountZero->name = 'Print Account Zero';
+    $accountZero->type_category = 'Operating';
+    $accountZero->status = 'APRV';
+    $accountZero->created_by = $this->user->id;
+    $accountZero->save();
+
+    $ledgerZero = new Ledger();
+    $ledgerZero->name = 'Print Ledger Zero';
+    $ledgerZero->ledger_account_id = $accountZero->id;
+    $ledgerZero->ledger_type_id = $type->id;
+    $ledgerZero->status = 'APRV';
+    $ledgerZero->created_by = $this->user->id;
+    $ledgerZero->save();
+
+    // 1. Regular print page (includes both)
+    $response = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement.print', [
+        'ledger_type_id' => $type->id,
+        'date_from' => '2026-03-01',
+        'date_to' => '2026-03-31',
+    ]));
+
+    $response->assertStatus(200);
+    $response->assertSee('Print Preview: Periodic Movement Report');
+    $response->assertSee('Print Account Alpha');
+    $response->assertSee('Print Account Zero');
+    $response->assertSee('+300.00');
+    $response->assertSee('window.print()', false);
+
+    // 2. Print page with hide_zero=1
+    $responseHideZero = $this->actingAs($this->user)->get(route('ledger.reports.periodic-movement.print', [
+        'ledger_type_id' => $type->id,
+        'date_from' => '2026-03-01',
+        'date_to' => '2026-03-31',
+        'hide_zero' => '1',
+    ]));
+
+    $responseHideZero->assertStatus(200);
+    $responseHideZero->assertSee('Print Account Alpha');
+    $responseHideZero->assertDontSee('Print Account Zero');
+    $responseHideZero->assertSee('Zero Balances Excluded');
 });

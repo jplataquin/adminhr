@@ -48,9 +48,15 @@
                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.close()">
                     <i class="bi bi-x-lg me-1"></i>Close
                 </button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
-                    <i class="bi bi-printer me-1"></i>Print
-                </button>
+                @if(!empty($printUrl))
+                    <a href="{{ $printUrl }}" target="_blank" class="btn btn-primary btn-sm" id="topPrintBtn">
+                        <i class="bi bi-printer me-1"></i>Print
+                    </a>
+                @else
+                    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                        <i class="bi bi-printer me-1"></i>Print
+                    </button>
+                @endif
             </div>
         </div>
     </div>

@@ -29,23 +29,10 @@ class LedgerReportController extends Controller
     }
 
     /**
-     * Generate the Periodic Movement Report in a dedicated layout page.
+     * Query and calculate periodic movement records.
      */
-    public function generatePeriodicMovement(Request $request)
+    private function getPeriodicMovementData($ledgerTypeId, $dateFrom, $dateTo, bool $onlyWithEmployee = false)
     {
-        $request->validate([
-            'ledger_type_id' => 'required|exists:ledger_types,id',
-            'date_from' => 'required|date',
-            'date_to' => 'required|date|after_or_equal:date_from',
-        ]);
-
-        $dateFrom = $request->date_from;
-        $dateTo = $request->date_to;
-        $ledgerTypeId = $request->ledger_type_id;
-        $onlyWithEmployee = $request->boolean('only_with_employee');
-
-        $selectedLedgerType = LedgerType::findOrFail($ledgerTypeId);
-
         $query = DB::table('ledgers')
             ->join('ledger_accounts', 'ledgers.ledger_account_id', '=', 'ledger_accounts.id')
             ->leftJoin('ledger_entries', function ($join) {
@@ -73,7 +60,7 @@ class LedgerReportController extends Controller
             ->orderBy('ledger_accounts.name', 'asc')
             ->get();
 
-        $reportData = $stats->map(function ($row) {
+        return $stats->map(function ($row) {
             $prevBalance = (float) $row->prev_credit - (float) $row->prev_debit;
             $credit = (float) $row->period_credit;
             $debit = (float) $row->period_debit;
@@ -87,12 +74,68 @@ class LedgerReportController extends Controller
                 'total' => $total,
             ];
         });
+    }
+
+    /**
+     * Generate the Periodic Movement Report in a dedicated layout page.
+     */
+    public function generatePeriodicMovement(Request $request)
+    {
+        $request->validate([
+            'ledger_type_id' => 'required|exists:ledger_types,id',
+            'date_from' => 'required|date',
+            'date_to' => 'required|date|after_or_equal:date_from',
+        ]);
+
+        $dateFrom = $request->date_from;
+        $dateTo = $request->date_to;
+        $ledgerTypeId = $request->ledger_type_id;
+        $onlyWithEmployee = $request->boolean('only_with_employee');
+
+        $selectedLedgerType = LedgerType::findOrFail($ledgerTypeId);
+        $reportData = $this->getPeriodicMovementData($ledgerTypeId, $dateFrom, $dateTo, $onlyWithEmployee);
 
         return view('ledger.reports.periodic-movement-report', [
             'selectedLedgerType' => $selectedLedgerType,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
             'onlyWithEmployee' => $onlyWithEmployee,
+            'reportData' => $reportData,
+        ]);
+    }
+
+    /**
+     * Display the dedicated print page for the Periodic Movement Report.
+     */
+    public function printPeriodicMovement(Request $request)
+    {
+        $request->validate([
+            'ledger_type_id' => 'required|exists:ledger_types,id',
+            'date_from' => 'required|date',
+            'date_to' => 'required|date|after_or_equal:date_from',
+        ]);
+
+        $dateFrom = $request->date_from;
+        $dateTo = $request->date_to;
+        $ledgerTypeId = $request->ledger_type_id;
+        $onlyWithEmployee = $request->boolean('only_with_employee');
+        $hideZero = $request->boolean('hide_zero');
+
+        $selectedLedgerType = LedgerType::findOrFail($ledgerTypeId);
+        $reportData = $this->getPeriodicMovementData($ledgerTypeId, $dateFrom, $dateTo, $onlyWithEmployee);
+
+        if ($hideZero) {
+            $reportData = $reportData->filter(function ($row) {
+                return abs($row['total']) >= 0.005;
+            });
+        }
+
+        return view('ledger.reports.periodic-movement-print', [
+            'selectedLedgerType' => $selectedLedgerType,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'onlyWithEmployee' => $onlyWithEmployee,
+            'hideZero' => $hideZero,
             'reportData' => $reportData,
         ]);
     }

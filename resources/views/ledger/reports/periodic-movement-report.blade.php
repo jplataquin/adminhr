@@ -1,4 +1,4 @@
-<x-report-layout :title="'Periodic Movement Report - ' . $selectedLedgerType->text">
+<x-report-layout :title="'Periodic Movement Report - ' . $selectedLedgerType->text" :printUrl="route('ledger.reports.periodic-movement.print', request()->query())">
     <div class="card border-0 shadow-sm report-card mb-4">
         <div class="card-body p-4 p-md-5">
             <!-- Header Section -->
@@ -52,11 +52,16 @@
                     <div class="text-secondary small">
                         Showing <span id="visibleAccountsCount" class="fw-bold">{{ number_format($reportData->count()) }}</span> of {{ number_format($reportData->count()) }} accounts
                     </div>
-                    <div class="form-check form-switch mb-0">
-                        <input class="form-check-input" type="checkbox" role="switch" id="hideZeroBalance">
-                        <label class="form-check-label small fw-semibold user-select-none" for="hideZeroBalance">
-                            Hide rows with zero balance
-                        </label>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="hideZeroBalance">
+                            <label class="form-check-label small fw-semibold user-select-none" for="hideZeroBalance">
+                                Hide rows with zero balance
+                            </label>
+                        </div>
+                        <a href="{{ route('ledger.reports.periodic-movement.print', request()->query()) }}" target="_blank" class="btn btn-outline-primary btn-sm" id="tablePrintBtn">
+                            <i class="bi bi-printer me-1"></i>Print
+                        </a>
                     </div>
                 </div>
 
@@ -123,6 +128,19 @@
                         const countSpan = document.getElementById('visibleAccountsCount');
                         const noRowsNotice = document.getElementById('noVisibleRowsNotice');
                         const tableContainer = document.getElementById('tableContainer');
+                        const printBtns = [document.getElementById('topPrintBtn'), document.getElementById('tablePrintBtn')].filter(Boolean);
+
+                        function syncPrintLinks(isHideZero) {
+                            printBtns.forEach(btn => {
+                                const url = new URL(btn.href, window.location.origin);
+                                if (isHideZero) {
+                                    url.searchParams.set('hide_zero', '1');
+                                } else {
+                                    url.searchParams.delete('hide_zero');
+                                }
+                                btn.href = url.pathname + url.search;
+                            });
+                        }
 
                         function updateTotals() {
                             let sumPrev = 0;
@@ -169,6 +187,7 @@
                         if (hideZeroCheckbox) {
                             hideZeroCheckbox.addEventListener('change', () => {
                                 const hide = hideZeroCheckbox.checked;
+                                syncPrintLinks(hide);
                                 rows.forEach(row => {
                                     if (row.dataset.isZeroBalance === '1') {
                                         if (hide) {

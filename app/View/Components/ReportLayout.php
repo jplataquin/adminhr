@@ -8,7 +8,8 @@ use Illuminate\View\View;
 class ReportLayout extends Component
 {
     public function __construct(
-        public ?string $title = null
+        public ?string $title = null,
+        public ?string $printUrl = null
     ) {}
 
     /**
