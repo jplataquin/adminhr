@@ -6,6 +6,9 @@
                 Ledger Accounts
             </h3>
             <div class="d-flex gap-2">
+                <a href="{{ route('ledger.reports') }}" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-bar-chart-line me-1"></i>Reports
+                </a>
                 <a href="{{ route('ledgers.search') }}" class="btn btn-outline-primary btn-sm">
                     <i class="bi bi-search me-1"></i>Advanced Search
                 </a>
