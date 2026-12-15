@@ -17,13 +17,14 @@ test('non-admin cannot access role management', function () {
     $response->assertRedirect('/dashboard');
 });
 
-test('admin can view roles index page with grouped permissions', function () {
+test('admin can view roles index page with grouped permissions and permissions button', function () {
     $response = $this->actingAs($this->admin)->get('/admin/roles');
 
     $response->assertOk();
     $response->assertSee('Role Management');
     $response->assertSee('Super Admin');
     $response->assertSee('Create New Role');
+    $response->assertSee('Permissions');
     $response->assertSee('Employees');
     $response->assertSee('Ledger');
     $response->assertSee('Alerts');
@@ -50,12 +51,29 @@ test('admin can create a new role with permissions', function () {
     expect($role->hasPermissionTo('employees.delete'))->toBeFalse();
 });
 
-test('admin can update a role and its permissions', function () {
+test('admin can update role name without clearing existing permissions', function () {
     $role = Role::create(['name' => 'Auditor']);
     $role->givePermissionTo('ledger.view');
 
     $response = $this->actingAs($this->admin)->put("/admin/roles/{$role->id}", [
         'name' => 'Lead Auditor',
+    ]);
+
+    $response->assertRedirect('/admin/roles');
+    $response->assertSessionHas('status');
+
+    $updatedRole = Role::findById($role->id);
+    expect($updatedRole->name)->toBe('Lead Auditor');
+    // Ensure permission was retained
+    expect($updatedRole->hasPermissionTo('ledger.view'))->toBeTrue();
+});
+
+test('admin can update role permissions via dedicated permissions form', function () {
+    $role = Role::create(['name' => 'Auditor']);
+    $role->givePermissionTo('ledger.view');
+
+    $response = $this->actingAs($this->admin)->put("/admin/roles/{$role->id}", [
+        'update_permissions' => 1,
         'permissions' => [
             'ledger.view',
             'ledger.review',
@@ -66,7 +84,7 @@ test('admin can update a role and its permissions', function () {
     $response->assertSessionHas('status');
 
     $updatedRole = Role::findById($role->id);
-    expect($updatedRole->name)->toBe('Lead Auditor');
+    expect($updatedRole->name)->toBe('Auditor');
     expect($updatedRole->hasPermissionTo('ledger.view'))->toBeTrue();
     expect($updatedRole->hasPermissionTo('ledger.review'))->toBeTrue();
 });

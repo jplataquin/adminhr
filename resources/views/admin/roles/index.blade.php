@@ -69,8 +69,11 @@
                                             </td>
                                             <td class="text-end">
                                                 @if($role->name !== 'Super Admin')
-                                                    <button type="button" class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#editRoleModal{{ $role->id }}">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#editRoleNameModal{{ $role->id }}">
                                                         Edit
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-info me-1" data-bs-toggle="modal" data-bs-target="#editRolePermissionsModal{{ $role->id }}">
+                                                        Permissions
                                                     </button>
                                                     <form action="{{ route('admin.roles.destroy', $role) }}" method="POST" class="d-inline">
                                                         @csrf
@@ -80,12 +83,12 @@
                                                         </button>
                                                     </form>
 
-                                                    <!-- Edit Role Modal -->
-                                                    <div class="modal fade" id="editRoleModal{{ $role->id }}" tabindex="-1" aria-labelledby="editRoleModalLabel{{ $role->id }}" aria-hidden="true">
-                                                        <div class="modal-dialog modal-lg text-start">
+                                                    <!-- Edit Role Name Modal -->
+                                                    <div class="modal fade" id="editRoleNameModal{{ $role->id }}" tabindex="-1" aria-labelledby="editRoleNameModalLabel{{ $role->id }}" aria-hidden="true">
+                                                        <div class="modal-dialog text-start">
                                                             <div class="modal-content">
                                                                 <div class="modal-header">
-                                                                    <h5 class="modal-title" id="editRoleModalLabel{{ $role->id }}">Edit Role: {{ $role->name }}</h5>
+                                                                    <h5 class="modal-title" id="editRoleNameModalLabel{{ $role->id }}">Edit Role Name</h5>
                                                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                                                 </div>
                                                                 <form action="{{ route('admin.roles.update', $role) }}" method="POST">
@@ -96,31 +99,51 @@
                                                                             <label class="form-label fw-bold">Role Name</label>
                                                                             <input type="text" name="name" class="form-control" value="{{ $role->name }}" required>
                                                                         </div>
-
-                                                                        <div class="mb-3">
-                                                                            <label class="form-label fw-bold mb-2">Permissions</label>
-                                                                            <div class="row g-3">
-                                                                                @foreach($groupedPermissions as $group => $perms)
-                                                                                    <div class="col-md-4">
-                                                                                        <div class="border rounded p-2 h-100">
-                                                                                            <h6 class="border-bottom pb-1 mb-2 text-primary small fw-bold">{{ $group }}</h6>
-                                                                                            @foreach($perms as $permission)
-                                                                                                <div class="form-check form-check-sm mb-1">
-                                                                                                    <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $permission->name }}" id="edit_perm_{{ $role->id }}_{{ $permission->id }}" {{ $role->hasPermissionTo($permission->name) ? 'checked' : '' }}>
-                                                                                                    <label class="form-check-label small" for="edit_perm_{{ $role->id }}_{{ $permission->id }}">
-                                                                                                        {{ explode('.', $permission->name)[1] ?? $permission->name }}
-                                                                                                    </label>
-                                                                                                </div>
-                                                                                            @endforeach
-                                                                                        </div>
-                                                                                    </div>
-                                                                                @endforeach
-                                                                            </div>
-                                                                        </div>
                                                                     </div>
                                                                     <div class="modal-footer">
                                                                         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
                                                                         <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                                                    </div>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Edit Role Permissions Modal -->
+                                                    <div class="modal fade" id="editRolePermissionsModal{{ $role->id }}" tabindex="-1" aria-labelledby="editRolePermissionsModalLabel{{ $role->id }}" aria-hidden="true">
+                                                        <div class="modal-dialog modal-lg text-start">
+                                                            <div class="modal-content">
+                                                                <div class="modal-header">
+                                                                    <h5 class="modal-title" id="editRolePermissionsModalLabel{{ $role->id }}">Permissions: {{ $role->name }}</h5>
+                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                                </div>
+                                                                <form action="{{ route('admin.roles.update', $role) }}" method="POST">
+                                                                    @csrf
+                                                                    @method('PUT')
+                                                                    <input type="hidden" name="update_permissions" value="1">
+                                                                    <div class="modal-body">
+                                                                        <p class="small text-muted mb-3">Select the permissions to grant to the <strong>{{ $role->name }}</strong> role.</p>
+                                                                        <div class="row g-3">
+                                                                            @foreach($groupedPermissions as $group => $perms)
+                                                                                <div class="col-md-4">
+                                                                                    <div class="border rounded p-2 h-100">
+                                                                                        <h6 class="border-bottom pb-1 mb-2 text-primary small fw-bold">{{ $group }}</h6>
+                                                                                        @foreach($perms as $permission)
+                                                                                            <div class="form-check form-check-sm mb-1">
+                                                                                                <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $permission->name }}" id="edit_perm_{{ $role->id }}_{{ $permission->id }}" {{ $role->hasPermissionTo($permission->name) ? 'checked' : '' }}>
+                                                                                                <label class="form-check-label small" for="edit_perm_{{ $role->id }}_{{ $permission->id }}">
+                                                                                                    {{ explode('.', $permission->name)[1] ?? $permission->name }}
+                                                                                                </label>
+                                                                                            </div>
+                                                                                        @endforeach
+                                                                                    </div>
+                                                                                </div>
+                                                                            @endforeach
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="modal-footer">
+                                                                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                                                        <button type="submit" class="btn btn-primary btn-sm">Save Permissions</button>
                                                                     </div>
                                                                 </form>
                                                             </div>

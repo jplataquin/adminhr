@@ -42,22 +42,29 @@ class RoleController extends Controller
 
     public function update(Request $request, Role $role)
     {
-        if ($role->name === 'Super Admin' && $request->name !== 'Super Admin') {
+        if ($role->name === 'Super Admin' && $request->filled('name') && $request->name !== 'Super Admin') {
             return redirect()->route('admin.roles.index')->with('error', 'Cannot rename the Super Admin role.');
         }
 
-        $request->validate([
-            'name' => ['required', 'string', 'max:255', 'unique:roles,name,' . $role->id],
+        $rules = [
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['exists:permissions,name'],
-        ]);
+        ];
 
-        $role->update(['name' => $request->name]);
-
-        if ($request->has('permissions')) {
-            $role->syncPermissions($request->permissions);
+        if ($request->has('update_permissions')) {
+            $rules['name'] = ['nullable', 'string', 'max:255'];
         } else {
-            $role->syncPermissions([]);
+            $rules['name'] = ['required', 'string', 'max:255', 'unique:roles,name,' . $role->id];
+        }
+
+        $request->validate($rules);
+
+        if ($request->filled('name') && !$request->has('update_permissions')) {
+            $role->update(['name' => $request->name]);
+        }
+
+        if ($request->has('update_permissions')) {
+            $role->syncPermissions($request->permissions ?? []);
         }
 
         return redirect()->route('admin.roles.index')->with('status', 'Role updated successfully.');
