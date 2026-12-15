@@ -64,7 +64,7 @@ test('authenticated user can generate qrcode', function () {
     $this->assertStringContainsString('<svg', $response->getContent());
 });
 
-test('manual id generator view contains photo size and x y position controls', function () {
+test('manual id generator view contains photo zoom and pan controls', function () {
     $admin = User::factory()->create(['is_admin' => true]);
 
     $response = $this
@@ -73,23 +73,17 @@ test('manual id generator view contains photo size and x y position controls', f
 
     $response->assertOk();
     $response->assertSee('Photo Adjustments');
-    $response->assertSee('photo_size');
-    $response->assertSee('photo_size_range');
-    $response->assertSee('photo_height');
-    $response->assertSee('photo_height_range');
-    $response->assertSee('photo_aspect_lock');
-    $response->assertSee('photo_x');
-    $response->assertSee('photo_x_range');
-    $response->assertSee('photo_y');
-    $response->assertSee('photo_y_range');
-    $response->assertSee('btnCenterPhotoX');
+    $response->assertSee('photo_zoom');
+    $response->assertSee('photo_zoom_range');
+    $response->assertSee('photo_pan_x');
+    $response->assertSee('photo_pan_x_range');
+    $response->assertSee('photo_pan_y');
+    $response->assertSee('photo_pan_y_range');
     $response->assertSee('btnResetPhotoControls');
-    $response->assertSee('syncSize');
-    $response->assertSee('syncHeight');
-    $response->assertSee('syncX');
-    $response->assertSee('syncY');
-    // Ensure cropping is not done on the actual photo
-    $response->assertDontSee('(sWidth - sHeight) / 2');
+    $response->assertSee('syncZoom');
+    $response->assertSee('syncPanX');
+    $response->assertSee('syncPanY');
+    $response->assertSee('ctx.clip()');
 });
 
 
