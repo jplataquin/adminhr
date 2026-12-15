@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Auth;
+
+class EmployeeCompensation extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    public const STATUS_ACTIVE = 'ACTV';
+    public const STATUS_INACTIVE = 'INAC';
+
+    public const TYPE_DAILY = 'Daily';
+    public const TYPE_MONTHLY = 'Monthly';
+
+    protected $table = 'employee_compensations';
+
+    protected $fillable = [
+        'employee_id',
+        'type',
+        'basic',
+        'basic_notes',
+        'allowance',
+        'allowance_notes',
+        'overtime',
+        'thirteenth_month',
+        'sss',
+        'philhealth',
+        'pagibig',
+        'package_notes',
+        'status',
+        'created_by',
+        'updated_by',
+        'deleted_by',
+    ];
+
+    protected $casts = [
+        'basic' => 'decimal:2',
+        'allowance' => 'decimal:2',
+        'overtime' => 'boolean',
+        'thirteenth_month' => 'boolean',
+        'sss' => 'boolean',
+        'philhealth' => 'boolean',
+        'pagibig' => 'boolean',
+    ];
+
+    protected $attributes = [
+        'overtime' => true,
+        'thirteenth_month' => true,
+        'sss' => true,
+        'philhealth' => true,
+        'pagibig' => true,
+        'status' => self::STATUS_ACTIVE,
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (EmployeeCompensation $compensation) {
+            if (Auth::check() && empty($compensation->created_by)) {
+                $compensation->created_by = Auth::id();
+            }
+        });
+
+        static::updating(function (EmployeeCompensation $compensation) {
+            if (Auth::check() && empty($compensation->updated_by)) {
+                $compensation->updated_by = Auth::id();
+            }
+        });
+
+        static::saving(function (EmployeeCompensation $compensation) {
+            if (strtoupper($compensation->status) === self::STATUS_ACTIVE) {
+                // Ensure only one compensation package is active at any given time for this employee
+                static::where('employee_id', $compensation->employee_id)
+                    ->where('id', '!=', $compensation->id ?? 0)
+                    ->where('status', self::STATUS_ACTIVE)
+                    ->update([
+                        'status' => self::STATUS_INACTIVE,
+                        'updated_by' => Auth::id() ?? $compensation->updated_by,
+                    ]);
+            }
+        });
+
+        static::deleting(function (EmployeeCompensation $compensation) {
+            if (Auth::check() && empty($compensation->deleted_by)) {
+                $compensation->deleted_by = Auth::id();
+                $compensation->saveQuietly();
+            }
+        });
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'employee_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function CreatedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function UpdatedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', self::STATUS_ACTIVE);
+    }
+
+    public function scopeHistorical($query)
+    {
+        return $query->where('status', '!=', self::STATUS_ACTIVE)->orderBy('id', 'desc');
+    }
+}

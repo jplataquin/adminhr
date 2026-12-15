@@ -345,4 +345,14 @@ class Employee extends Model
     {
         return $this->hasManyThrough(Ledger::class, LedgerAccount::class, 'employee_id', 'ledger_account_id');
     }
+
+    public function compensations()
+    {
+        return $this->hasMany(EmployeeCompensation::class, 'employee_id')->orderBy('id', 'desc');
+    }
+
+    public function activeCompensation()
+    {
+        return $this->hasOne(EmployeeCompensation::class, 'employee_id')->where('status', EmployeeCompensation::STATUS_ACTIVE);
+    }
 }
