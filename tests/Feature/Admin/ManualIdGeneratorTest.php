@@ -75,6 +75,9 @@ test('manual id generator view contains photo size and x y position controls', f
     $response->assertSee('Photo Adjustments');
     $response->assertSee('photo_size');
     $response->assertSee('photo_size_range');
+    $response->assertSee('photo_height');
+    $response->assertSee('photo_height_range');
+    $response->assertSee('photo_aspect_lock');
     $response->assertSee('photo_x');
     $response->assertSee('photo_x_range');
     $response->assertSee('photo_y');
@@ -82,7 +85,11 @@ test('manual id generator view contains photo size and x y position controls', f
     $response->assertSee('btnCenterPhotoX');
     $response->assertSee('btnResetPhotoControls');
     $response->assertSee('syncSize');
+    $response->assertSee('syncHeight');
     $response->assertSee('syncX');
     $response->assertSee('syncY');
+    // Ensure cropping is not done on the actual photo
+    $response->assertDontSee('(sWidth - sHeight) / 2');
 });
+
 

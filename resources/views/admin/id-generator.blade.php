@@ -77,19 +77,36 @@
                                         <div class="border rounded p-3 mb-3">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <label class="form-label small fw-bold mb-0">Photo Adjustments</label>
-                                                <button type="button" id="btnResetPhotoControls" class="btn btn-link btn-sm p-0 text-decoration-none">
-                                                    <i class="bi bi-arrow-counterclockwise"></i> Reset
-                                                </button>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="form-check mb-0">
+                                                        <input class="form-check-input" type="checkbox" id="photo_aspect_lock" checked>
+                                                        <label class="form-check-label small text-muted" for="photo_aspect_lock">Lock Ratio</label>
+                                                    </div>
+                                                    <button type="button" id="btnResetPhotoControls" class="btn btn-link btn-sm p-0 text-decoration-none">
+                                                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                                                    </button>
+                                                </div>
                                             </div>
 
-                                            <!-- Size Control -->
+                                            <!-- Size / Width Control -->
                                             <div class="mb-3">
                                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                                    <label for="photo_size" class="form-label small mb-0">Photo Size: <span id="photo_size_val" class="fw-bold">300</span>px</label>
+                                                    <label for="photo_size" class="form-label small mb-0">Photo Width (Size): <span id="photo_size_val" class="fw-bold">300</span>px</label>
                                                 </div>
                                                 <div class="d-flex align-items-center gap-2">
                                                     <input type="range" id="photo_size_range" class="form-range flex-grow-1" min="50" max="800" step="1" value="300">
                                                     <input type="number" id="photo_size" class="form-control form-control-sm text-center" style="width: 80px;" min="50" max="800" step="1" value="300">
+                                                </div>
+                                            </div>
+
+                                            <!-- Height Control -->
+                                            <div class="mb-3">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <label for="photo_height" class="form-label small mb-0">Photo Height: <span id="photo_height_val" class="fw-bold">300</span>px</label>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <input type="range" id="photo_height_range" class="form-range flex-grow-1" min="50" max="1200" step="1" value="300">
+                                                    <input type="number" id="photo_height" class="form-control form-control-sm text-center" style="width: 80px;" min="50" max="1200" step="1" value="300">
                                                 </div>
                                             </div>
 
@@ -251,9 +268,14 @@
             const btnDownloadBack = document.getElementById('btnDownloadBack');
 
             // Photo Size & Position Controls
+            const photoAspectLock = document.getElementById('photo_aspect_lock');
             const photoSizeRange = document.getElementById('photo_size_range');
             const photoSizeInput = document.getElementById('photo_size');
             const photoSizeVal = document.getElementById('photo_size_val');
+
+            const photoHeightRange = document.getElementById('photo_height_range');
+            const photoHeightInput = document.getElementById('photo_height');
+            const photoHeightVal = document.getElementById('photo_height_val');
 
             const photoXRange = document.getElementById('photo_x_range');
             const photoXInput = document.getElementById('photo_x');
@@ -275,43 +297,82 @@
             backCanvas.height = 2032 * 0.55;
 
             let uploadedPhotoDataUrl = null;
+            let uploadedPhotoNaturalWidth = null;
+            let uploadedPhotoNaturalHeight = null;
             let lastFrontData = null;
             let animFrameId = null;
+            let isSyncing = false;
 
             function triggerLiveUpdate() {
                 if (!lastFrontData) return;
                 if (animFrameId) cancelAnimationFrame(animFrameId);
                 animFrameId = requestAnimationFrame(() => {
-                    lastFrontData.photoSize = parseFloat(photoSizeInput?.value) || 300;
+                    const width = parseFloat(photoSizeInput?.value) || 300;
+                    const height = parseFloat(photoHeightInput?.value) || 300;
+                    lastFrontData.photoSize = width;
+                    lastFrontData.photoWidth = width;
+                    lastFrontData.photoHeight = height;
                     lastFrontData.photoX = parseFloat(photoXInput?.value) || 0;
                     lastFrontData.photoY = parseFloat(photoYInput?.value) || 0;
                     renderFront(lastFrontData);
                 });
             }
 
-            function syncSize(val) {
-                if (photoSizeRange) photoSizeRange.value = val;
-                if (photoSizeInput) photoSizeInput.value = val;
-                if (photoSizeVal) photoSizeVal.textContent = val;
+            function syncSize(val, propagate = true) {
+                const num = parseFloat(val) || 0;
+                if (photoSizeRange) photoSizeRange.value = num;
+                if (photoSizeInput) photoSizeInput.value = num;
+                if (photoSizeVal) photoSizeVal.textContent = num;
+
+                if (propagate && !isSyncing && photoAspectLock && photoAspectLock.checked && uploadedPhotoNaturalWidth && uploadedPhotoNaturalHeight) {
+                    isSyncing = true;
+                    const aspect = uploadedPhotoNaturalHeight / uploadedPhotoNaturalWidth;
+                    const newHeight = Math.round(num * aspect);
+                    syncHeight(newHeight, false);
+                    isSyncing = false;
+                }
+
+                triggerLiveUpdate();
+            }
+
+            function syncHeight(val, propagate = true) {
+                const num = parseFloat(val) || 0;
+                if (photoHeightRange) photoHeightRange.value = num;
+                if (photoHeightInput) photoHeightInput.value = num;
+                if (photoHeightVal) photoHeightVal.textContent = num;
+
+                if (propagate && !isSyncing && photoAspectLock && photoAspectLock.checked && uploadedPhotoNaturalWidth && uploadedPhotoNaturalHeight) {
+                    isSyncing = true;
+                    const aspect = uploadedPhotoNaturalWidth / uploadedPhotoNaturalHeight;
+                    const newWidth = Math.round(num * aspect);
+                    syncSize(newWidth, false);
+                    isSyncing = false;
+                }
+
                 triggerLiveUpdate();
             }
 
             function syncX(val) {
-                if (photoXRange) photoXRange.value = val;
-                if (photoXInput) photoXInput.value = val;
-                if (photoXVal) photoXVal.textContent = val;
+                const num = parseFloat(val) || 0;
+                if (photoXRange) photoXRange.value = num;
+                if (photoXInput) photoXInput.value = num;
+                if (photoXVal) photoXVal.textContent = num;
                 triggerLiveUpdate();
             }
 
             function syncY(val) {
-                if (photoYRange) photoYRange.value = val;
-                if (photoYInput) photoYInput.value = val;
-                if (photoYVal) photoYVal.textContent = val;
+                const num = parseFloat(val) || 0;
+                if (photoYRange) photoYRange.value = num;
+                if (photoYInput) photoYInput.value = num;
+                if (photoYVal) photoYVal.textContent = num;
                 triggerLiveUpdate();
             }
 
             if (photoSizeRange) photoSizeRange.addEventListener('input', (e) => syncSize(e.target.value));
             if (photoSizeInput) photoSizeInput.addEventListener('input', (e) => syncSize(e.target.value));
+
+            if (photoHeightRange) photoHeightRange.addEventListener('input', (e) => syncHeight(e.target.value));
+            if (photoHeightInput) photoHeightInput.addEventListener('input', (e) => syncHeight(e.target.value));
 
             if (photoXRange) photoXRange.addEventListener('input', (e) => syncX(e.target.value));
             if (photoXInput) photoXInput.addEventListener('input', (e) => syncX(e.target.value));
@@ -319,17 +380,31 @@
             if (photoYRange) photoYRange.addEventListener('input', (e) => syncY(e.target.value));
             if (photoYInput) photoYInput.addEventListener('input', (e) => syncY(e.target.value));
 
+            if (photoAspectLock) {
+                photoAspectLock.addEventListener('change', () => {
+                    if (photoAspectLock.checked && uploadedPhotoNaturalWidth && uploadedPhotoNaturalHeight) {
+                        const currentWidth = parseFloat(photoSizeInput?.value) || 300;
+                        syncHeight(Math.round(currentWidth * (uploadedPhotoNaturalHeight / uploadedPhotoNaturalWidth)), false);
+                    }
+                });
+            }
+
             if (btnCenterPhotoX) {
                 btnCenterPhotoX.addEventListener('click', () => {
-                    const currentSize = parseFloat(photoSizeInput?.value) || 300;
-                    const centeredX = Math.round((frontCanvas.width - currentSize) / 2);
+                    const currentWidth = parseFloat(photoSizeInput?.value) || 300;
+                    const centeredX = Math.round((frontCanvas.width - currentWidth) / 2);
                     syncX(centeredX);
                 });
             }
 
             if (btnResetPhotoControls) {
                 btnResetPhotoControls.addEventListener('click', () => {
-                    syncSize(300);
+                    syncSize(300, false);
+                    if (uploadedPhotoNaturalWidth && uploadedPhotoNaturalHeight) {
+                        syncHeight(Math.round(300 * (uploadedPhotoNaturalHeight / uploadedPhotoNaturalWidth)), false);
+                    } else {
+                        syncHeight(300, false);
+                    }
                     syncX(43);
                     syncY(100);
                 });
@@ -343,14 +418,31 @@
                         const reader = new FileReader();
                         reader.onload = function(evt) {
                             uploadedPhotoDataUrl = evt.target.result;
-                            if (lastFrontData) {
-                                lastFrontData.photoDataUrl = uploadedPhotoDataUrl;
-                                renderFront(lastFrontData);
-                            }
+                            const probeImg = new Image();
+                            probeImg.onload = function() {
+                                uploadedPhotoNaturalWidth = probeImg.naturalWidth || probeImg.width;
+                                uploadedPhotoNaturalHeight = probeImg.naturalHeight || probeImg.height;
+
+                                if (photoAspectLock && photoAspectLock.checked && uploadedPhotoNaturalWidth && uploadedPhotoNaturalHeight) {
+                                    const currentWidth = parseFloat(photoSizeInput?.value) || 300;
+                                    const proportionalHeight = Math.round(currentWidth * (uploadedPhotoNaturalHeight / uploadedPhotoNaturalWidth));
+                                    syncHeight(proportionalHeight, false);
+                                }
+
+                                if (lastFrontData) {
+                                    lastFrontData.photoDataUrl = uploadedPhotoDataUrl;
+                                    lastFrontData.photoWidth = parseFloat(photoSizeInput?.value) || 300;
+                                    lastFrontData.photoHeight = parseFloat(photoHeightInput?.value) || 300;
+                                    renderFront(lastFrontData);
+                                }
+                            };
+                            probeImg.src = uploadedPhotoDataUrl;
                         };
                         reader.readAsDataURL(file);
                     } else {
                         uploadedPhotoDataUrl = null;
+                        uploadedPhotoNaturalWidth = null;
+                        uploadedPhotoNaturalHeight = null;
                         if (lastFrontData) {
                             lastFrontData.photoDataUrl = null;
                             renderFront(lastFrontData);
@@ -396,7 +488,8 @@
                 btnGenerate.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Generating...';
 
                 try {
-                    const photoSize = parseFloat(photoSizeInput?.value) || 300;
+                    const photoWidth = parseFloat(photoSizeInput?.value) || 300;
+                    const photoHeight = parseFloat(photoHeightInput?.value) || 300;
                     const photoX = parseFloat(photoXInput?.value) || 43;
                     const photoY = parseFloat(photoYInput?.value) || 100;
 
@@ -405,7 +498,9 @@
                         position: position,
                         employeeId: employeeId,
                         photoDataUrl: uploadedPhotoDataUrl,
-                        photoSize: photoSize,
+                        photoSize: photoWidth,
+                        photoWidth: photoWidth,
+                        photoHeight: photoHeight,
                         photoX: photoX,
                         photoY: photoY
                     };
@@ -481,24 +576,16 @@
                 let posX = (frontCanvas.width / 2) - (posMetrics.width / 2);
                 ctx.fillText(data.position, posX, 535);
 
-                // Draw Photo if available
+                // Draw Photo if available (uncropped - entire actual photo file scaled to custom size)
                 if (data.photoDataUrl) {
                     try {
                         const photoImg = await loadImage(data.photoDataUrl);
-                        // Fit & center-crop photo to custom size at (targetX, targetY)
                         const targetX = (typeof data.photoX === 'number' && !isNaN(data.photoX)) ? data.photoX : 43;
                         const targetY = (typeof data.photoY === 'number' && !isNaN(data.photoY)) ? data.photoY : 100;
-                        const targetSize = (typeof data.photoSize === 'number' && !isNaN(data.photoSize)) ? data.photoSize : 300;
+                        const targetWidth = (typeof data.photoWidth === 'number' && !isNaN(data.photoWidth)) ? data.photoWidth : ((typeof data.photoSize === 'number' && !isNaN(data.photoSize)) ? data.photoSize : 300);
+                        const targetHeight = (typeof data.photoHeight === 'number' && !isNaN(data.photoHeight)) ? data.photoHeight : Math.round(targetWidth * (photoImg.height / photoImg.width));
 
-                        let sx = 0, sy = 0, sWidth = photoImg.width, sHeight = photoImg.height;
-                        if (sWidth > sHeight) {
-                            sx = (sWidth - sHeight) / 2;
-                            sWidth = sHeight;
-                        } else if (sHeight > sWidth) {
-                            sy = (sHeight - sWidth) / 2;
-                            sHeight = sWidth;
-                        }
-                        ctx.drawImage(photoImg, sx, sy, sWidth, sHeight, targetX, targetY, targetSize, targetSize);
+                        ctx.drawImage(photoImg, 0, 0, photoImg.width, photoImg.height, targetX, targetY, targetWidth, targetHeight);
                     } catch (err) {
                         console.error('Failed to load user photo', err);
                     }
