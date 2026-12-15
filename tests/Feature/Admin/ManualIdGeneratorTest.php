@@ -63,3 +63,26 @@ test('authenticated user can generate qrcode', function () {
     $response->assertHeader('Content-Type', 'image/svg+xml');
     $this->assertStringContainsString('<svg', $response->getContent());
 });
+
+test('manual id generator view contains photo size and x y position controls', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $response = $this
+        ->actingAs($admin)
+        ->get('/admin/id-generator');
+
+    $response->assertOk();
+    $response->assertSee('Photo Adjustments');
+    $response->assertSee('photo_size');
+    $response->assertSee('photo_size_range');
+    $response->assertSee('photo_x');
+    $response->assertSee('photo_x_range');
+    $response->assertSee('photo_y');
+    $response->assertSee('photo_y_range');
+    $response->assertSee('btnCenterPhotoX');
+    $response->assertSee('btnResetPhotoControls');
+    $response->assertSee('syncSize');
+    $response->assertSee('syncX');
+    $response->assertSee('syncY');
+});
+

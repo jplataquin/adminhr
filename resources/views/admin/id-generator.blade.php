@@ -72,6 +72,52 @@
                                             <input type="file" id="photo" class="form-control" accept="image/*">
                                             <div class="form-text">Choose an image file. It will be processed locally in memory.</div>
                                         </div>
+
+                                        <!-- Photo Size & Position Controls -->
+                                        <div class="border rounded p-3 mb-3">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <label class="form-label small fw-bold mb-0">Photo Adjustments</label>
+                                                <button type="button" id="btnResetPhotoControls" class="btn btn-link btn-sm p-0 text-decoration-none">
+                                                    <i class="bi bi-arrow-counterclockwise"></i> Reset
+                                                </button>
+                                            </div>
+
+                                            <!-- Size Control -->
+                                            <div class="mb-3">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <label for="photo_size" class="form-label small mb-0">Photo Size: <span id="photo_size_val" class="fw-bold">300</span>px</label>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <input type="range" id="photo_size_range" class="form-range flex-grow-1" min="50" max="800" step="1" value="300">
+                                                    <input type="number" id="photo_size" class="form-control form-control-sm text-center" style="width: 80px;" min="50" max="800" step="1" value="300">
+                                                </div>
+                                            </div>
+
+                                            <!-- X Position Control -->
+                                            <div class="mb-3">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <label for="photo_x" class="form-label small mb-0">Photo X Position: <span id="photo_x_val" class="fw-bold">43</span>px</label>
+                                                    <button type="button" id="btnCenterPhotoX" class="btn btn-link btn-sm p-0 text-decoration-none small">
+                                                        <i class="bi bi-align-center"></i> Center
+                                                    </button>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <input type="range" id="photo_x_range" class="form-range flex-grow-1" min="-200" max="800" step="1" value="43">
+                                                    <input type="number" id="photo_x" class="form-control form-control-sm text-center" style="width: 80px;" min="-200" max="800" step="1" value="43">
+                                                </div>
+                                            </div>
+
+                                            <!-- Y Position Control -->
+                                            <div class="mb-1">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <label for="photo_y" class="form-label small mb-0">Photo Y Position: <span id="photo_y_val" class="fw-bold">100</span>px</label>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <input type="range" id="photo_y_range" class="form-range flex-grow-1" min="-200" max="1200" step="1" value="100">
+                                                    <input type="number" id="photo_y" class="form-control form-control-sm text-center" style="width: 80px;" min="-200" max="1200" step="1" value="100">
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
 
                                     <!-- BACK TAB -->
@@ -204,6 +250,22 @@
             const btnDownloadFront = document.getElementById('btnDownloadFront');
             const btnDownloadBack = document.getElementById('btnDownloadBack');
 
+            // Photo Size & Position Controls
+            const photoSizeRange = document.getElementById('photo_size_range');
+            const photoSizeInput = document.getElementById('photo_size');
+            const photoSizeVal = document.getElementById('photo_size_val');
+
+            const photoXRange = document.getElementById('photo_x_range');
+            const photoXInput = document.getElementById('photo_x');
+            const photoXVal = document.getElementById('photo_x_val');
+
+            const photoYRange = document.getElementById('photo_y_range');
+            const photoYInput = document.getElementById('photo_y');
+            const photoYVal = document.getElementById('photo_y_val');
+
+            const btnCenterPhotoX = document.getElementById('btnCenterPhotoX');
+            const btnResetPhotoControls = document.getElementById('btnResetPhotoControls');
+
             if (!btnGenerate) return;
 
             // Setup canvas dimensions
@@ -213,6 +275,65 @@
             backCanvas.height = 2032 * 0.55;
 
             let uploadedPhotoDataUrl = null;
+            let lastFrontData = null;
+            let animFrameId = null;
+
+            function triggerLiveUpdate() {
+                if (!lastFrontData) return;
+                if (animFrameId) cancelAnimationFrame(animFrameId);
+                animFrameId = requestAnimationFrame(() => {
+                    lastFrontData.photoSize = parseFloat(photoSizeInput?.value) || 300;
+                    lastFrontData.photoX = parseFloat(photoXInput?.value) || 0;
+                    lastFrontData.photoY = parseFloat(photoYInput?.value) || 0;
+                    renderFront(lastFrontData);
+                });
+            }
+
+            function syncSize(val) {
+                if (photoSizeRange) photoSizeRange.value = val;
+                if (photoSizeInput) photoSizeInput.value = val;
+                if (photoSizeVal) photoSizeVal.textContent = val;
+                triggerLiveUpdate();
+            }
+
+            function syncX(val) {
+                if (photoXRange) photoXRange.value = val;
+                if (photoXInput) photoXInput.value = val;
+                if (photoXVal) photoXVal.textContent = val;
+                triggerLiveUpdate();
+            }
+
+            function syncY(val) {
+                if (photoYRange) photoYRange.value = val;
+                if (photoYInput) photoYInput.value = val;
+                if (photoYVal) photoYVal.textContent = val;
+                triggerLiveUpdate();
+            }
+
+            if (photoSizeRange) photoSizeRange.addEventListener('input', (e) => syncSize(e.target.value));
+            if (photoSizeInput) photoSizeInput.addEventListener('input', (e) => syncSize(e.target.value));
+
+            if (photoXRange) photoXRange.addEventListener('input', (e) => syncX(e.target.value));
+            if (photoXInput) photoXInput.addEventListener('input', (e) => syncX(e.target.value));
+
+            if (photoYRange) photoYRange.addEventListener('input', (e) => syncY(e.target.value));
+            if (photoYInput) photoYInput.addEventListener('input', (e) => syncY(e.target.value));
+
+            if (btnCenterPhotoX) {
+                btnCenterPhotoX.addEventListener('click', () => {
+                    const currentSize = parseFloat(photoSizeInput?.value) || 300;
+                    const centeredX = Math.round((frontCanvas.width - currentSize) / 2);
+                    syncX(centeredX);
+                });
+            }
+
+            if (btnResetPhotoControls) {
+                btnResetPhotoControls.addEventListener('click', () => {
+                    syncSize(300);
+                    syncX(43);
+                    syncY(100);
+                });
+            }
 
             const photoInput = document.getElementById('photo');
             if (photoInput) {
@@ -222,10 +343,18 @@
                         const reader = new FileReader();
                         reader.onload = function(evt) {
                             uploadedPhotoDataUrl = evt.target.result;
+                            if (lastFrontData) {
+                                lastFrontData.photoDataUrl = uploadedPhotoDataUrl;
+                                renderFront(lastFrontData);
+                            }
                         };
                         reader.readAsDataURL(file);
                     } else {
                         uploadedPhotoDataUrl = null;
+                        if (lastFrontData) {
+                            lastFrontData.photoDataUrl = null;
+                            renderFront(lastFrontData);
+                        }
                     }
                 });
             }
@@ -267,13 +396,22 @@
                 btnGenerate.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Generating...';
 
                 try {
-                    // Generate Front
-                    await renderFront({
+                    const photoSize = parseFloat(photoSizeInput?.value) || 300;
+                    const photoX = parseFloat(photoXInput?.value) || 43;
+                    const photoY = parseFloat(photoYInput?.value) || 100;
+
+                    lastFrontData = {
                         name: fullName,
                         position: position,
                         employeeId: employeeId,
-                        photoDataUrl: uploadedPhotoDataUrl
-                    });
+                        photoDataUrl: uploadedPhotoDataUrl,
+                        photoSize: photoSize,
+                        photoX: photoX,
+                        photoY: photoY
+                    };
+
+                    // Generate Front
+                    await renderFront(lastFrontData);
 
                     // Generate Back
                     await renderBack({
@@ -299,7 +437,11 @@
                 }
             });
 
+            const imageCache = new Map();
             function loadImage(src) {
+                if (imageCache.has(src)) {
+                    return Promise.resolve(imageCache.get(src));
+                }
                 return new Promise((resolve, reject) => {
                     const img = new Image();
                     // Only set crossOrigin for remote absolute HTTP(S) URLs that differ from current origin.
@@ -307,7 +449,10 @@
                     if (typeof src === 'string' && src.startsWith('http') && !src.startsWith(window.location.origin)) {
                         img.crossOrigin = 'anonymous';
                     }
-                    img.onload = () => resolve(img);
+                    img.onload = () => {
+                        imageCache.set(src, img);
+                        resolve(img);
+                    };
                     img.onerror = () => reject(new Error('Failed to load image: ' + src));
                     img.src = src;
                 });
@@ -340,10 +485,10 @@
                 if (data.photoDataUrl) {
                     try {
                         const photoImg = await loadImage(data.photoDataUrl);
-                        // Fit & center-crop photo to 300x300 box at (43, 100)
-                        const targetX = 43;
-                        const targetY = 100;
-                        const targetSize = 300;
+                        // Fit & center-crop photo to custom size at (targetX, targetY)
+                        const targetX = (typeof data.photoX === 'number' && !isNaN(data.photoX)) ? data.photoX : 43;
+                        const targetY = (typeof data.photoY === 'number' && !isNaN(data.photoY)) ? data.photoY : 100;
+                        const targetSize = (typeof data.photoSize === 'number' && !isNaN(data.photoSize)) ? data.photoSize : 300;
 
                         let sx = 0, sy = 0, sWidth = photoImg.width, sHeight = photoImg.height;
                         if (sWidth > sHeight) {
