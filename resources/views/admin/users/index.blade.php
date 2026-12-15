@@ -51,18 +51,60 @@
                                             <td>{{ $user->email }}</td>
                                             <td>
                                                 @if ($user->is_admin)
-                                                    <span class="badge bg-danger">Admin</span>
-                                                @else
-                                                    <span class="badge bg-secondary">User</span>
+                                                    <span class="badge bg-danger me-1">Admin</span>
                                                 @endif
+                                                @forelse ($user->roles as $userRole)
+                                                    <span class="badge bg-primary me-1">{{ $userRole->name }}</span>
+                                                @empty
+                                                    @if (!$user->is_admin)
+                                                        <span class="badge bg-secondary">No Role</span>
+                                                    @endif
+                                                @endforelse
                                             </td>
                                             <td class="text-end">
+                                                <button type="button" class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#assignRolesModal{{ $user->id }}">
+                                                    Assign Roles
+                                                </button>
                                                 <form action="{{ route('admin.users.reset-password', $user) }}" method="POST" class="d-inline">
                                                     @csrf
                                                     <button type="submit" class="btn btn-sm btn-outline-warning" onclick="return confirm('Are you sure you want to reset the password for {{ $user->name }}?')">
                                                         Reset Password
                                                     </button>
                                                 </form>
+
+                                                <!-- Assign Roles Modal -->
+                                                <div class="modal fade" id="assignRolesModal{{ $user->id }}" tabindex="-1" aria-labelledby="assignRolesModalLabel{{ $user->id }}" aria-hidden="true">
+                                                    <div class="modal-dialog text-start">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title" id="assignRolesModalLabel{{ $user->id }}">Assign Roles for {{ $user->name }}</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <form action="{{ route('admin.users.update-roles', $user) }}" method="POST">
+                                                                @csrf
+                                                                @method('PUT')
+                                                                <div class="modal-body">
+                                                                    <p class="small text-muted mb-3">Select the roles you wish to assign to this user.</p>
+                                                                    @forelse($roles as $role)
+                                                                        <div class="form-check mb-2">
+                                                                            <input class="form-check-input" type="checkbox" name="roles[]" value="{{ $role->name }}" id="user_role_{{ $user->id }}_{{ $role->id }}" {{ $user->hasRole($role->name) ? 'checked' : '' }}>
+                                                                            <label class="form-check-label" for="user_role_{{ $user->id }}_{{ $role->id }}">
+                                                                                <span class="fw-semibold">{{ $role->name }}</span>
+                                                                                <span class="text-muted small">({{ $role->permissions->count() }} permissions)</span>
+                                                                            </label>
+                                                                        </div>
+                                                                    @empty
+                                                                        <div class="text-muted small">No roles available. Please create roles first.</div>
+                                                                    @endforelse
+                                                                </div>
+                                                                <div class="modal-footer">
+                                                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                                                    <button type="submit" class="btn btn-primary btn-sm">Save Roles</button>
+                                                                </div>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -96,6 +138,20 @@
                                     <x-input-label for="email" :value="__('Email')" />
                                     <x-text-input id="email" name="email" type="email" class="mt-1 d-block w-100" :value="old('email')" required />
                                     <x-input-error class="mt-2" :messages="$errors->get('email')" />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Assign Roles</label>
+                                    @forelse($roles as $role)
+                                        <div class="form-check mb-1">
+                                            <input class="form-check-input" type="checkbox" name="roles[]" value="{{ $role->name }}" id="new_role_{{ $role->id }}" {{ in_array($role->name, old('roles', [])) ? 'checked' : '' }}>
+                                            <label class="form-check-label small" for="new_role_{{ $role->id }}">
+                                                {{ $role->name }}
+                                            </label>
+                                        </div>
+                                    @empty
+                                        <div class="text-muted small">No roles created yet.</div>
+                                    @endforelse
                                 </div>
 
                                 <div class="mb-3 form-check">

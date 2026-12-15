@@ -26,6 +26,21 @@
                 <div class="col-md-4 mb-4">
                     <div class="card shadow-sm border-0">
                         <div class="card-body text-center p-4">
+                            <div class="mb-3 text-warning">
+                                <i class="bi bi-shield-lock-fill fs-1"></i>
+                            </div>
+                            <h5 class="card-title mb-3">Role Management</h5>
+                            <p class="card-text text-muted small">Create roles and assign granular module permissions.</p>
+                            <a href="{{ route('admin.roles.index') }}" class="btn btn-primary w-100 mt-3">
+                                Manage Roles
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body text-center p-4">
                             <div class="mb-3 text-secondary">
                                 <i class="bi bi-database-fill fs-1"></i>
                             </div>

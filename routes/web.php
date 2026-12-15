@@ -285,7 +285,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/id-generator', [App\Http\Controllers\Admin\IdGeneratorController::class, 'index'])->name('id-generator');
     Route::get('/users', [App\Http\Controllers\Admin\UserController::class, 'index'])->name('users.index');
     Route::post('/users', [App\Http\Controllers\Admin\UserController::class, 'store'])->name('users.store');
+    Route::put('/users/{user}/roles', [App\Http\Controllers\Admin\UserController::class, 'updateRoles'])->name('users.update-roles');
     Route::post('/users/{user}/reset-password', [App\Http\Controllers\Admin\UserController::class, 'resetPassword'])->name('users.reset-password');
+    Route::resource('/roles', App\Http\Controllers\Admin\RoleController::class)->except(['show', 'create', 'edit']);
     Route::get('/master-data', [App\Http\Controllers\Admin\MasterDataController::class, 'index'])->name('master-data');
     Route::resource('/master-data/alert-document-types', App\Http\Controllers\Admin\AlertDocumentTypeController::class)->except(['show']);
     Route::resource('/master-data/divisions', App\Http\Controllers\Admin\DivisionController::class)->except(['show']);
