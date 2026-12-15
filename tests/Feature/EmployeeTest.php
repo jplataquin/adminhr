@@ -335,6 +335,22 @@ it('renders empty state in ledgers tab when employee has no ledgers', function (
     $response->assertSee('id="employee-ledgers-empty"', false);
 });
 
+it('renders compensation tab on employee record display page', function () {
+    $employee = createTestEmployee($this->user, [
+        'firstname' => 'Charlie',
+        'lastname' => 'CompensationTest',
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/employee/{$employee->id}");
+    $response->assertOk();
+
+    // Verify Compensation tab control and content panel exist
+    $response->assertSee('Compensation');
+    $response->assertSee('target="#employee_compensation_display_view"', false);
+    $response->assertSee('id="employee_compensation_display_view"', false);
+    $response->assertSee('id="employee-compensation-placeholder"', false);
+});
+
 it('can create an employee with null department', function () {
     $photoName = 'temp_null_dept.jpg';
     Storage::disk('local')->put('temp_uploads/' . $photoName, 'dummy image content');

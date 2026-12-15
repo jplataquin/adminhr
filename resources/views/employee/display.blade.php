@@ -14,6 +14,9 @@
                         <c-tab default target="#employee_data_display_view" class="nav-link active">Data</c-tab>
                     </li>
                     <li class="nav-item">
+                        <c-tab target="#employee_compensation_display_view" class="nav-link">Compensation</c-tab>
+                    </li>
+                    <li class="nav-item">
                         <c-tab target="#employee_ledgers_display_view" class="nav-link">
                             Ledgers
                             @if(isset($ledgers) && $ledgers->count() > 0)
@@ -30,6 +33,18 @@
 
         <div class="tabs" id="employee_data_display_view">
             {!! $employee_data_display_view !!}
+        </div>
+
+        <div class="tabs d-none p-4" id="employee_compensation_display_view">
+            <div class="card bg-body-tertiary">
+                <div class="card-body">
+                    <h5 class="card-title">Compensation</h5>
+                    <div class="text-center py-5 text-muted" id="employee-compensation-placeholder">
+                        <i class="bi bi-cash-stack fs-1 d-block mb-2"></i>
+                        <p class="mb-0">Compensation information will be managed here.</p>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="tabs d-none p-4" id="employee_ledgers_display_view">
