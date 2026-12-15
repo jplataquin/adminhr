@@ -102,7 +102,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('permission:ledger.view')->group(function () {
-        Route::get('/ledger/accounts', [App\Http\Controllers\LedgerAccountController::class, 'list'])->name('ledger.accounts');
+        Route::get('/ledger/accounts', [App\Http\Controllers\LedgerAccountController::class, 'list'])->name('ledger');
         Route::get('/ledger/account/{id}/logs', [App\Http\Controllers\LedgerAccountController::class, 'logs'])->name('ledger.account.logs');
         Route::get('/ledger/account/{id}', [App\Http\Controllers\LedgerAccountController::class, 'display'])->name('ledger.account.display');
 
