@@ -12,8 +12,10 @@ class EmployeeCompensation extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const STATUS_PENDING = 'PEND';
     public const STATUS_ACTIVE = 'ACTV';
     public const STATUS_INACTIVE = 'INAC';
+    public const STATUS_REJECTED = 'REJC';
 
     public const TYPE_DAILY = 'Daily';
     public const TYPE_MONTHLY = 'Monthly';
@@ -37,6 +39,10 @@ class EmployeeCompensation extends Model
         'created_by',
         'updated_by',
         'deleted_by',
+        'approved_by',
+        'approved_at',
+        'rejected_by',
+        'rejected_at',
     ];
 
     protected $casts = [
@@ -47,6 +53,8 @@ class EmployeeCompensation extends Model
         'sss' => 'boolean',
         'philhealth' => 'boolean',
         'pagibig' => 'boolean',
+        'approved_at' => 'datetime',
+        'rejected_at' => 'datetime',
     ];
 
     protected $attributes = [
@@ -55,7 +63,7 @@ class EmployeeCompensation extends Model
         'sss' => true,
         'philhealth' => true,
         'pagibig' => true,
-        'status' => self::STATUS_ACTIVE,
+        'status' => self::STATUS_PENDING,
     ];
 
     protected static function booted(): void
@@ -108,6 +116,16 @@ class EmployeeCompensation extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function rejecter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
+    }
+
     public function CreatedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -118,9 +136,24 @@ class EmployeeCompensation extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    public function ApprovedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function RejectedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
+    }
+
     public function scopeActive($query)
     {
         return $query->where('status', self::STATUS_ACTIVE);
+    }
+
+    public function scopePending($query)
+    {
+        return $query->where('status', self::STATUS_PENDING);
     }
 
     public function scopeHistorical($query)

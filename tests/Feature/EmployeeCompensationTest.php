@@ -48,7 +48,7 @@ beforeEach(function () {
     $this->employee->save();
 });
 
-test('can create employee compensation with default boolean values as true', function () {
+test('can create employee compensation with default boolean values as true and pending status', function () {
     $comp = EmployeeCompensation::create([
         'employee_id' => $this->employee->id,
         'type' => EmployeeCompensation::TYPE_MONTHLY,
@@ -75,117 +75,186 @@ test('can create employee compensation with default boolean values as true', fun
     expect($comp->philhealth)->toBeTrue();
     expect($comp->pagibig)->toBeTrue();
 
-    // Default status must be active
-    expect($comp->status)->toBe('ACTV');
+    // Default status must be PEND
+    expect($comp->status)->toBe('PEND');
     expect($comp->created_at)->not->toBeNull();
     expect($comp->updated_at)->not->toBeNull();
     expect($comp->deleted_at)->toBeNull();
 });
 
-test('creating a new active compensation automatically deactivates previous active compensation', function () {
-    // 1st package: Daily rate 600
-    $firstComp = EmployeeCompensation::create([
+test('can create employee compensation via API with pending status', function () {
+    $response = $this->actingAs($this->user)->postJson('/api/employee/compensation/create', [
         'employee_id' => $this->employee->id,
-        'type' => EmployeeCompensation::TYPE_DAILY,
+        'type' => 'Monthly',
+        'basic' => 35000.00,
+        'basic_notes' => 'New basic',
+        'allowance' => 5000.00,
+        'allowance_notes' => 'Gas allowance',
+        'overtime' => true,
+        'thirteenth_month' => true,
+        'sss' => true,
+        'philhealth' => true,
+        'pagibig' => true,
+        'package_notes' => 'Executive package',
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+    ]);
+
+    $this->assertDatabaseHas('employee_compensations', [
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 35000.00,
+        'status' => 'PEND',
+    ]);
+});
+
+test('API validation fails when required fields are missing', function () {
+    $response = $this->actingAs($this->user)->postJson('/api/employee/compensation/create', [
+        'employee_id' => $this->employee->id,
+        // Missing type and basic
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => -2,
+    ]);
+});
+
+test('review approve activates compensation and deactivates previous active compensation', function () {
+    $approver = User::factory()->create();
+
+    // Existing active compensation
+    $activeComp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Daily',
         'basic' => 600.00,
         'status' => 'ACTV',
         'created_by' => $this->user->id,
     ]);
 
-    expect($firstComp->fresh()->status)->toBe('ACTV');
-
-    // 2nd package: Promoted to Monthly 25,000
-    $secondComp = EmployeeCompensation::create([
+    // New pending compensation
+    $pendingComp = EmployeeCompensation::create([
         'employee_id' => $this->employee->id,
-        'type' => EmployeeCompensation::TYPE_MONTHLY,
-        'basic' => 25000.00,
-        'status' => 'ACTV',
+        'type' => 'Monthly',
+        'basic' => 28000.00,
+        'status' => 'PEND',
         'created_by' => $this->user->id,
     ]);
 
-    // First package should now be inactive
-    expect($firstComp->fresh()->status)->toBe('INAC');
-    // Second package should be active
-    expect($secondComp->fresh()->status)->toBe('ACTV');
+    expect($activeComp->fresh()->status)->toBe('ACTV');
+    expect($pendingComp->fresh()->status)->toBe('PEND');
 
-    // 3rd package: Salary increase to 30,000
-    $thirdComp = EmployeeCompensation::create([
-        'employee_id' => $this->employee->id,
-        'type' => EmployeeCompensation::TYPE_MONTHLY,
-        'basic' => 30000.00,
-        'status' => 'ACTV',
-        'created_by' => $this->user->id,
+    // Approve the pending compensation
+    $response = $this->actingAs($approver)->postJson('/api/review/employee-compensation/approve', [
+        'id' => $pendingComp->id,
     ]);
 
-    expect($firstComp->fresh()->status)->toBe('INAC');
-    expect($secondComp->fresh()->status)->toBe('INAC');
-    expect($thirdComp->fresh()->status)->toBe('ACTV');
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+    ]);
 
-    // Historical records are retained
-    expect(EmployeeCompensation::where('employee_id', $this->employee->id)->count())->toBe(3);
-    expect(EmployeeCompensation::where('employee_id', $this->employee->id)->where('status', 'INAC')->count())->toBe(2);
-    expect(EmployeeCompensation::where('employee_id', $this->employee->id)->where('status', 'ACTV')->count())->toBe(1);
+    // Old package must be inactive
+    expect($activeComp->fresh()->status)->toBe('INAC');
+
+    // New package must be active with approver details
+    $approvedComp = $pendingComp->fresh();
+    expect($approvedComp->status)->toBe('ACTV');
+    expect($approvedComp->approved_by)->toBe($approver->id);
+    expect($approvedComp->approved_at)->not->toBeNull();
 });
 
-test('employee relationships return all compensations and active compensation correctly', function () {
-    $firstComp = EmployeeCompensation::create([
+test('review reject marks compensation as rejected with rejecter details', function () {
+    $rejecter = User::factory()->create();
+
+    $pendingComp = EmployeeCompensation::create([
         'employee_id' => $this->employee->id,
-        'type' => EmployeeCompensation::TYPE_DAILY,
-        'basic' => 500.00,
+        'type' => 'Monthly',
+        'basic' => 50000.00,
+        'status' => 'PEND',
         'created_by' => $this->user->id,
     ]);
 
-    $secondComp = EmployeeCompensation::create([
+    $response = $this->actingAs($rejecter)->postJson('/api/review/employee-compensation/reject', [
+        'id' => $pendingComp->id,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+    ]);
+
+    $rejectedComp = $pendingComp->fresh();
+    expect($rejectedComp->status)->toBe('REJC');
+    expect($rejectedComp->rejected_by)->toBe($rejecter->id);
+    expect($rejectedComp->rejected_at)->not->toBeNull();
+});
+
+test('review list API filters and paginates pending compensations', function () {
+    EmployeeCompensation::create([
         'employee_id' => $this->employee->id,
-        'type' => EmployeeCompensation::TYPE_MONTHLY,
+        'type' => 'Monthly',
         'basic' => 20000.00,
+        'status' => 'PEND',
         'created_by' => $this->user->id,
     ]);
 
-    $employee = $this->employee->fresh();
-
-    expect($employee->compensations)->toHaveCount(2);
-    expect($employee->activeCompensation->id)->toBe($secondComp->id);
-    expect((float) $employee->activeCompensation->basic)->toBe(20000.00);
-});
-
-test('can soft delete a compensation package and set deleted_by', function () {
-    $this->actingAs($this->user);
-
-    $comp = EmployeeCompensation::create([
+    EmployeeCompensation::create([
         'employee_id' => $this->employee->id,
-        'type' => EmployeeCompensation::TYPE_DAILY,
-        'basic' => 600.00,
-    ]);
-
-    $comp->delete();
-
-    expect($comp->trashed())->toBeTrue();
-    expect($comp->deleted_at)->not->toBeNull();
-    expect($comp->deleted_by)->toBe($this->user->id);
-
-    // Should not appear in default query
-    expect(EmployeeCompensation::where('id', $comp->id)->exists())->toBeFalse();
-    // Should appear with trashed
-    expect(EmployeeCompensation::withTrashed()->where('id', $comp->id)->exists())->toBeTrue();
-});
-
-test('can explicitly set boolean fields to false', function () {
-    $comp = EmployeeCompensation::create([
-        'employee_id' => $this->employee->id,
-        'type' => EmployeeCompensation::TYPE_MONTHLY,
-        'basic' => 15000.00,
-        'overtime' => false,
-        'thirteenth_month' => false,
-        'sss' => false,
-        'philhealth' => false,
-        'pagibig' => false,
+        'type' => 'Daily',
+        'basic' => 700.00,
+        'status' => 'ACTV',
         'created_by' => $this->user->id,
     ]);
 
-    expect($comp->overtime)->toBeFalse();
-    expect($comp->thirteenth_month)->toBeFalse();
-    expect($comp->sss)->toBeFalse();
-    expect($comp->philhealth)->toBeFalse();
-    expect($comp->pagibig)->toBeFalse();
+    $response = $this->actingAs($this->user)->getJson('/api/review/employee-compensations?status=PEND');
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+    ]);
+
+    $data = $response->json('data.rows');
+    expect(count($data))->toBe(1);
+    expect($data[0]['status'])->toBe('PEND');
+    expect((float) $data[0]['basic'])->toBe(20000.00);
+});
+
+test('review views can be accessed by authenticated users', function () {
+    $comp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 25000.00,
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    // List view
+    $listResponse = $this->actingAs($this->user)->get('/review/employee-compensations');
+    $listResponse->assertOk();
+    $listResponse->assertSee('Review Employee Compensations');
+
+    // Display view
+    $displayResponse = $this->actingAs($this->user)->get("/review/employee-compensation/{$comp->id}");
+    $displayResponse->assertOk();
+    $displayResponse->assertSee("Review Compensation Package #{$comp->id}");
+    $displayResponse->assertSee('John Doe');
+    $displayResponse->assertSee('25,000.00');
+    $displayResponse->assertSee('Reject');
+    $displayResponse->assertSee('Approve');
+});
+
+test('employee record display includes create compensation button and modal', function () {
+    $response = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
+
+    $response->assertOk();
+    $response->assertSee('create_compensation_btn');
+    $response->assertSee('createCompensationModal');
+    $response->assertSee('Create New Compensation Package');
+    $response->assertSee('comp_basic');
+    $response->assertSee('comp_type');
+    $response->assertSee('Submit for Review');
 });

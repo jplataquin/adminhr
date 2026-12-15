@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Employee;
+use App\Models\EmployeeCompensation;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+
+class EmployeeCompensationController extends Controller
+{
+    public function _create(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'employee_id' => 'required|exists:employees,id',
+            'type' => 'required|in:Daily,Monthly',
+            'basic' => 'required|numeric|min:0',
+            'basic_notes' => 'nullable|string',
+            'allowance' => 'nullable|numeric|min:0',
+            'allowance_notes' => 'nullable|string',
+            'overtime' => 'nullable|boolean',
+            'thirteenth_month' => 'nullable|boolean',
+            'sss' => 'nullable|boolean',
+            'philhealth' => 'nullable|boolean',
+            'pagibig' => 'nullable|boolean',
+            'package_notes' => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => -2,
+                'message' => 'Validation Error',
+                'data' => $validator->errors()
+            ]);
+        }
+
+        $compensation = new EmployeeCompensation();
+        $compensation->employee_id = $request->input('employee_id');
+        $compensation->type = $request->input('type');
+        $compensation->basic = $request->input('basic');
+        $compensation->basic_notes = $request->input('basic_notes');
+        $compensation->allowance = $request->input('allowance');
+        $compensation->allowance_notes = $request->input('allowance_notes');
+
+        $compensation->overtime = $request->has('overtime') ? filter_var($request->input('overtime'), FILTER_VALIDATE_BOOLEAN) : true;
+        $compensation->thirteenth_month = $request->has('thirteenth_month') ? filter_var($request->input('thirteenth_month'), FILTER_VALIDATE_BOOLEAN) : true;
+        $compensation->sss = $request->has('sss') ? filter_var($request->input('sss'), FILTER_VALIDATE_BOOLEAN) : true;
+        $compensation->philhealth = $request->has('philhealth') ? filter_var($request->input('philhealth'), FILTER_VALIDATE_BOOLEAN) : true;
+        $compensation->pagibig = $request->has('pagibig') ? filter_var($request->input('pagibig'), FILTER_VALIDATE_BOOLEAN) : true;
+
+        $compensation->package_notes = $request->input('package_notes');
+        $compensation->status = EmployeeCompensation::STATUS_PENDING;
+        $compensation->created_by = Auth::id();
+        $compensation->save();
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Compensation package created and submitted for review.',
+            'data' => $compensation
+        ]);
+    }
+}

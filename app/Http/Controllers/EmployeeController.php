@@ -51,11 +51,14 @@ class EmployeeController extends Controller
             $ledger->total_amount_formatted = number_format($ledger->total_amount, 2);
         }
 
+        $compensations = $employee->compensations()->with(['creator', 'approver', 'rejecter'])->get();
+
         return view('employee/display',[
             'employee'                   => $employee,
             'employee_data_display_view' => $employee_data_display_view,
             'ledgers'                    => $ledgers,
             'ledger_account'             => $employee->ledgerAccount ?? $ledgerAccounts->first(),
+            'compensations'              => $compensations,
         ]);
     }
 

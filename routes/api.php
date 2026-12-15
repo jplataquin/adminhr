@@ -24,6 +24,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/employee/delete', [App\Http\Controllers\EmployeeController::class, '_delete']);
     Route::delete('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'destroy']);
     Route::get('/employees',[App\Http\Controllers\EmployeeController::class, '_list']);
+    Route::post('/employee/compensation/create', [App\Http\Controllers\EmployeeCompensationController::class, '_create']);
  
     //Ledger Account
     Route::post('/ledger/account/create', [App\Http\Controllers\LedgerAccountController::class, '_create']);
@@ -83,5 +84,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/bulk-ledger-entries', [App\Http\Controllers\Review\BulkLedgerEntryController::class, '_list']);
         Route::post('/bulk-ledger-entry/approve', [App\Http\Controllers\Review\BulkLedgerEntryController::class, '_approve']);
         Route::post('/bulk-ledger-entry/reject', [App\Http\Controllers\Review\BulkLedgerEntryController::class, '_reject']);
+
+        //Employee Compensations
+        Route::get('/employee-compensations', [App\Http\Controllers\Review\EmployeeCompensationController::class, '_list']);
+        Route::post('/employee-compensation/approve', [App\Http\Controllers\Review\EmployeeCompensationController::class, '_approve']);
+        Route::post('/employee-compensation/reject', [App\Http\Controllers\Review\EmployeeCompensationController::class, '_reject']);
     });
 });

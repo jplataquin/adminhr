@@ -25,7 +25,7 @@ return new class extends Migration
             $table->boolean('philhealth')->default(true);
             $table->boolean('pagibig')->default(true);
             $table->text('package_notes')->nullable();
-            $table->string('status', 10)->default('ACTV');
+            $table->string('status', 10)->default('PEND');
             
             $table->foreignId('created_by')->nullable()->constrained('users');
             $table->foreignId('updated_by')->nullable()->constrained('users');

@@ -127,6 +127,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/bulk-ledger-entries', [App\Http\Controllers\Review\BulkLedgerEntryController::class, 'list'])->name('review');
         Route::get('/bulk-ledger-entry/{id}', [App\Http\Controllers\Review\BulkLedgerEntryController::class, 'display'])->name('review');
         
+        //Employee Compensations
+        Route::get('/employee-compensations', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'list'])->name('review.employee-compensations');
+        Route::get('/employee-compensation/{id}', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'display'])->name('review.employee-compensation');
+        
 
 
         

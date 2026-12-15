@@ -1,0 +1,187 @@
+<x-app-layout>
+    <div id="pageDoc" class="card shadow-sm border-0 m-4">
+        <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="h5 mb-0">Review Compensation Package #{{ $compensation->id }}</h3>
+                @php
+                    $statusClass = match($compensation->status) {
+                        'ACTV' => 'bg-success',
+                        'REJC' => 'bg-danger',
+                        'INAC' => 'bg-secondary',
+                        default => 'bg-warning text-dark',
+                    };
+                @endphp
+                <span class="badge {{ $statusClass }} fs-6">{{ $compensation->status }}</span>
+            </div>
+            <a href="/review/employee-compensations" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Review List
+            </a>
+        </div>
+
+        <div class="card-body p-4">
+            <!-- Employee Info Banner -->
+            <div class="p-3 bg-body-tertiary rounded border mb-4 d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Employee</div>
+                    <div class="fw-bold fs-5">
+                        {{ $compensation->employee ? $compensation->employee->firstname . ' ' . $compensation->employee->lastname : 'Employee #' . $compensation->employee_id }}
+                    </div>
+                    @if($compensation->employee && $compensation->employee->position)
+                        <div class="text-muted small">{{ $compensation->employee->position->name }}</div>
+                    @endif
+                </div>
+                <div>
+                    @if($compensation->employee)
+                        <a href="/employee/{{ $compensation->employee->id }}" class="btn btn-outline-primary btn-sm" target="_blank">
+                            <i class="bi bi-person-badge me-1"></i> View Employee Record
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            <!-- Metadata Card -->
+            <div class="row g-3 p-3 bg-body-tertiary rounded border mb-4">
+                <div class="col-md-3">
+                    <div class="text-muted small">Submitted By</div>
+                    <div class="fw-semibold">{{ $compensation->creator ? $compensation->creator->name : 'System' }}</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-muted small">Submitted At</div>
+                    <div>{{ $compensation->created_at ? $compensation->created_at->format('M d, Y h:i A') : '-' }}</div>
+                </div>
+                @if($compensation->status === 'ACTV')
+                    <div class="col-md-3">
+                        <div class="text-muted small">Approved By</div>
+                        <div class="fw-semibold">{{ $compensation->approver ? $compensation->approver->name : '-' }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-muted small">Approved At</div>
+                        <div>{{ $compensation->approved_at ? $compensation->approved_at->format('M d, Y h:i A') : '-' }}</div>
+                    </div>
+                @elseif($compensation->status === 'REJC')
+                    <div class="col-md-3">
+                        <div class="text-muted small">Rejected By</div>
+                        <div class="fw-semibold">{{ $compensation->rejecter ? $compensation->rejecter->name : '-' }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-muted small">Rejected At</div>
+                        <div>{{ $compensation->rejected_at ? $compensation->rejected_at->format('M d, Y h:i A') : '-' }}</div>
+                    </div>
+                @endif
+            </div>
+
+            <!-- Details Section -->
+            <div class="card border mb-4">
+                <div class="card-header py-3">
+                    <h5 class="card-title mb-0 h6">Package Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted mb-1">Rate Type</label>
+                            <div><span class="badge bg-info text-dark fs-6">{{ $compensation->type }}</span></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted mb-1">Basic Salary / Rate</label>
+                            <div class="fs-5 fw-bold text-primary">₱ {{ number_format($compensation->basic, 2) }}</div>
+                            @if($compensation->basic_notes)
+                                <div class="text-muted small mt-1"><i class="bi bi-chat-left-text me-1"></i>{{ $compensation->basic_notes }}</div>
+                            @endif
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted mb-1">Allowance</label>
+                            <div class="fs-5 fw-bold">
+                                {{ $compensation->allowance !== null ? '₱ ' . number_format($compensation->allowance, 2) : 'None' }}
+                            </div>
+                            @if($compensation->allowance_notes)
+                                <div class="text-muted small mt-1"><i class="bi bi-chat-left-text me-1"></i>{{ $compensation->allowance_notes }}</div>
+                            @endif
+                        </div>
+
+                        <!-- Benefits & Deductions Checkboxes Display -->
+                        <div class="col-12">
+                            <label class="form-label small text-muted mb-2">Benefits & Entitlements</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge {{ $compensation->overtime ? 'bg-success' : 'bg-secondary' }} p-2">
+                                    <i class="bi {{ $compensation->overtime ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> Overtime (OT)
+                                </span>
+                                <span class="badge {{ $compensation->thirteenth_month ? 'bg-success' : 'bg-secondary' }} p-2">
+                                    <i class="bi {{ $compensation->thirteenth_month ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> 13th Month Pay
+                                </span>
+                                <span class="badge {{ $compensation->sss ? 'bg-success' : 'bg-secondary' }} p-2">
+                                    <i class="bi {{ $compensation->sss ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> SSS
+                                </span>
+                                <span class="badge {{ $compensation->philhealth ? 'bg-success' : 'bg-secondary' }} p-2">
+                                    <i class="bi {{ $compensation->philhealth ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> PhilHealth
+                                </span>
+                                <span class="badge {{ $compensation->pagibig ? 'bg-success' : 'bg-secondary' }} p-2">
+                                    <i class="bi {{ $compensation->pagibig ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> Pag-IBIG
+                                </span>
+                            </div>
+                        </div>
+
+                        @if($compensation->package_notes)
+                            <div class="col-12">
+                                <label class="form-label small text-muted mb-1">Package Notes</label>
+                                <div class="p-3 bg-body-tertiary rounded border">
+                                    {{ $compensation->package_notes }}
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <!-- Review Actions Card Footer -->
+            <div class="card-footer bg-body py-3 border rounded">
+                <x-review-controls :record="$compensation"></x-review-controls>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        const recordId = {{ $compensation->id }};
+
+        controls.onApproveClick = () => {
+            if (!confirm('Are you sure you want to approve this compensation package? It will become the active compensation and deactivate any previously active package.')) {
+                return;
+            }
+
+            $_POST('/api/review/employee-compensation/approve', {
+                id: recordId
+            }).then(reply => {
+                if (reply.status <= 0) {
+                    $ui.showError(reply);
+                    return;
+                }
+                alert(reply.message || 'Compensation approved successfully.');
+                window.location.reload();
+            }).catch(err => {
+                alert('An error occurred during approval.');
+            });
+        };
+
+        controls.onRejectClick = () => {
+            if (!confirm('Are you sure you want to reject this compensation package?')) {
+                return;
+            }
+
+            $_POST('/api/review/employee-compensation/reject', {
+                id: recordId
+            }).then(reply => {
+                if (reply.status <= 0) {
+                    $ui.showError(reply);
+                    return;
+                }
+                alert(reply.message || 'Compensation rejected successfully.');
+                window.location.reload();
+            }).catch(err => {
+                alert('An error occurred during rejection.');
+            });
+        };
+
+        controls.onCancelClick = () => {
+            $url('/review/employee-compensations');
+        };
+    </script>
+</x-app-layout>
