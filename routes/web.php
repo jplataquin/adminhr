@@ -25,32 +25,56 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Alerts
-    Route::get('/alerts/upload', [App\Http\Controllers\AlertController::class, 'showUploadForm'])->name('alerts.upload');
-    Route::get('/alerts/sample', [App\Http\Controllers\AlertController::class, 'downloadSample'])->name('alerts.sample');
-    Route::post('/alerts/preview', [App\Http\Controllers\AlertController::class, 'previewUpload'])->name('alerts.preview');
-    Route::post('/alerts/bulk-store', [App\Http\Controllers\AlertController::class, 'bulkStore'])->name('alerts.bulk-store');
-    Route::get('/alerts', [App\Http\Controllers\AlertController::class, 'index'])->name('alerts.index');
-    Route::get('/alerts/create', [App\Http\Controllers\AlertController::class, 'create'])->name('alerts.create');
-    Route::post('/alerts', [App\Http\Controllers\AlertController::class, 'store'])->name('alerts.store');
-    Route::get('/alerts/{alert}/edit', [App\Http\Controllers\AlertController::class, 'edit'])->name('alerts.edit');
-    Route::put('/alerts/{alert}', [App\Http\Controllers\AlertController::class, 'update'])->name('alerts.update');
-    Route::delete('/alerts/{alert}', [App\Http\Controllers\AlertController::class, 'destroy'])->name('alerts.destroy');
-    Route::post('/alerts/{alert}/renew', [App\Http\Controllers\AlertController::class, 'renew'])->name('alerts.renew');
+    Route::middleware('permission:alerts.create')->group(function () {
+        Route::get('/alerts/upload', [App\Http\Controllers\AlertController::class, 'showUploadForm'])->name('alerts.upload');
+        Route::get('/alerts/create', [App\Http\Controllers\AlertController::class, 'create'])->name('alerts.create');
+        Route::post('/alerts', [App\Http\Controllers\AlertController::class, 'store'])->name('alerts.store');
+        Route::post('/alerts/bulk-store', [App\Http\Controllers\AlertController::class, 'bulkStore'])->name('alerts.bulk-store');
+    });
+
+    Route::middleware('permission:alerts.view')->group(function () {
+        Route::get('/alerts', [App\Http\Controllers\AlertController::class, 'index'])->name('alerts.index');
+        Route::get('/alerts/sample', [App\Http\Controllers\AlertController::class, 'downloadSample'])->name('alerts.sample');
+        Route::post('/alerts/preview', [App\Http\Controllers\AlertController::class, 'previewUpload'])->name('alerts.preview');
+    });
+
+    Route::middleware('permission:alerts.update')->group(function () {
+        Route::get('/alerts/{alert}/edit', [App\Http\Controllers\AlertController::class, 'edit'])->name('alerts.edit');
+        Route::put('/alerts/{alert}', [App\Http\Controllers\AlertController::class, 'update'])->name('alerts.update');
+        Route::post('/alerts/{alert}/renew', [App\Http\Controllers\AlertController::class, 'renew'])->name('alerts.renew');
+    });
+
+    Route::middleware('permission:alerts.delete')->group(function () {
+        Route::delete('/alerts/{alert}', [App\Http\Controllers\AlertController::class, 'destroy'])->name('alerts.destroy');
+    });
 
     //Employee
-    Route::get('/employee/create', [App\Http\Controllers\EmployeeController::class, 'create'])->name('employees.create');
-    Route::get('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'display'])->name('employees.display');
-    Route::delete('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'destroy'])->name('employees.destroy');
-    Route::get('/employee/template_id/{id}', [App\Http\Controllers\EmployeeController::class, 'employee_template_id'])->name('employees.template_id');
-    Route::get('/employees', [App\Http\Controllers\EmployeeController::class, 'list'])->name('employees');
-    Route::get('/employees/print', [App\Http\Controllers\EmployeeController::class, 'print'])->name('employees.print');
-    Route::get('/employees/export/csv', [App\Http\Controllers\EmployeeController::class, 'export_csv'])->name('employees.export_csv');
-    
+    Route::middleware('permission:employees.create')->group(function () {
+        Route::get('/employee/create', [App\Http\Controllers\EmployeeController::class, 'create'])->name('employees.create');
+    });
+
+    Route::middleware('permission:employees.view')->group(function () {
+        Route::get('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'display'])->name('employees.display');
+        Route::get('/employee/template_id/{id}', [App\Http\Controllers\EmployeeController::class, 'employee_template_id'])->name('employees.template_id');
+        Route::get('/employees', [App\Http\Controllers\EmployeeController::class, 'list'])->name('employees');
+        Route::get('/employees/print', [App\Http\Controllers\EmployeeController::class, 'print'])->name('employees.print');
+        Route::get('/employees/export/csv', [App\Http\Controllers\EmployeeController::class, 'export_csv'])->name('employees.export_csv');
+        Route::get('/employees/bulk-update', [App\Http\Controllers\EmployeeController::class, 'bulk_update_view'])->name('employees.bulk-update');
+    });
+
+    Route::middleware('permission:employees.update')->group(function () {
+        Route::post('/employees/bulk-update/commit', [App\Http\Controllers\EmployeeController::class, 'commit_bulk_update'])->name('employees.bulk-update.commit');
+    });
+
+    Route::middleware('permission:employees.delete')->group(function () {
+        Route::delete('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'destroy'])->name('employees.destroy');
+    });
+
     // Organization Chart
     Route::get('/organization-chart', [App\Http\Controllers\OrgChartController::class, 'index'])->name('org-chart');
     Route::get('/api/organization-chart/data', [App\Http\Controllers\OrgChartController::class, 'data'])->name('org-chart.data');
     Route::get('/org-chart', fn () => redirect()->route('org-chart'));
-        
+
 
     Route::get('/employee/id_template/{type}', function($type){
 
@@ -62,7 +86,7 @@ Route::middleware('auth')->group(function () {
 
         $file = File::get( $path );
 
-    
+
 
         $response = Response::make($file, 200);
         $response->header("Content-Type", 'image/png');
@@ -70,35 +94,35 @@ Route::middleware('auth')->group(function () {
         return $response;
     });
 
-    Route::get('/employees/bulk-update', [App\Http\Controllers\EmployeeController::class, 'bulk_update_view'])->name('employees');
-    Route::post('/employees/bulk-update/commit', [App\Http\Controllers\EmployeeController::class, 'commit_bulk_update'])->name('employees');
-
-    
-
     //Ledger Account
-    Route::get('/ledger/accounts', [App\Http\Controllers\LedgerAccountController::class, 'list'])->name('ledger');
-    Route::get('/ledger/account/create', [App\Http\Controllers\LedgerAccountController::class, 'create'])->name('ledger');
-    Route::get('/ledger/account/{id}/logs', [App\Http\Controllers\LedgerAccountController::class, 'logs'])->name('ledger.account.logs');
-    Route::get('/ledger/account/{id}', [App\Http\Controllers\LedgerAccountController::class, 'display'])->name('ledger');
+    Route::middleware('permission:ledger.create')->group(function () {
+        Route::get('/ledger/account/create', [App\Http\Controllers\LedgerAccountController::class, 'create'])->name('ledger.account.create');
+        Route::get('/bulk-ledger-entry/create', [App\Http\Controllers\BulkLedgerEntryController::class, 'create'])->name('bulk-ledger-entry.create');
+        Route::post('/bulk-ledger-entry/create', [App\Http\Controllers\BulkLedgerEntryController::class, '_create']);
+    });
 
-    //Ledger
-    Route::get('/ledger/reports/periodic-movement/print', [App\Http\Controllers\LedgerReportController::class, 'printPeriodicMovement'])->name('ledger.reports.periodic-movement.print');
-    Route::get('/ledger/reports/periodic-movement/generate', [App\Http\Controllers\LedgerReportController::class, 'generatePeriodicMovement'])->name('ledger.reports.periodic-movement.generate');
-    Route::get('/ledger/reports/periodic-movement', [App\Http\Controllers\LedgerReportController::class, 'periodicMovement'])->name('ledger.reports.periodic-movement');
-    Route::get('/ledger/reports', [App\Http\Controllers\LedgerReportController::class, 'index'])->name('ledger.reports');
-    Route::get('/ledgers/search', [App\Http\Controllers\LedgerController::class, 'search'])->name('ledgers.search');
-    Route::get('/ledger/{id}/logs', [App\Http\Controllers\LedgerController::class, 'logs'])->name('ledger.logs');
-    Route::get('/ledger/{id}', [App\Http\Controllers\LedgerController::class, 'display'])->name('ledger');
-    Route::get('/ledger/print/{id}',[App\Http\Controllers\LedgerController::class, 'print'])->name('ledger');
+    Route::middleware('permission:ledger.view')->group(function () {
+        Route::get('/ledger/accounts', [App\Http\Controllers\LedgerAccountController::class, 'list'])->name('ledger.accounts');
+        Route::get('/ledger/account/{id}/logs', [App\Http\Controllers\LedgerAccountController::class, 'logs'])->name('ledger.account.logs');
+        Route::get('/ledger/account/{id}', [App\Http\Controllers\LedgerAccountController::class, 'display'])->name('ledger.account.display');
 
-    //Ledger Entry
-    Route::get('/ledger/entry/{id}', [App\Http\Controllers\LedgerEntryController::class, 'display'])->name('ledger');;
+        //Ledger
+        Route::get('/ledger/reports/periodic-movement/print', [App\Http\Controllers\LedgerReportController::class, 'printPeriodicMovement'])->name('ledger.reports.periodic-movement.print');
+        Route::get('/ledger/reports/periodic-movement/generate', [App\Http\Controllers\LedgerReportController::class, 'generatePeriodicMovement'])->name('ledger.reports.periodic-movement.generate');
+        Route::get('/ledger/reports/periodic-movement', [App\Http\Controllers\LedgerReportController::class, 'periodicMovement'])->name('ledger.reports.periodic-movement');
+        Route::get('/ledger/reports', [App\Http\Controllers\LedgerReportController::class, 'index'])->name('ledger.reports');
+        Route::get('/ledgers/search', [App\Http\Controllers\LedgerController::class, 'search'])->name('ledgers.search');
+        Route::get('/ledger/{id}/logs', [App\Http\Controllers\LedgerController::class, 'logs'])->name('ledger.logs');
+        Route::get('/ledger/{id}', [App\Http\Controllers\LedgerController::class, 'display'])->name('ledger.display');
+        Route::get('/ledger/print/{id}',[App\Http\Controllers\LedgerController::class, 'print'])->name('ledger.print');
 
-    //Bulk Ledger Entry
-    Route::get('/bulk-ledger-entries', [App\Http\Controllers\BulkLedgerEntryController::class, 'list'])->name('bulk-ledger-entry');
-    Route::get('/bulk-ledger-entry/create', [App\Http\Controllers\BulkLedgerEntryController::class, 'create'])->name('bulk-ledger-entry');
-    Route::post('/bulk-ledger-entry/create', [App\Http\Controllers\BulkLedgerEntryController::class, '_create']);
-    Route::get('/bulk-ledger-entry/{id}', [App\Http\Controllers\BulkLedgerEntryController::class, 'display'])->name('bulk-ledger-entry');
+        //Ledger Entry
+        Route::get('/ledger/entry/{id}', [App\Http\Controllers\LedgerEntryController::class, 'display'])->name('ledger.entry.display');
+
+        //Bulk Ledger Entry
+        Route::get('/bulk-ledger-entries', [App\Http\Controllers\BulkLedgerEntryController::class, 'list'])->name('bulk-ledger-entry.list');
+        Route::get('/bulk-ledger-entry/{id}', [App\Http\Controllers\BulkLedgerEntryController::class, 'display'])->name('bulk-ledger-entry.display');
+    });
 
 
     /****** REVIEW *****/
@@ -106,34 +130,32 @@ Route::middleware('auth')->group(function () {
 
         return view('/review/dashboard');
 
-    })->name('review');
+    })->middleware('permission:ledger.review|employees.review|alerts.review')->name('review');
 
     Route::prefix('/review')->group(function () {
 
-        Route::get('/ledger/account/{id}', [App\Http\Controllers\Review\LedgerAccountController::class, 'display'])->name('review');
-        Route::get('/ledger/accounts', [App\Http\Controllers\Review\LedgerAccountController::class, 'list'])->name('review');
+        Route::middleware('permission:ledger.review')->group(function () {
+            Route::get('/ledger/account/{id}', [App\Http\Controllers\Review\LedgerAccountController::class, 'display'])->name('review.ledger.account.display');
+            Route::get('/ledger/accounts', [App\Http\Controllers\Review\LedgerAccountController::class, 'list'])->name('review.ledger.accounts');
 
-        
-        //Ledger Entries
-        Route::get('/ledger/entry/{id}', [App\Http\Controllers\Review\LedgerEntryController::class, 'display'])->name('review');
-        Route::get('/ledger/entries', [App\Http\Controllers\Review\LedgerEntryController::class, 'list'])->name('review');
+            //Ledger Entries
+            Route::get('/ledger/entry/{id}', [App\Http\Controllers\Review\LedgerEntryController::class, 'display'])->name('review.ledger.entry.display');
+            Route::get('/ledger/entries', [App\Http\Controllers\Review\LedgerEntryController::class, 'list'])->name('review.ledger.entries');
 
-        
-        //Ledgers
-        Route::get('/ledgers', [App\Http\Controllers\Review\LedgerController::class, 'list'])->name('review');
-        Route::get('/ledger/{id}', [App\Http\Controllers\Review\LedgerController::class, 'display'])->name('review');
-        
-        //Bulk Ledger Entries
-        Route::get('/bulk-ledger-entries', [App\Http\Controllers\Review\BulkLedgerEntryController::class, 'list'])->name('review');
-        Route::get('/bulk-ledger-entry/{id}', [App\Http\Controllers\Review\BulkLedgerEntryController::class, 'display'])->name('review');
-        
+            //Ledgers
+            Route::get('/ledgers', [App\Http\Controllers\Review\LedgerController::class, 'list'])->name('review.ledgers');
+            Route::get('/ledger/{id}', [App\Http\Controllers\Review\LedgerController::class, 'display'])->name('review.ledger.display');
+
+            //Bulk Ledger Entries
+            Route::get('/bulk-ledger-entries', [App\Http\Controllers\Review\BulkLedgerEntryController::class, 'list'])->name('review.bulk-ledger-entries');
+            Route::get('/bulk-ledger-entry/{id}', [App\Http\Controllers\Review\BulkLedgerEntryController::class, 'display'])->name('review.bulk-ledger-entry');
+        });
+
         //Employee Compensations
-        Route::get('/employee-compensations', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'list'])->name('review.employee-compensations');
-        Route::get('/employee-compensation/{id}', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'display'])->name('review.employee-compensation');
-        
-
-
-        
+        Route::middleware('permission:employees.review')->group(function () {
+            Route::get('/employee-compensations', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'list'])->name('review.employee-compensations');
+            Route::get('/employee-compensation/{id}', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'display'])->name('review.employee-compensation');
+        });
     });
 });
 
