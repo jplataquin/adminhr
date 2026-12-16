@@ -21,6 +21,7 @@ class DeductionType extends Model
         'name',
         'type',
         'priority',
+        'formula',
         'description',
         'is_active',
     ];
@@ -65,5 +66,20 @@ class DeductionType extends Model
     public function scopeOrdered($query)
     {
         return $query->orderBy('priority', 'asc')->orderBy('name', 'asc');
+    }
+
+    public function evaluateFormula(float $basic = 0.0, float $allowance = 0.0, ?\ScriptLite\Engine $engine = null): float
+    {
+        if (empty($this->formula)) {
+            return 0.0;
+        }
+
+        $engine = $engine ?? new \ScriptLite\Engine();
+        $result = $engine->eval($this->formula, [
+            'Basic' => $basic,
+            'Allowance' => $allowance,
+        ]);
+
+        return is_numeric($result) ? (float) $result : 0.0;
     }
 }

@@ -155,3 +155,54 @@ test('master data dashboard displays deduction types card', function () {
     $response->assertSee('Deduction Types');
     $response->assertSee(route('admin.deduction-types.index'));
 });
+
+test('admin can create deduction type with formula', function () {
+    $response = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
+        'name' => 'PhilHealth Standard',
+        'type' => 'Statutory',
+        'priority' => 3,
+        'formula' => 'Basic * 0.05 / 2',
+        'description' => 'PhilHealth premium half share',
+        'is_active' => '1',
+    ]);
+
+    $response->assertRedirect(route('admin.deduction-types.index'));
+    $response->assertSessionHas('success');
+
+    $this->assertDatabaseHas('deduction_types', [
+        'name' => 'PhilHealth Standard',
+        'type' => 'Statutory',
+        'priority' => 3,
+        'formula' => 'Basic * 0.05 / 2',
+    ]);
+});
+
+test('formula syntax validation error when invalid formula is submitted', function () {
+    $response = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
+        'name' => 'Broken Formula Test',
+        'type' => 'Statutory',
+        'priority' => 1,
+        'formula' => 'Basic * (',
+    ]);
+
+    $response->assertSessionHasErrors('formula');
+});
+
+test('deduction type evaluates formula via ScriptLite correctly', function () {
+    $type = DeductionType::create([
+        'name' => 'Retirement Fund',
+        'type' => 'Internal',
+        'priority' => 5,
+        'formula' => '(Basic + Allowance) * 0.05',
+        'is_active' => true,
+    ]);
+
+    // Test evaluation with standalone engine instantiation
+    $calculated = $type->evaluateFormula(20000.00, 2000.00);
+    expect($calculated)->toBe(1100.00);
+
+    // Test evaluation with injected shared engine (simulating loop over 120 employees)
+    $engine = new \ScriptLite\Engine();
+    $calculatedWithSharedEngine = $type->evaluateFormula(30000.00, 1000.00, $engine);
+    expect($calculatedWithSharedEngine)->toBe(1550.00);
+});

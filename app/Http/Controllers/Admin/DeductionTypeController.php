@@ -31,14 +31,27 @@ class DeductionTypeController extends Controller
             ],
             'type' => ['required', 'string', 'in:Statutory,Internal'],
             'priority' => ['required', 'integer', 'min:0'],
+            'formula' => ['nullable', 'string', 'max:5000'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
+
+        if ($request->filled('formula')) {
+            try {
+                $engine = new \ScriptLite\Engine();
+                $engine->eval($request->formula, ['Basic' => 1000, 'Allowance' => 100]);
+            } catch (\Throwable $e) {
+                return redirect()->back()->withInput()->withErrors([
+                    'formula' => 'Formula syntax error: ' . $e->getMessage()
+                ]);
+            }
+        }
 
         DeductionType::create([
             'name' => trim($request->name),
             'type' => $request->input('type', DeductionType::TYPE_STATUTORY),
             'priority' => (int) $request->input('priority', 0),
+            'formula' => $request->filled('formula') ? trim($request->formula) : null,
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
@@ -62,14 +75,27 @@ class DeductionTypeController extends Controller
             ],
             'type' => ['required', 'string', 'in:Statutory,Internal'],
             'priority' => ['required', 'integer', 'min:0'],
+            'formula' => ['nullable', 'string', 'max:5000'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
+
+        if ($request->filled('formula')) {
+            try {
+                $engine = new \ScriptLite\Engine();
+                $engine->eval($request->formula, ['Basic' => 1000, 'Allowance' => 100]);
+            } catch (\Throwable $e) {
+                return redirect()->back()->withInput()->withErrors([
+                    'formula' => 'Formula syntax error: ' . $e->getMessage()
+                ]);
+            }
+        }
 
         $deductionType->update([
             'name' => trim($request->name),
             'type' => $request->input('type', DeductionType::TYPE_STATUTORY),
             'priority' => (int) $request->input('priority', 0),
+            'formula' => $request->filled('formula') ? trim($request->formula) : null,
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->boolean('is_active'),
         ]);

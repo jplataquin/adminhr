@@ -60,6 +60,14 @@
                                 </div>
 
                                 <div class="mb-3">
+                                    <label for="formula" class="form-label small font-weight-bold">Deduction Formula (ScriptLite Expression)</label>
+                                    <textarea class="form-control font-monospace @error('formula') is-invalid @enderror" id="formula" name="formula" rows="3" placeholder="e.g. Basic * 0.045 / 2 or (Basic + Allowance) * 0.02">{{ old('formula') }}</textarea>
+                                    <div class="form-text small text-muted">
+                                        Optional formula evaluated via <strong>ScriptLite</strong>. Built-in variables: <code>Basic</code> and <code>Allowance</code> (from employee compensation). Leave blank for fixed deduction amounts.
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
                                     <label for="description" class="form-label small font-weight-bold">Description</label>
                                     <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="3" placeholder="Optional details regarding this deduction type...">{{ old('description') }}</textarea>
                                 </div>

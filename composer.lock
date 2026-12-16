@@ -4,8 +4,45 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d4e75d264d9be248dfc669ee0a40a24f",
+    "content-hash": "b0c9d71b891eb00dfa6df874b95a06b6",
     "packages": [
+        {
+            "name": "aheinze/scriptlite",
+            "version": "0.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/aheinze/ScriptLite.git",
+                "reference": "7bc1f2095d8fef148609f73f801b519ba52182e6"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/aheinze/ScriptLite/zipball/7bc1f2095d8fef148609f73f801b519ba52182e6",
+                "reference": "7bc1f2095d8fef148609f73f801b519ba52182e6",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.3"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ScriptLite\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "An ECMAScript (ES5/ES6 subset) bytecode-compiled interpreter",
+            "support": {
+                "issues": "https://github.com/aheinze/ScriptLite/issues",
+                "source": "https://github.com/aheinze/ScriptLite/tree/0.2.0"
+            },
+            "time": "2026-05-01T12:15:41+00:00"
+        },
         {
             "name": "bacon/bacon-qr-code",
             "version": "2.0.8",
