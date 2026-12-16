@@ -11,7 +11,7 @@ class DeductionTypeController extends Controller
 {
     public function index()
     {
-        $deductionTypes = DeductionType::orderBy('id', 'asc')->paginate(15);
+        $deductionTypes = DeductionType::orderBy('priority', 'asc')->orderBy('name', 'asc')->paginate(15);
         return view('admin.deduction_types.index', compact('deductionTypes'));
     }
 
@@ -29,12 +29,16 @@ class DeductionTypeController extends Controller
                 'max:255',
                 Rule::unique('deduction_types')->whereNull('deleted_at'),
             ],
+            'type' => ['required', 'string', 'in:Statutory,Internal'],
+            'priority' => ['required', 'integer', 'min:0'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
         DeductionType::create([
             'name' => trim($request->name),
+            'type' => $request->input('type', DeductionType::TYPE_STATUTORY),
+            'priority' => (int) $request->input('priority', 0),
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
@@ -56,12 +60,16 @@ class DeductionTypeController extends Controller
                 'max:255',
                 Rule::unique('deduction_types')->ignore($deductionType->id)->whereNull('deleted_at'),
             ],
+            'type' => ['required', 'string', 'in:Statutory,Internal'],
+            'priority' => ['required', 'integer', 'min:0'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
         $deductionType->update([
             'name' => trim($request->name),
+            'type' => $request->input('type', DeductionType::TYPE_STATUTORY),
+            'priority' => (int) $request->input('priority', 0),
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->boolean('is_active'),
         ]);

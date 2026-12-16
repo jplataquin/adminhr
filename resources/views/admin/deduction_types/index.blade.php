@@ -44,7 +44,9 @@
                             <thead>
                                 <tr>
                                     <th class="px-4" style="width: 80px;">ID</th>
-                                    <th>Type Name</th>
+                                    <th>Name</th>
+                                    <th>Type</th>
+                                    <th class="text-center" style="width: 100px;">Priority</th>
                                     <th>Description</th>
                                     <th>Status</th>
                                     <th>Created At</th>
@@ -57,6 +59,16 @@
                                         <td class="px-4 text-muted">{{ $type->id }}</td>
                                         <td>
                                             <strong>{{ $type->name }}</strong>
+                                        </td>
+                                        <td>
+                                            @if($type->type === 'Statutory')
+                                                <span class="badge bg-primary">Statutory</span>
+                                            @else
+                                                <span class="badge bg-info text-dark">Internal</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-secondary">{{ $type->priority }}</span>
                                         </td>
                                         <td class="small text-muted">
                                             {{ $type->description ?: '-' }}
@@ -88,7 +100,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="text-center py-5 text-muted">
+                                        <td colspan="8" class="text-center py-5 text-muted">
                                             <div class="fs-4 mb-2"><i class="bi bi-info-circle"></i></div>
                                             No deduction types are configured yet.
                                         </td>

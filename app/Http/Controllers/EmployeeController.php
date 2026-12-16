@@ -55,7 +55,7 @@ class EmployeeController extends Controller
 
         $compensations = $employee->compensations()->with(['creator', 'approver', 'rejecter', 'deductionTypes'])->get();
         $deductions = $employee->deductions()->with(['deductionType', 'creator'])->get();
-        $deductionTypes = DeductionType::active()->orderBy('name')->get();
+        $deductionTypes = DeductionType::active()->ordered()->get();
 
         return view('employee/display',[
             'employee'                   => $employee,

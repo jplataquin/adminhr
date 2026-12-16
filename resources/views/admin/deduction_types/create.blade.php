@@ -43,6 +43,22 @@
                                     <div class="form-text small text-muted">Enter a unique descriptive name for this deduction classification.</div>
                                 </div>
 
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label for="type" class="form-label small font-weight-bold">Classification (Type) <span class="text-danger">*</span></label>
+                                        <select class="form-select @error('type') is-invalid @enderror" id="type" name="type" required>
+                                            <option value="Statutory" {{ old('type', 'Statutory') === 'Statutory' ? 'selected' : '' }}>Statutory (Government / Mandated)</option>
+                                            <option value="Internal" {{ old('type') === 'Internal' ? 'selected' : '' }}>Internal (Company / Loan / Other)</option>
+                                        </select>
+                                        <div class="form-text small text-muted">Statutory items can be linked to compensation statutory benefits.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="priority" class="form-label small font-weight-bold">Priority [Integer] <span class="text-danger">*</span></label>
+                                        <input type="number" class="form-control @error('priority') is-invalid @enderror" id="priority" name="priority" value="{{ old('priority', '0') }}" min="0" step="1" required placeholder="0">
+                                        <div class="form-text small text-muted">Order during deduction processing (lower values first).</div>
+                                    </div>
+                                </div>
+
                                 <div class="mb-3">
                                     <label for="description" class="form-label small font-weight-bold">Description</label>
                                     <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="3" placeholder="Optional details regarding this deduction type...">{{ old('description') }}</textarea>

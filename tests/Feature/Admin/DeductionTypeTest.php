@@ -14,25 +14,31 @@ test('non-admin cannot access deduction types management', function () {
     $response->assertRedirect('/dashboard');
 });
 
-test('admin can view deduction types index page with seeded and custom types', function () {
+test('admin can view deduction types index page with Type and Priority columns', function () {
     $response = $this->actingAs($this->admin)->get(route('admin.deduction-types.index'));
 
     $response->assertOk();
     $response->assertSee('Deduction Types');
     $response->assertSee('Add New Type');
+    $response->assertSee('Type');
+    $response->assertSee('Priority');
 });
 
-test('admin can view create deduction type page', function () {
+test('admin can view create deduction type page with Type and Priority inputs', function () {
     $response = $this->actingAs($this->admin)->get(route('admin.deduction-types.create'));
 
     $response->assertOk();
     $response->assertSee('Add Deduction Type');
     $response->assertSee('Type Name');
+    $response->assertSee('Classification (Type)');
+    $response->assertSee('Priority [Integer]');
 });
 
-test('admin can create a new deduction type', function () {
+test('admin can create a new deduction type with Type and Priority', function () {
     $response = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
         'name' => 'Cooperative Contribution',
+        'type' => 'Internal',
+        'priority' => 5,
         'description' => 'Monthly employee cooperative share capital and savings',
         'is_active' => '1',
     ]);
@@ -42,20 +48,36 @@ test('admin can create a new deduction type', function () {
 
     $this->assertDatabaseHas('deduction_types', [
         'name' => 'Cooperative Contribution',
+        'type' => 'Internal',
+        'priority' => 5,
         'description' => 'Monthly employee cooperative share capital and savings',
         'is_active' => true,
     ]);
 });
 
+test('validation error when Type or Priority are missing or invalid', function () {
+    $response = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
+        'name' => 'Invalid Type Test',
+        'type' => 'InvalidOption',
+        'priority' => -1,
+    ]);
+
+    $response->assertSessionHasErrors(['type', 'priority']);
+});
+
 test('admin cannot create duplicate deduction type name', function () {
     DeductionType::create([
         'name' => 'HMO Dependent',
+        'type' => 'Internal',
+        'priority' => 6,
         'description' => 'HMO health insurance dependent premium',
         'is_active' => true,
     ]);
 
     $response = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
         'name' => 'HMO Dependent',
+        'type' => 'Internal',
+        'priority' => 7,
         'description' => 'Another description',
     ]);
 
@@ -65,6 +87,8 @@ test('admin cannot create duplicate deduction type name', function () {
 test('admin can view edit deduction type page', function () {
     $type = DeductionType::create([
         'name' => 'Emergency Fund',
+        'type' => 'Internal',
+        'priority' => 8,
         'description' => 'Emergency cash assistance deduction',
         'is_active' => true,
     ]);
@@ -74,17 +98,22 @@ test('admin can view edit deduction type page', function () {
     $response->assertOk();
     $response->assertSee('Edit Deduction Type');
     $response->assertSee('Emergency Fund');
+    $response->assertSee('Internal');
 });
 
-test('admin can update a deduction type', function () {
+test('admin can update a deduction type including Type and Priority', function () {
     $type = DeductionType::create([
         'name' => 'Laptop Loan',
+        'type' => 'Internal',
+        'priority' => 9,
         'description' => 'Company equipment purchase loan',
         'is_active' => true,
     ]);
 
     $response = $this->actingAs($this->admin)->put(route('admin.deduction-types.update', $type->id), [
         'name' => 'Company Equipment Loan',
+        'type' => 'Internal',
+        'priority' => 12,
         'description' => 'Updated description for company equipment loan',
         'is_active' => '0',
     ]);
@@ -94,6 +123,8 @@ test('admin can update a deduction type', function () {
 
     $type->refresh();
     expect($type->name)->toBe('Company Equipment Loan')
+        ->and($type->type)->toBe('Internal')
+        ->and($type->priority)->toBe(12)
         ->and($type->description)->toBe('Updated description for company equipment loan')
         ->and($type->is_active)->toBeFalse();
 });
@@ -101,6 +132,8 @@ test('admin can update a deduction type', function () {
 test('admin can delete a deduction type', function () {
     $type = DeductionType::create([
         'name' => 'Temporary Deduction',
+        'type' => 'Internal',
+        'priority' => 99,
         'description' => 'Short term deduction',
         'is_active' => true,
     ]);
