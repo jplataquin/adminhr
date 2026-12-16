@@ -139,6 +139,26 @@
                     </div>
                 </div>
 
+                <!-- Deduction Types Card -->
+                <div class="col-md-3 mb-4">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4 text-center d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="mb-3 text-info">
+                                    <i class="bi bi-receipt-cutoff fs-1"></i>
+                                </div>
+                                <h5 class="card-title mb-2">Deduction Types</h5>
+                                <p class="card-text text-muted small">Configure master list of salary deduction types (e.g., SSS Loan, Pag-IBIG Loan, Cash Advance, Tax).</p>
+                            </div>
+                            <div class="mt-4">
+                                <a href="{{ route('admin.deduction-types.index') }}" class="btn btn-info btn-sm w-100">
+                                    Manage Types
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
             
             </div>
         </div>

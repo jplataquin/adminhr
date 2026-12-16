@@ -1,0 +1,162 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Employee;
+use App\Models\EmployeeDeduction;
+use App\Models\DeductionType;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+
+class EmployeeDeductionController extends Controller
+{
+    public function _create(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'employee_id' => 'required|exists:employees,id',
+            'type' => 'nullable|string|max:255',
+            'deduction_type_id' => 'nullable|exists:deduction_types,id',
+            'amount' => 'required|numeric|min:0',
+            'status' => 'nullable|string|in:Active,Inactive,Pending,ACTV,INAC,PEND',
+            'description' => 'nullable|string|max:1000',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => -2,
+                'message' => 'Validation Error',
+                'data' => $validator->errors()
+            ]);
+        }
+
+        $type = $request->input('type');
+        $deductionTypeId = $request->input('deduction_type_id');
+
+        if (empty($type) && !empty($deductionTypeId)) {
+            $deductionType = DeductionType::find($deductionTypeId);
+            $type = $deductionType ? $deductionType->name : 'Other';
+        }
+
+        if (empty($type)) {
+            return response()->json([
+                'status' => -2,
+                'message' => 'Validation Error',
+                'data' => ['type' => ['The deduction type is required.']]
+            ]);
+        }
+
+        // Normalize status
+        $statusInput = $request->input('status', EmployeeDeduction::STATUS_ACTIVE);
+        $status = match(strtoupper($statusInput)) {
+            'INAC', 'INACTIVE' => EmployeeDeduction::STATUS_INACTIVE,
+            'PEND', 'PENDING' => EmployeeDeduction::STATUS_PENDING,
+            default => EmployeeDeduction::STATUS_ACTIVE,
+        };
+
+        $deduction = new EmployeeDeduction();
+        $deduction->employee_id = $request->input('employee_id');
+        $deduction->deduction_type_id = $deductionTypeId;
+        $deduction->type = $type;
+        $deduction->amount = $request->input('amount');
+        $deduction->status = $status;
+        $deduction->description = $request->input('description');
+        $deduction->created_by = Auth::id();
+        $deduction->save();
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Deduction added successfully.',
+            'data' => $deduction->load(['deductionType', 'creator'])
+        ]);
+    }
+
+    public function _update(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id' => 'required|exists:employee_deductions,id',
+            'type' => 'nullable|string|max:255',
+            'deduction_type_id' => 'nullable|exists:deduction_types,id',
+            'amount' => 'required|numeric|min:0',
+            'status' => 'required|string|in:Active,Inactive,Pending,ACTV,INAC,PEND',
+            'description' => 'nullable|string|max:1000',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => -2,
+                'message' => 'Validation Error',
+                'data' => $validator->errors()
+            ]);
+        }
+
+        $deduction = EmployeeDeduction::findOrFail($request->input('id'));
+
+        $type = $request->input('type');
+        $deductionTypeId = $request->input('deduction_type_id');
+
+        if (empty($type) && !empty($deductionTypeId)) {
+            $deductionType = DeductionType::find($deductionTypeId);
+            $type = $deductionType ? $deductionType->name : $deduction->type;
+        }
+
+        if (empty($type)) {
+            $type = $deduction->type;
+        }
+
+        $statusInput = $request->input('status');
+        $status = match(strtoupper($statusInput)) {
+            'INAC', 'INACTIVE' => EmployeeDeduction::STATUS_INACTIVE,
+            'PEND', 'PENDING' => EmployeeDeduction::STATUS_PENDING,
+            default => EmployeeDeduction::STATUS_ACTIVE,
+        };
+
+        $deduction->type = $type;
+        $deduction->deduction_type_id = $deductionTypeId ?: $deduction->deduction_type_id;
+        $deduction->amount = $request->input('amount');
+        $deduction->status = $status;
+        $deduction->description = $request->input('description');
+        $deduction->updated_by = Auth::id();
+        $deduction->save();
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Deduction updated successfully.',
+            'data' => $deduction->load(['deductionType', 'creator'])
+        ]);
+    }
+
+    public function _delete(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id' => 'required|exists:employee_deductions,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => -2,
+                'message' => 'Validation Error',
+                'data' => $validator->errors()
+            ]);
+        }
+
+        $deduction = EmployeeDeduction::findOrFail($request->input('id'));
+        $deduction->delete();
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Deduction deleted successfully.'
+        ]);
+    }
+
+    public function _list(Request $request, $employee_id)
+    {
+        $employee = Employee::findOrFail($employee_id);
+        $deductions = $employee->deductions()->with(['deductionType', 'creator'])->get();
+
+        return response()->json([
+            'status' => 1,
+            'data' => $deductions
+        ]);
+    }
+}

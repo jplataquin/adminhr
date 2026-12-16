@@ -355,4 +355,14 @@ class Employee extends Model
     {
         return $this->hasOne(EmployeeCompensation::class, 'employee_id')->where('status', EmployeeCompensation::STATUS_ACTIVE);
     }
+
+    public function deductions()
+    {
+        return $this->hasMany(EmployeeDeduction::class, 'employee_id')->orderBy('id', 'desc');
+    }
+
+    public function activeDeductions()
+    {
+        return $this->hasMany(EmployeeDeduction::class, 'employee_id')->where('status', EmployeeDeduction::STATUS_ACTIVE);
+    }
 }

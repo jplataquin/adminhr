@@ -17,6 +17,14 @@
                         <c-tab target="#employee_compensation_display_view" class="nav-link">Compensation</c-tab>
                     </li>
                     <li class="nav-item">
+                        <c-tab target="#employee_deductions_display_view" class="nav-link">
+                            Deductions
+                            @if(isset($deductions) && $deductions->count() > 0)
+                                <span class="badge bg-secondary ms-1">{{ $deductions->count() }}</span>
+                            @endif
+                        </c-tab>
+                    </li>
+                    <li class="nav-item">
                         <c-tab target="#employee_ledgers_display_view" class="nav-link">
                             Ledgers
                             @if(isset($ledgers) && $ledgers->count() > 0)
@@ -106,6 +114,94 @@
                             <p class="mb-3">No compensation records found for this employee.</p>
                             <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createCompensationModal">
                                 <i class="bi bi-plus-circle me-1"></i> Create New Compensation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </div>
+
+        <div class="tabs d-none p-4" id="employee_deductions_display_view">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h5 class="mb-1">Employee Deductions</h5>
+                    <div class="text-muted small">Manage recurring and periodic deductions from employee salary.</div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    @if(isset($deductions) && $deductions->where('status', 'Active')->count() > 0)
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle align-self-center px-3 py-2">
+                            Total Active: ₱ {{ number_format($deductions->where('status', 'Active')->sum('amount'), 2) }}
+                        </span>
+                    @endif
+                    <button type="button" class="btn btn-primary btn-sm" id="create_deduction_btn" data-bs-toggle="modal" data-bs-target="#createDeductionModal">
+                        <i class="bi bi-plus-circle me-1"></i> Add Deduction
+                    </button>
+                </div>
+            </div>
+
+            @if(isset($deductions) && $deductions->count() > 0)
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="employee-deductions-table">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>Type</th>
+                                <th class="text-end">Amount</th>
+                                <th>Status</th>
+                                <th>Description</th>
+                                <th>Added By</th>
+                                <th>Date</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($deductions as $deduction)
+                                @php
+                                    $statusBadgeClass = match($deduction->status) {
+                                        'Active', 'ACTV' => 'bg-success',
+                                        'Pending', 'PEND' => 'bg-warning text-dark',
+                                        default => 'bg-secondary',
+                                    };
+                                @endphp
+                                <tr id="deduction-row-{{ $deduction->id }}">
+                                    <td>{{ $deduction->id }}</td>
+                                    <td>
+                                        <span class="fw-semibold">{{ $deduction->type }}</span>
+                                    </td>
+                                    <td class="text-end fw-semibold text-danger">₱ {{ number_format($deduction->amount, 2) }}</td>
+                                    <td><span class="badge {{ $statusBadgeClass }}">{{ $deduction->status }}</span></td>
+                                    <td class="small text-muted">{{ $deduction->description ?: '-' }}</td>
+                                    <td>{{ $deduction->creator ? $deduction->creator->name : '-' }}</td>
+                                    <td>{{ $deduction->created_at ? $deduction->created_at->format('M d, Y') : '-' }}</td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 edit-deduction-btn" 
+                                            data-id="{{ $deduction->id }}"
+                                            data-type="{{ $deduction->type }}"
+                                            data-deduction-type-id="{{ $deduction->deduction_type_id }}"
+                                            data-amount="{{ $deduction->amount }}"
+                                            data-status="{{ $deduction->status }}"
+                                            data-description="{{ $deduction->description }}">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 delete-deduction-btn" 
+                                            data-id="{{ $deduction->id }}"
+                                            data-type="{{ $deduction->type }}">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="card bg-body-tertiary">
+                    <div class="card-body">
+                        <div class="text-center py-5 text-muted" id="employee-deduction-placeholder">
+                            <i class="bi bi-receipt-cutoff fs-1 d-block mb-2"></i>
+                            <p class="mb-3">No deductions recorded for this employee.</p>
+                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createDeductionModal">
+                                <i class="bi bi-plus-circle me-1"></i> Add Deduction
                             </button>
                         </div>
                     </div>
@@ -301,6 +397,176 @@
             };
         }
 
+        // Deduction Type Dropdown Handler (Toggle Custom Field)
+        const deductionTypeIdSelect = document.getElementById('deduction_type_id');
+        const customTypeContainer = document.getElementById('custom_type_container');
+        const customTypeInput = document.getElementById('deduction_custom_type');
+        if (deductionTypeIdSelect && customTypeContainer) {
+            deductionTypeIdSelect.addEventListener('change', function() {
+                if (this.value === 'custom') {
+                    customTypeContainer.style.display = 'block';
+                    if (customTypeInput) customTypeInput.required = true;
+                } else {
+                    customTypeContainer.style.display = 'none';
+                    if (customTypeInput) {
+                        customTypeInput.required = false;
+                        customTypeInput.value = '';
+                    }
+                }
+            });
+        }
+
+        // Create Deduction Form Submission
+        const createDeductionForm = document.getElementById('createDeductionForm');
+        if (createDeductionForm) {
+            createDeductionForm.onsubmit = (e) => {
+                e.preventDefault();
+
+                let deductionTypeId = document.getElementById('deduction_type_id').value;
+                let deductionType = '';
+                if (deductionTypeId === 'custom') {
+                    deductionType = document.getElementById('deduction_custom_type').value.trim();
+                    deductionTypeId = null;
+                } else {
+                    const selectedOption = deductionTypeIdSelect.options[deductionTypeIdSelect.selectedIndex];
+                    deductionType = selectedOption ? (selectedOption.getAttribute('data-name') || selectedOption.text) : '';
+                }
+
+                const formData = {
+                    employee_id: {{ $employee->id }},
+                    deduction_type_id: deductionTypeId || null,
+                    type: deductionType,
+                    amount: document.getElementById('deduction_amount').value,
+                    status: document.getElementById('deduction_status').value,
+                    description: document.getElementById('deduction_description').value || null,
+                };
+
+                const saveBtn = document.getElementById('saveDeductionBtn');
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Saving...';
+
+                $_POST('/api/employee/deduction/create', formData).then(reply => {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Deduction';
+
+                    if (reply.status <= 0) {
+                        $ui.showError(reply);
+                        return false;
+                    }
+
+                    alert(reply.message || 'Deduction added successfully.');
+                    window.location.reload();
+                }).catch(err => {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Deduction';
+                    alert('An error occurred while saving the deduction.');
+                });
+            };
+        }
+
+        // Edit Deduction Button Clicks
+        document.querySelectorAll('.edit-deduction-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = this.getAttribute('data-id');
+                const type = this.getAttribute('data-type');
+                const deductionTypeId = this.getAttribute('data-deduction-type-id');
+                const amount = this.getAttribute('data-amount');
+                const status = this.getAttribute('data-status');
+                const description = this.getAttribute('data-description');
+
+                document.getElementById('edit_deduction_id').value = id;
+                document.getElementById('edit_deduction_type').value = type;
+                document.getElementById('edit_deduction_amount').value = amount;
+                document.getElementById('edit_deduction_status').value = status;
+                document.getElementById('edit_deduction_description').value = description || '';
+
+                const editTypeIdSelect = document.getElementById('edit_deduction_type_id');
+                if (editTypeIdSelect) {
+                    editTypeIdSelect.value = deductionTypeId || '';
+                }
+
+                const editModalEl = document.getElementById('editDeductionModal');
+                const modal = bootstrap.Modal.getOrCreateInstance(editModalEl);
+                modal.show();
+            });
+        });
+
+        // Edit Deduction Type Dropdown Sync
+        const editTypeIdSelect = document.getElementById('edit_deduction_type_id');
+        if (editTypeIdSelect) {
+            editTypeIdSelect.addEventListener('change', function() {
+                if (this.value) {
+                    const opt = this.options[this.selectedIndex];
+                    const name = opt.getAttribute('data-name') || opt.text;
+                    document.getElementById('edit_deduction_type').value = name;
+                }
+            });
+        }
+
+        // Edit Deduction Form Submission
+        const editDeductionForm = document.getElementById('editDeductionForm');
+        if (editDeductionForm) {
+            editDeductionForm.onsubmit = (e) => {
+                e.preventDefault();
+
+                const formData = {
+                    id: document.getElementById('edit_deduction_id').value,
+                    deduction_type_id: document.getElementById('edit_deduction_type_id').value || null,
+                    type: document.getElementById('edit_deduction_type').value.trim(),
+                    amount: document.getElementById('edit_deduction_amount').value,
+                    status: document.getElementById('edit_deduction_status').value,
+                    description: document.getElementById('edit_deduction_description').value || null,
+                };
+
+                const saveBtn = document.getElementById('saveEditDeductionBtn');
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Saving...';
+
+                $_POST('/api/employee/deduction/update', formData).then(reply => {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Changes';
+
+                    if (reply.status <= 0) {
+                        $ui.showError(reply);
+                        return false;
+                    }
+
+                    alert(reply.message || 'Deduction updated successfully.');
+                    window.location.reload();
+                }).catch(err => {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Changes';
+                    alert('An error occurred while updating the deduction.');
+                });
+            };
+        }
+
+        // Delete Deduction Button Clicks
+        document.querySelectorAll('.delete-deduction-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = this.getAttribute('data-id');
+                const type = this.getAttribute('data-type');
+
+                $ui.confirm(`Are you sure you want to delete the "${type}" deduction for this employee?`).then(result => {
+                    if (result.isConfirmed) {
+                        $ui.blockUI();
+                        $_POST('/api/employee/deduction/delete', { id: id }).then(reply => {
+                            $ui.unblockUI();
+                            if (reply.status <= 0) {
+                                $ui.showError(reply);
+                                return false;
+                            }
+                            alert(reply.message || 'Deduction deleted successfully.');
+                            window.location.reload();
+                        }).catch(err => {
+                            $ui.unblockUI();
+                            alert('An error occurred while deleting the deduction.');
+                        });
+                    }
+                });
+            });
+        });
+
     </script>
 
     <!-- Create Compensation Modal -->
@@ -389,6 +655,122 @@
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn btn-primary btn-sm" id="saveCompensationBtn">Submit for Review</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Deduction Modal -->
+    <div class="modal fade" id="createDeductionModal" tabindex="-1" aria-labelledby="createDeductionModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createDeductionModalLabel">Add Employee Deduction</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="createDeductionForm">
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="deduction_type_id" class="form-label small fw-bold">Deduction Type <span class="text-danger">*</span></label>
+                                <select id="deduction_type_id" name="deduction_type_id" class="form-select" required>
+                                    <option value="" disabled selected>-- Select Deduction Type --</option>
+                                    @if(isset($deductionTypes))
+                                        @foreach($deductionTypes as $dt)
+                                            <option value="{{ $dt->id }}" data-name="{{ $dt->name }}">{{ $dt->name }}</option>
+                                        @endforeach
+                                    @endif
+                                    <option value="custom">Other / Custom Type</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12" id="custom_type_container" style="display: none;">
+                                <label for="deduction_custom_type" class="form-label small fw-bold">Custom Type Name <span class="text-danger">*</span></label>
+                                <input type="text" id="deduction_custom_type" name="custom_type" class="form-control" placeholder="e.g. Uniform Deposit, Laptop Loan">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="deduction_amount" class="form-label small fw-bold">Amount (₱) <span class="text-danger">*</span></label>
+                                <input type="number" id="deduction_amount" name="amount" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="deduction_status" class="form-label small fw-bold">Status <span class="text-danger">*</span></label>
+                                <select id="deduction_status" name="status" class="form-select" required>
+                                    <option value="Active" selected>Active</option>
+                                    <option value="Inactive">Inactive</option>
+                                    <option value="Pending">Pending</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="deduction_description" class="form-label small fw-bold">Description / Terms</label>
+                                <textarea id="deduction_description" name="description" class="form-control" rows="2" placeholder="Optional notes regarding deduction schedule or purpose..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="saveDeductionBtn">Save Deduction</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Deduction Modal -->
+    <div class="modal fade" id="editDeductionModal" tabindex="-1" aria-labelledby="editDeductionModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editDeductionModalLabel">Edit Employee Deduction</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editDeductionForm">
+                    <input type="hidden" id="edit_deduction_id" name="id">
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="edit_deduction_type_id" class="form-label small fw-bold">Deduction Type</label>
+                                <select id="edit_deduction_type_id" name="deduction_type_id" class="form-select">
+                                    <option value="">-- Custom / Retain Current --</option>
+                                    @if(isset($deductionTypes))
+                                        @foreach($deductionTypes as $dt)
+                                            <option value="{{ $dt->id }}" data-name="{{ $dt->name }}">{{ $dt->name }}</option>
+                                        @endforeach
+                                    @endif
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="edit_deduction_type" class="form-label small fw-bold">Type Label <span class="text-danger">*</span></label>
+                                <input type="text" id="edit_deduction_type" name="type" class="form-control" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="edit_deduction_amount" class="form-label small fw-bold">Amount (₱) <span class="text-danger">*</span></label>
+                                <input type="number" id="edit_deduction_amount" name="amount" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="edit_deduction_status" class="form-label small fw-bold">Status <span class="text-danger">*</span></label>
+                                <select id="edit_deduction_status" name="status" class="form-select" required>
+                                    <option value="Active">Active</option>
+                                    <option value="Inactive">Inactive</option>
+                                    <option value="Pending">Pending</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="edit_deduction_description" class="form-label small fw-bold">Description / Terms</label>
+                                <textarea id="edit_deduction_description" name="description" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="saveEditDeductionBtn">Save Changes</button>
                     </div>
                 </form>
             </div>

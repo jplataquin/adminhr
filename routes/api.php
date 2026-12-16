@@ -22,19 +22,23 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('permission:employees.create')->group(function () {
         Route::post('/employee/create', [App\Http\Controllers\EmployeeController::class, '_create']);
         Route::post('/employee/compensation/create', [App\Http\Controllers\EmployeeCompensationController::class, '_create']);
+        Route::post('/employee/deduction/create', [App\Http\Controllers\EmployeeDeductionController::class, '_create']);
     });
 
     Route::middleware('permission:employees.update')->group(function () {
         Route::post('/employee/update', [App\Http\Controllers\EmployeeController::class, '_update']);
+        Route::post('/employee/deduction/update', [App\Http\Controllers\EmployeeDeductionController::class, '_update']);
     });
 
     Route::middleware('permission:employees.delete')->group(function () {
         Route::post('/employee/delete', [App\Http\Controllers\EmployeeController::class, '_delete']);
         Route::delete('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'destroy']);
+        Route::post('/employee/deduction/delete', [App\Http\Controllers\EmployeeDeductionController::class, '_delete']);
     });
 
     Route::middleware('permission:employees.view')->group(function () {
         Route::get('/employees',[App\Http\Controllers\EmployeeController::class, '_list']);
+        Route::get('/employee/{employee}/deductions', [App\Http\Controllers\EmployeeDeductionController::class, '_list']);
     });
  
     //Ledger Account & Ledger & Ledger Entry & Bulk Ledger Entry

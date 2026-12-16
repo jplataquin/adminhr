@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Auth;
+
+class EmployeeDeduction extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    public const STATUS_ACTIVE = 'Active';
+    public const STATUS_INACTIVE = 'Inactive';
+    public const STATUS_PENDING = 'Pending';
+
+    protected $table = 'employee_deductions';
+
+    protected $fillable = [
+        'employee_id',
+        'deduction_type_id',
+        'type',
+        'status',
+        'amount',
+        'description',
+        'created_by',
+        'updated_by',
+        'deleted_by',
+    ];
+
+    protected $casts = [
+        'amount' => 'decimal:2',
+    ];
+
+    protected $attributes = [
+        'status' => self::STATUS_ACTIVE,
+        'amount' => 0.00,
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (EmployeeDeduction $deduction) {
+            if (Auth::check() && empty($deduction->created_by)) {
+                $deduction->created_by = Auth::id();
+            }
+        });
+
+        static::updating(function (EmployeeDeduction $deduction) {
+            if (Auth::check() && empty($deduction->updated_by)) {
+                $deduction->updated_by = Auth::id();
+            }
+        });
+
+        static::deleting(function (EmployeeDeduction $deduction) {
+            if (Auth::check() && empty($deduction->deleted_by)) {
+                $deduction->deleted_by = Auth::id();
+                $deduction->saveQuietly();
+            }
+        });
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'employee_id');
+    }
+
+    public function deductionType(): BelongsTo
+    {
+        return $this->belongsTo(DeductionType::class, 'deduction_type_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function deleter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', self::STATUS_ACTIVE);
+    }
+
+    public function scopeInactive($query)
+    {
+        return $query->where('status', self::STATUS_INACTIVE);
+    }
+}

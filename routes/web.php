@@ -295,6 +295,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::resource('/master-data/positions', App\Http\Controllers\Admin\PositionController::class)->except(['show']);
     Route::resource('/master-data/ledger-types', App\Http\Controllers\Admin\LedgerTypeController::class)->except(['show']);
     Route::resource('/master-data/account-type-categories', App\Http\Controllers\Admin\AccountTypeCategoryController::class)->except(['show']);
+    Route::resource('/master-data/deduction-types', App\Http\Controllers\Admin\DeductionTypeController::class)->except(['show']);
     Route::resource('/tokens', App\Http\Controllers\Admin\TokenController::class)->only(['index', 'create', 'store', 'destroy']);
 });
 

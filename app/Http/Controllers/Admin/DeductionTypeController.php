@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\DeductionType;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class DeductionTypeController extends Controller
+{
+    public function index()
+    {
+        $deductionTypes = DeductionType::orderBy('id', 'asc')->paginate(15);
+        return view('admin.deduction_types.index', compact('deductionTypes'));
+    }
+
+    public function create()
+    {
+        return view('admin.deduction_types.create');
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('deduction_types')->whereNull('deleted_at'),
+            ],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        DeductionType::create([
+            'name' => trim($request->name),
+            'description' => $request->description ? trim($request->description) : null,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
+        ]);
+
+        return redirect()->route('admin.deduction-types.index')->with('success', 'Deduction Type created successfully.');
+    }
+
+    public function edit(DeductionType $deductionType)
+    {
+        return view('admin.deduction_types.edit', compact('deductionType'));
+    }
+
+    public function update(Request $request, DeductionType $deductionType)
+    {
+        $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('deduction_types')->ignore($deductionType->id)->whereNull('deleted_at'),
+            ],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $deductionType->update([
+            'name' => trim($request->name),
+            'description' => $request->description ? trim($request->description) : null,
+            'is_active' => $request->boolean('is_active'),
+        ]);
+
+        return redirect()->route('admin.deduction-types.index')->with('success', 'Deduction Type updated successfully.');
+    }
+
+    public function destroy(DeductionType $deductionType)
+    {
+        try {
+            $deductionType->delete();
+            return redirect()->route('admin.deduction-types.index')->with('success', 'Deduction Type deleted successfully.');
+        } catch (\Exception $e) {
+            return redirect()->route('admin.deduction-types.index')->with('error', $e->getMessage());
+        }
+    }
+}

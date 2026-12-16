@@ -13,6 +13,8 @@ use App\Models\Division;
 use App\Models\Department;
 use App\Models\Ledger;
 use App\Models\LedgerAccount;
+use App\Models\DeductionType;
+use App\Models\EmployeeDeduction;
 use App\Rules\UploadExists;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
@@ -52,6 +54,8 @@ class EmployeeController extends Controller
         }
 
         $compensations = $employee->compensations()->with(['creator', 'approver', 'rejecter'])->get();
+        $deductions = $employee->deductions()->with(['deductionType', 'creator'])->get();
+        $deductionTypes = DeductionType::active()->orderBy('name')->get();
 
         return view('employee/display',[
             'employee'                   => $employee,
@@ -59,6 +63,8 @@ class EmployeeController extends Controller
             'ledgers'                    => $ledgers,
             'ledger_account'             => $employee->ledgerAccount ?? $ledgerAccounts->first(),
             'compensations'              => $compensations,
+            'deductions'                 => $deductions,
+            'deductionTypes'             => $deductionTypes,
         ]);
     }
 
