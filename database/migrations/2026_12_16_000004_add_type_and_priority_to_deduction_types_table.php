@@ -22,7 +22,8 @@ return new class extends Migration
         DB::table('deduction_types')->whereIn('name', ['SSS Contribution', 'SSS Loan'])->update(['type' => 'Statutory', 'priority' => 2]);
         DB::table('deduction_types')->whereIn('name', ['PhilHealth', 'PhilHealth Share'])->update(['type' => 'Statutory', 'priority' => 3]);
         DB::table('deduction_types')->whereIn('name', ['Pag-IBIG Fund', 'Pag-IBIG Loan'])->update(['type' => 'Statutory', 'priority' => 4]);
-        DB::table('deduction_types')->whereIn('name', ['Cash Advance', 'Uniform', 'Other'])->update(['type' => 'Internal', 'priority' => 10]);
+        DB::table('deduction_types')->whereIn('name', ['Cash Advance', 'Uniform'])->update(['type' => 'Internal', 'priority' => 10]);
+        DB::table('deduction_types')->where('name', 'Other')->delete();
     }
 
     /**

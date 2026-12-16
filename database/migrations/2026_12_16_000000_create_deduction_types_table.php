@@ -28,7 +28,6 @@ return new class extends Migration
             ['name' => 'PhilHealth', 'description' => 'PhilHealth premium adjustment or deduction'],
             ['name' => 'Withholding Tax', 'description' => 'Bureau of Internal Revenue (BIR) withholding tax'],
             ['name' => 'Uniform', 'description' => 'Company uniform or PPE installment deduction'],
-            ['name' => 'Other', 'description' => 'Miscellaneous deductions'],
         ];
 
         foreach ($defaultTypes as $type) {

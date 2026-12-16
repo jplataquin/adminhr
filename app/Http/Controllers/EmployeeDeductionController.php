@@ -45,7 +45,7 @@ class EmployeeDeductionController extends Controller
 
         if (empty($type) && !empty($deductionTypeId)) {
             $deductionType = DeductionType::find($deductionTypeId);
-            $type = $deductionType ? $deductionType->name : 'Other';
+            $type = $deductionType ? $deductionType->name : null;
         }
 
         if (empty($type)) {
