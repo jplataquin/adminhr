@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::create('employee_compensation_deduction_types', function (Blueprint $table) {
             $table->id();
             $table->foreignId('employee_compensation_id')
-                ->constrained('employee_compensations')
+                ->constrained('employee_compensations', indexName: 'fk_ecdt_compensation_id')
                 ->cascadeOnDelete();
             $table->foreignId('deduction_type_id')
-                ->constrained('deduction_types')
+                ->constrained('deduction_types', indexName: 'fk_ecdt_deduction_type_id')
                 ->cascadeOnDelete();
             $table->timestamps();
 
