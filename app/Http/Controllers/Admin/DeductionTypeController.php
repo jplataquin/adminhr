@@ -31,27 +31,47 @@ class DeductionTypeController extends Controller
             ],
             'type' => ['required', 'string', 'in:Statutory,Internal'],
             'priority' => ['required', 'integer', 'min:0'],
+            'employee_formula' => ['nullable', 'string', 'max:5000'],
+            'employer_formula' => ['nullable', 'string', 'max:5000'],
             'formula' => ['nullable', 'string', 'max:5000'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        if ($request->filled('formula')) {
+        $employeeFormula = $request->filled('employee_formula') 
+            ? $request->employee_formula 
+            : $request->formula;
+        $employerFormula = $request->employer_formula;
+
+        $engine = new \ScriptLite\Engine();
+        $formulaErrors = [];
+
+        if (!empty($employeeFormula)) {
             try {
-                $engine = new \ScriptLite\Engine();
-                $engine->eval($request->formula, ['Basic' => 1000, 'Allowance' => 100]);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100]);
             } catch (\Throwable $e) {
-                return redirect()->back()->withInput()->withErrors([
-                    'formula' => 'Formula syntax error: ' . $e->getMessage()
-                ]);
+                $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
+        }
+
+        if (!empty($employerFormula)) {
+            try {
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100]);
+            } catch (\Throwable $e) {
+                $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
+            }
+        }
+
+        if (!empty($formulaErrors)) {
+            return redirect()->back()->withInput()->withErrors($formulaErrors);
         }
 
         DeductionType::create([
             'name' => trim($request->name),
             'type' => $request->input('type', DeductionType::TYPE_STATUTORY),
             'priority' => (int) $request->input('priority', 0),
-            'formula' => $request->filled('formula') ? trim($request->formula) : null,
+            'employee_formula' => !empty($employeeFormula) ? trim($employeeFormula) : null,
+            'employer_formula' => !empty($employerFormula) ? trim($employerFormula) : null,
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
@@ -75,27 +95,47 @@ class DeductionTypeController extends Controller
             ],
             'type' => ['required', 'string', 'in:Statutory,Internal'],
             'priority' => ['required', 'integer', 'min:0'],
+            'employee_formula' => ['nullable', 'string', 'max:5000'],
+            'employer_formula' => ['nullable', 'string', 'max:5000'],
             'formula' => ['nullable', 'string', 'max:5000'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        if ($request->filled('formula')) {
+        $employeeFormula = $request->filled('employee_formula') 
+            ? $request->employee_formula 
+            : $request->formula;
+        $employerFormula = $request->employer_formula;
+
+        $engine = new \ScriptLite\Engine();
+        $formulaErrors = [];
+
+        if (!empty($employeeFormula)) {
             try {
-                $engine = new \ScriptLite\Engine();
-                $engine->eval($request->formula, ['Basic' => 1000, 'Allowance' => 100]);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100]);
             } catch (\Throwable $e) {
-                return redirect()->back()->withInput()->withErrors([
-                    'formula' => 'Formula syntax error: ' . $e->getMessage()
-                ]);
+                $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
+        }
+
+        if (!empty($employerFormula)) {
+            try {
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100]);
+            } catch (\Throwable $e) {
+                $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
+            }
+        }
+
+        if (!empty($formulaErrors)) {
+            return redirect()->back()->withInput()->withErrors($formulaErrors);
         }
 
         $deductionType->update([
             'name' => trim($request->name),
             'type' => $request->input('type', DeductionType::TYPE_STATUTORY),
             'priority' => (int) $request->input('priority', 0),
-            'formula' => $request->filled('formula') ? trim($request->formula) : null,
+            'employee_formula' => !empty($employeeFormula) ? trim($employeeFormula) : null,
+            'employer_formula' => !empty($employerFormula) ? trim($employerFormula) : null,
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->boolean('is_active'),
         ]);

@@ -21,7 +21,8 @@ class DeductionType extends Model
         'name',
         'type',
         'priority',
-        'formula',
+        'employee_formula',
+        'employer_formula',
         'description',
         'is_active',
     ];
@@ -36,6 +37,16 @@ class DeductionType extends Model
         'priority' => 0,
         'is_active' => true,
     ];
+
+    public function getFormulaAttribute(): ?string
+    {
+        return $this->employee_formula;
+    }
+
+    public function setFormulaAttribute(?string $value): void
+    {
+        $this->attributes['employee_formula'] = $value;
+    }
 
     public function deductions(): HasMany
     {
@@ -68,18 +79,38 @@ class DeductionType extends Model
         return $query->orderBy('priority', 'asc')->orderBy('name', 'asc');
     }
 
-    public function evaluateFormula(float $basic = 0.0, float $allowance = 0.0, ?\ScriptLite\Engine $engine = null): float
+    public function evaluateEmployeeFormula(float $basic = 0.0, float $allowance = 0.0, ?\ScriptLite\Engine $engine = null): float
     {
-        if (empty($this->formula)) {
+        if (empty($this->employee_formula)) {
             return 0.0;
         }
 
         $engine = $engine ?? new \ScriptLite\Engine();
-        $result = $engine->eval($this->formula, [
+        $result = $engine->eval($this->employee_formula, [
             'Basic' => $basic,
             'Allowance' => $allowance,
         ]);
 
         return is_numeric($result) ? (float) $result : 0.0;
+    }
+
+    public function evaluateEmployerFormula(float $basic = 0.0, float $allowance = 0.0, ?\ScriptLite\Engine $engine = null): float
+    {
+        if (empty($this->employer_formula)) {
+            return 0.0;
+        }
+
+        $engine = $engine ?? new \ScriptLite\Engine();
+        $result = $engine->eval($this->employer_formula, [
+            'Basic' => $basic,
+            'Allowance' => $allowance,
+        ]);
+
+        return is_numeric($result) ? (float) $result : 0.0;
+    }
+
+    public function evaluateFormula(float $basic = 0.0, float $allowance = 0.0, ?\ScriptLite\Engine $engine = null): float
+    {
+        return $this->evaluateEmployeeFormula($basic, $allowance, $engine);
     }
 }

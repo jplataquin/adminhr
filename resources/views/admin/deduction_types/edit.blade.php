@@ -60,11 +60,20 @@
                                     </div>
                                 </div>
 
-                                <div class="mb-3">
-                                    <label for="formula" class="form-label small font-weight-bold">Deduction Formula (ScriptLite Expression)</label>
-                                    <textarea class="form-control font-monospace @error('formula') is-invalid @enderror" id="formula" name="formula" rows="3" placeholder="e.g. Basic * 0.045 / 2 or (Basic + Allowance) * 0.02">{{ old('formula', $deductionType->formula) }}</textarea>
-                                    <div class="form-text small text-muted">
-                                        Optional formula evaluated via <strong>ScriptLite</strong>. Built-in variables: <code>Basic</code> and <code>Allowance</code> (from employee compensation). Leave blank for fixed deduction amounts.
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label for="employee_formula" class="form-label small font-weight-bold">Employee Formula (ScriptLite)</label>
+                                        <textarea class="form-control font-monospace @error('employee_formula') is-invalid @enderror" id="employee_formula" name="employee_formula" rows="3" placeholder="e.g. Basic * 0.05 / 2">{{ old('employee_formula', $deductionType->employee_formula) }}</textarea>
+                                        <div class="form-text small text-muted">
+                                            Calculates employee share. Variables: <code>Basic</code>, <code>Allowance</code>.
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="employer_formula" class="form-label small font-weight-bold">Employer Formula (ScriptLite)</label>
+                                        <textarea class="form-control font-monospace @error('employer_formula') is-invalid @enderror" id="employer_formula" name="employer_formula" rows="3" placeholder="e.g. Basic * 0.095 / 2">{{ old('employer_formula', $deductionType->employer_formula) }}</textarea>
+                                        <div class="form-text small text-muted">
+                                            Calculates employer counterpart. Variables: <code>Basic</code>, <code>Allowance</code>.
+                                        </div>
                                     </div>
                                 </div>
 

@@ -156,13 +156,14 @@ test('master data dashboard displays deduction types card', function () {
     $response->assertSee(route('admin.deduction-types.index'));
 });
 
-test('admin can create deduction type with formula', function () {
+test('admin can create deduction type with employee_formula and employer_formula', function () {
     $response = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
         'name' => 'PhilHealth Standard',
         'type' => 'Statutory',
         'priority' => 3,
-        'formula' => 'Basic * 0.05 / 2',
-        'description' => 'PhilHealth premium half share',
+        'employee_formula' => 'Basic * 0.05 / 2',
+        'employer_formula' => 'Basic * 0.05 / 2',
+        'description' => 'PhilHealth premium shared equally',
         'is_active' => '1',
     ]);
 
@@ -173,7 +174,8 @@ test('admin can create deduction type with formula', function () {
         'name' => 'PhilHealth Standard',
         'type' => 'Statutory',
         'priority' => 3,
-        'formula' => 'Basic * 0.05 / 2',
+        'employee_formula' => 'Basic * 0.05 / 2',
+        'employer_formula' => 'Basic * 0.05 / 2',
     ]);
 });
 
@@ -182,27 +184,33 @@ test('formula syntax validation error when invalid formula is submitted', functi
         'name' => 'Broken Formula Test',
         'type' => 'Statutory',
         'priority' => 1,
-        'formula' => 'Basic * (',
+        'employee_formula' => 'Basic * (',
+        'employer_formula' => 'Allowance * (',
     ]);
 
-    $response->assertSessionHasErrors('formula');
+    $response->assertSessionHasErrors(['employee_formula', 'employer_formula']);
 });
 
-test('deduction type evaluates formula via ScriptLite correctly', function () {
+test('deduction type evaluates employee and employer formulas via ScriptLite correctly', function () {
     $type = DeductionType::create([
         'name' => 'Retirement Fund',
         'type' => 'Internal',
         'priority' => 5,
-        'formula' => '(Basic + Allowance) * 0.05',
+        'employee_formula' => 'Basic * 0.04',
+        'employer_formula' => '(Basic + Allowance) * 0.06',
         'is_active' => true,
     ]);
 
     // Test evaluation with standalone engine instantiation
-    $calculated = $type->evaluateFormula(20000.00, 2000.00);
-    expect($calculated)->toBe(1100.00);
+    $eeAmount = $type->evaluateEmployeeFormula(20000.00, 2000.00);
+    $erAmount = $type->evaluateEmployerFormula(20000.00, 2000.00);
+    expect($eeAmount)->toBe(800.00)
+        ->and($erAmount)->toBe(1320.00);
 
     // Test evaluation with injected shared engine (simulating loop over 120 employees)
     $engine = new \ScriptLite\Engine();
-    $calculatedWithSharedEngine = $type->evaluateFormula(30000.00, 1000.00, $engine);
-    expect($calculatedWithSharedEngine)->toBe(1550.00);
+    $eeShared = $type->evaluateEmployeeFormula(30000.00, 1000.00, $engine);
+    $erShared = $type->evaluateEmployerFormula(30000.00, 1000.00, $engine);
+    expect($eeShared)->toBe(1200.00)
+        ->and($erShared)->toBe(1860.00);
 });
