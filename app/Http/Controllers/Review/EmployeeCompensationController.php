@@ -18,7 +18,7 @@ class EmployeeCompensationController extends Controller
     public function display($id)
     {
         $id = (int) $id;
-        $compensation = EmployeeCompensation::with(['employee', 'creator', 'approver', 'rejecter'])->findOrFail($id);
+        $compensation = EmployeeCompensation::with(['employee', 'creator', 'approver', 'rejecter', 'deductionTypes'])->findOrFail($id);
 
         return view('review.employee_compensation.display', [
             'compensation' => $compensation,
@@ -32,7 +32,7 @@ class EmployeeCompensationController extends Controller
         $queryText = trim((string) $request->input('query', ''));
         $status = $request->input('status', 'PEND');
 
-        $query = EmployeeCompensation::with(['employee', 'creator']);
+        $query = EmployeeCompensation::with(['employee', 'creator', 'deductionTypes']);
 
         if ($status !== null && $status !== '') {
             $query->where('status', $status);

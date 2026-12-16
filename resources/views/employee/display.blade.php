@@ -81,11 +81,15 @@
                                     };
 
                                     $benefits = [];
-                                    if ($comp->overtime) $benefits[] = 'OT';
-                                    if ($comp->thirteenth_month) $benefits[] = '13th';
-                                    if ($comp->sss) $benefits[] = 'SSS';
-                                    if ($comp->philhealth) $benefits[] = 'PH';
-                                    if ($comp->pagibig) $benefits[] = 'HDMF';
+                                    if ($comp->deductionTypes && $comp->deductionTypes->count() > 0) {
+                                        $benefits = $comp->deductionTypes->pluck('name')->toArray();
+                                    } else {
+                                        if ($comp->overtime) $benefits[] = 'OT';
+                                        if ($comp->thirteenth_month) $benefits[] = '13th';
+                                        if ($comp->sss) $benefits[] = 'SSS';
+                                        if ($comp->philhealth) $benefits[] = 'PH';
+                                        if ($comp->pagibig) $benefits[] = 'HDMF';
+                                    }
                                 @endphp
                                 <tr>
                                     <td>{{ $comp->id }}</td>
@@ -359,6 +363,11 @@
             createCompensationForm.onsubmit = (e) => {
                 e.preventDefault();
 
+                const selectedDeductionTypeIds = [];
+                document.querySelectorAll('.comp-deduction-type-checkbox:checked').forEach(cb => {
+                    selectedDeductionTypeIds.push(cb.value);
+                });
+
                 const formData = {
                     employee_id: {{ $employee->id }},
                     type: document.getElementById('comp_type').value,
@@ -366,11 +375,7 @@
                     basic_notes: document.getElementById('comp_basic_notes').value,
                     allowance: document.getElementById('comp_allowance').value || null,
                     allowance_notes: document.getElementById('comp_allowance_notes').value || null,
-                    overtime: document.getElementById('comp_overtime').checked ? 1 : 0,
-                    thirteenth_month: document.getElementById('comp_13th_month').checked ? 1 : 0,
-                    sss: document.getElementById('comp_sss').checked ? 1 : 0,
-                    philhealth: document.getElementById('comp_philhealth').checked ? 1 : 0,
-                    pagibig: document.getElementById('comp_pagibig').checked ? 1 : 0,
+                    deduction_type_ids: selectedDeductionTypeIds,
                     package_notes: document.getElementById('comp_package_notes').value || null,
                 };
 
@@ -613,36 +618,20 @@
                             <div class="col-12">
                                 <label class="form-label small fw-bold mb-2">Statutory Benefits & Entitlements</label>
                                 <div class="row g-2">
-                                    <div class="col-md-4">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="comp_overtime" name="overtime" value="1" checked>
-                                            <label class="form-check-label small" for="comp_overtime">Overtime (OT)</label>
+                                    @if(isset($deductionTypes) && $deductionTypes->count() > 0)
+                                        @foreach($deductionTypes as $dt)
+                                            <div class="col-md-4">
+                                                <div class="form-check">
+                                                    <input class="form-check-input comp-deduction-type-checkbox" type="checkbox" id="comp_dt_{{ $dt->id }}" name="deduction_type_ids[]" value="{{ $dt->id }}" checked>
+                                                    <label class="form-check-label small" for="comp_dt_{{ $dt->id }}">{{ $dt->name }}</label>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    @else
+                                        <div class="col-12 text-muted small">
+                                            No deduction types configured. Manage them in <a href="{{ route('admin.deduction-types.index') }}" target="_blank">Deduction Types Master Data</a>.
                                         </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="comp_13th_month" name="thirteenth_month" value="1" checked>
-                                            <label class="form-check-label small" for="comp_13th_month">13th Month Pay</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="comp_sss" name="sss" value="1" checked>
-                                            <label class="form-check-label small" for="comp_sss">SSS</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="comp_philhealth" name="philhealth" value="1" checked>
-                                            <label class="form-check-label small" for="comp_philhealth">PhilHealth</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="comp_pagibig" name="pagibig" value="1" checked>
-                                            <label class="form-check-label small" for="comp_pagibig">Pag-IBIG</label>
-                                        </div>
-                                    </div>
+                                    @endif
                                 </div>
                             </div>
 

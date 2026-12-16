@@ -53,7 +53,7 @@ class EmployeeController extends Controller
             $ledger->total_amount_formatted = number_format($ledger->total_amount, 2);
         }
 
-        $compensations = $employee->compensations()->with(['creator', 'approver', 'rejecter'])->get();
+        $compensations = $employee->compensations()->with(['creator', 'approver', 'rejecter', 'deductionTypes'])->get();
         $deductions = $employee->deductions()->with(['deductionType', 'creator'])->get();
         $deductionTypes = DeductionType::active()->orderBy('name')->get();
 

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Auth;
 
 class EmployeeCompensation extends Model
@@ -144,6 +145,12 @@ class EmployeeCompensation extends Model
     public function RejectedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'rejected_by');
+    }
+
+    public function deductionTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(DeductionType::class, 'employee_compensation_deduction_types', 'employee_compensation_id', 'deduction_type_id')
+            ->withTimestamps();
     }
 
     public function scopeActive($query)

@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Models\Employee;
 use App\Models\EmployeeCompensation;
+use App\Models\DeductionType;
 use App\Models\Division;
 use App\Models\Department;
 use App\Models\Position;
@@ -257,4 +258,61 @@ test('employee record display includes create compensation button and modal', fu
     $response->assertSee('comp_basic');
     $response->assertSee('comp_type');
     $response->assertSee('Submit for Review');
+});
+
+test('can create compensation package with selected deduction types via pivot table', function () {
+    $dt1 = DeductionType::firstOrCreate(['name' => 'SSS Contribution'], ['description' => 'SSS monthly', 'is_active' => true]);
+    $dt2 = DeductionType::firstOrCreate(['name' => 'PhilHealth Share'], ['description' => 'PH monthly', 'is_active' => true]);
+    $dt3 = DeductionType::firstOrCreate(['name' => 'Pag-IBIG Fund'], ['description' => 'HDMF monthly', 'is_active' => true]);
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/compensation/create', [
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 42000.00,
+        'allowance' => 3000.00,
+        'deduction_type_ids' => [$dt1->id, $dt2->id, $dt3->id],
+        'package_notes' => 'Package with statutory deduction types',
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+    ]);
+
+    $compensationId = $response->json('data.id');
+    $compensation = EmployeeCompensation::findOrFail($compensationId);
+
+    expect($compensation->deductionTypes)->toHaveCount(3);
+    $attachedIds = $compensation->deductionTypes->pluck('id')->toArray();
+    expect($attachedIds)->toContain($dt1->id, $dt2->id, $dt3->id);
+
+    $this->assertDatabaseHas('employee_compensation_deduction_types', [
+        'employee_compensation_id' => $compensationId,
+        'deduction_type_id' => $dt1->id,
+    ]);
+});
+
+test('compensation views render deduction types checkboxes and badges', function () {
+    $dt = DeductionType::firstOrCreate(['name' => 'HMO Health Benefit'], ['description' => 'HMO coverage', 'is_active' => true]);
+
+    // Employee display shows deduction types checkboxes in create compensation modal
+    $employeeViewResponse = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
+    $employeeViewResponse->assertOk();
+    $employeeViewResponse->assertSee('HMO Health Benefit');
+    $employeeViewResponse->assertSee("comp_dt_{$dt->id}");
+
+    // Create compensation with deduction type attached
+    $comp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 50000.00,
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+    $comp->deductionTypes()->attach($dt->id);
+
+    // Review display view shows deduction type badge
+    $reviewDisplayResponse = $this->actingAs($this->user)->get("/review/employee-compensation/{$comp->id}");
+    $reviewDisplayResponse->assertOk();
+    $reviewDisplayResponse->assertSee('HMO Health Benefit');
 });

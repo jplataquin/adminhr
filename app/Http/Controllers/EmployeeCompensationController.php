@@ -25,6 +25,8 @@ class EmployeeCompensationController extends Controller
             'philhealth' => 'nullable|boolean',
             'pagibig' => 'nullable|boolean',
             'package_notes' => 'nullable|string',
+            'deduction_type_ids' => 'nullable|array',
+            'deduction_type_ids.*' => 'exists:deduction_types,id',
         ]);
 
         if ($validator->fails()) {
@@ -54,10 +56,14 @@ class EmployeeCompensationController extends Controller
         $compensation->created_by = Auth::id();
         $compensation->save();
 
+        if ($request->has('deduction_type_ids')) {
+            $compensation->deductionTypes()->sync($request->input('deduction_type_ids', []));
+        }
+
         return response()->json([
             'status' => 1,
             'message' => 'Compensation package created and submitted for review.',
-            'data' => $compensation
+            'data' => $compensation->load('deductionTypes')
         ]);
     }
 }

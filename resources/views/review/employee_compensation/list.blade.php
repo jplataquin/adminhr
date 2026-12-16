@@ -117,11 +117,15 @@
                             : 'Employee #' + item.employee_id;
 
                         const benefits = [];
-                        if (item.overtime) benefits.push('OT');
-                        if (item.thirteenth_month) benefits.push('13th');
-                        if (item.sss) benefits.push('SSS');
-                        if (item.philhealth) benefits.push('PH');
-                        if (item.pagibig) benefits.push('HDMF');
+                        if (item.deduction_types && item.deduction_types.length > 0) {
+                            item.deduction_types.forEach(dt => benefits.push(dt.name));
+                        } else {
+                            if (item.overtime) benefits.push('OT');
+                            if (item.thirteenth_month) benefits.push('13th');
+                            if (item.sss) benefits.push('SSS');
+                            if (item.philhealth) benefits.push('PH');
+                            if (item.pagibig) benefits.push('HDMF');
+                        }
 
                         const basicFormatted = parseFloat(item.basic || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
                         const allowanceFormatted = item.allowance !== null && item.allowance !== undefined

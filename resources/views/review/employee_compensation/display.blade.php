@@ -100,23 +100,31 @@
 
                         <!-- Benefits & Deductions Checkboxes Display -->
                         <div class="col-12">
-                            <label class="form-label small text-muted mb-2">Benefits & Entitlements</label>
+                            <label class="form-label small text-muted mb-2">Statutory Benefits & Entitlements</label>
                             <div class="d-flex flex-wrap gap-2">
-                                <span class="badge {{ $compensation->overtime ? 'bg-success' : 'bg-secondary' }} p-2">
-                                    <i class="bi {{ $compensation->overtime ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> Overtime (OT)
-                                </span>
-                                <span class="badge {{ $compensation->thirteenth_month ? 'bg-success' : 'bg-secondary' }} p-2">
-                                    <i class="bi {{ $compensation->thirteenth_month ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> 13th Month Pay
-                                </span>
-                                <span class="badge {{ $compensation->sss ? 'bg-success' : 'bg-secondary' }} p-2">
-                                    <i class="bi {{ $compensation->sss ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> SSS
-                                </span>
-                                <span class="badge {{ $compensation->philhealth ? 'bg-success' : 'bg-secondary' }} p-2">
-                                    <i class="bi {{ $compensation->philhealth ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> PhilHealth
-                                </span>
-                                <span class="badge {{ $compensation->pagibig ? 'bg-success' : 'bg-secondary' }} p-2">
-                                    <i class="bi {{ $compensation->pagibig ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> Pag-IBIG
-                                </span>
+                                @if($compensation->deductionTypes && $compensation->deductionTypes->count() > 0)
+                                    @foreach($compensation->deductionTypes as $dt)
+                                        <span class="badge bg-primary p-2">
+                                            <i class="bi bi-check-circle me-1"></i> {{ $dt->name }}
+                                        </span>
+                                    @endforeach
+                                @else
+                                    <span class="badge {{ $compensation->overtime ? 'bg-success' : 'bg-secondary' }} p-2">
+                                        <i class="bi {{ $compensation->overtime ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> Overtime (OT)
+                                    </span>
+                                    <span class="badge {{ $compensation->thirteenth_month ? 'bg-success' : 'bg-secondary' }} p-2">
+                                        <i class="bi {{ $compensation->thirteenth_month ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> 13th Month Pay
+                                    </span>
+                                    <span class="badge {{ $compensation->sss ? 'bg-success' : 'bg-secondary' }} p-2">
+                                        <i class="bi {{ $compensation->sss ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> SSS
+                                    </span>
+                                    <span class="badge {{ $compensation->philhealth ? 'bg-success' : 'bg-secondary' }} p-2">
+                                        <i class="bi {{ $compensation->philhealth ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> PhilHealth
+                                    </span>
+                                    <span class="badge {{ $compensation->pagibig ? 'bg-success' : 'bg-secondary' }} p-2">
+                                        <i class="bi {{ $compensation->pagibig ? 'bi-check-circle' : 'bi-x-circle' }} me-1"></i> Pag-IBIG
+                                    </span>
+                                @endif
                             </div>
                         </div>
 
