@@ -52,7 +52,7 @@ beforeEach(function () {
     $this->employee->save();
 });
 
-test('can create employee deduction via model and verify relationships', function () {
+test('can create employee deduction via model with amount_employee and amount_employer', function () {
     $deductionType = DeductionType::firstOrCreate(
         ['name' => 'Pag-IBIG Loan'],
         ['description' => 'HDMF Salary Loan', 'is_active' => true]
@@ -63,21 +63,24 @@ test('can create employee deduction via model and verify relationships', functio
         'deduction_type_id' => $deductionType->id,
         'type' => 'Pag-IBIG Loan',
         'status' => EmployeeDeduction::STATUS_ACTIVE,
-        'amount' => 1500.50,
+        'amount_employee' => 1500.50,
+        'amount_employer' => 500.00,
         'description' => 'Monthly loan deduction amortized for 24 months',
         'created_by' => $this->user->id,
     ]);
 
     expect($deduction->employee->id)->toBe($this->employee->id)
         ->and($deduction->deductionType->id)->toBe($deductionType->id)
-        ->and((float)$deduction->amount)->toBe(1500.50)
+        ->and((float)$deduction->amount_employee)->toBe(1500.50)
+        ->and((float)$deduction->amount_employer)->toBe(500.00)
+        ->and((float)$deduction->total_amount)->toBe(2000.50)
         ->and($deduction->status)->toBe('Active');
 
     expect($this->employee->deductions)->toHaveCount(1)
         ->and($this->employee->activeDeductions)->toHaveCount(1);
 });
 
-test('can create employee deduction via API with valid data', function () {
+test('can create employee deduction via API with amount_employee and amount_employer', function () {
     $deductionType = DeductionType::firstOrCreate(
         ['name' => 'SSS Loan'],
         ['description' => 'SSS Salary Loan', 'is_active' => true]
@@ -87,7 +90,8 @@ test('can create employee deduction via API with valid data', function () {
         'employee_id' => $this->employee->id,
         'deduction_type_id' => $deductionType->id,
         'type' => 'SSS Loan',
-        'amount' => 2200.00,
+        'amount_employee' => 1800.00,
+        'amount_employer' => 400.00,
         'status' => 'Active',
         'description' => 'Monthly deduction starting January 2027',
     ]);
@@ -102,7 +106,8 @@ test('can create employee deduction via API with valid data', function () {
         'employee_id' => $this->employee->id,
         'deduction_type_id' => $deductionType->id,
         'type' => 'SSS Loan',
-        'amount' => 2200.00,
+        'amount_employee' => 1800.00,
+        'amount_employer' => 400.00,
         'status' => 'Active',
     ]);
 });
@@ -116,7 +121,8 @@ test('can create employee deduction using deduction_type_id when type label is o
     $response = $this->actingAs($this->user)->postJson('/api/employee/deduction/create', [
         'employee_id' => $this->employee->id,
         'deduction_type_id' => $deductionType->id,
-        'amount' => 1000.00,
+        'amount_employee' => 1000.00,
+        'amount_employer' => 0.00,
         'status' => 'Active',
     ]);
 
@@ -129,15 +135,16 @@ test('can create employee deduction using deduction_type_id when type label is o
         'employee_id' => $this->employee->id,
         'deduction_type_id' => $deductionType->id,
         'type' => 'Cash Advance',
-        'amount' => 1000.00,
+        'amount_employee' => 1000.00,
+        'amount_employer' => 0.00,
     ]);
 });
 
-test('validation error when amount is missing or invalid', function () {
+test('validation error when amount fields are missing or invalid', function () {
     $response = $this->actingAs($this->user)->postJson('/api/employee/deduction/create', [
         'employee_id' => $this->employee->id,
         'type' => 'Cash Advance',
-        'amount' => -100,
+        'amount_employee' => -100,
     ]);
 
     $response->assertOk();
@@ -146,11 +153,12 @@ test('validation error when amount is missing or invalid', function () {
     ]);
 });
 
-test('can update employee deduction via API', function () {
+test('can update employee deduction via API with amount_employee and amount_employer', function () {
     $deduction = EmployeeDeduction::create([
         'employee_id' => $this->employee->id,
         'type' => 'Uniform',
-        'amount' => 500.00,
+        'amount_employee' => 500.00,
+        'amount_employer' => 250.00,
         'status' => EmployeeDeduction::STATUS_ACTIVE,
         'description' => 'PPE deduction batch 1',
         'created_by' => $this->user->id,
@@ -159,7 +167,8 @@ test('can update employee deduction via API', function () {
     $response = $this->actingAs($this->user)->postJson('/api/employee/deduction/update', [
         'id' => $deduction->id,
         'type' => 'Uniform & Safety Gear',
-        'amount' => 750.00,
+        'amount_employee' => 600.00,
+        'amount_employer' => 300.00,
         'status' => 'Inactive',
         'description' => 'Updated deduction notes',
     ]);
@@ -172,7 +181,9 @@ test('can update employee deduction via API', function () {
 
     $deduction->refresh();
     expect($deduction->type)->toBe('Uniform & Safety Gear')
-        ->and((float)$deduction->amount)->toBe(750.00)
+        ->and((float)$deduction->amount_employee)->toBe(600.00)
+        ->and((float)$deduction->amount_employer)->toBe(300.00)
+        ->and((float)$deduction->total_amount)->toBe(900.00)
         ->and($deduction->status)->toBe('Inactive')
         ->and($deduction->description)->toBe('Updated deduction notes');
 });
@@ -181,7 +192,8 @@ test('can delete employee deduction via API', function () {
     $deduction = EmployeeDeduction::create([
         'employee_id' => $this->employee->id,
         'type' => 'Miscellaneous',
-        'amount' => 300.00,
+        'amount_employee' => 300.00,
+        'amount_employer' => 0.00,
         'status' => EmployeeDeduction::STATUS_ACTIVE,
         'created_by' => $this->user->id,
     ]);
@@ -205,7 +217,8 @@ test('can list deductions for an employee via API', function () {
     EmployeeDeduction::create([
         'employee_id' => $this->employee->id,
         'type' => 'SSS Loan',
-        'amount' => 1200.00,
+        'amount_employee' => 1200.00,
+        'amount_employer' => 300.00,
         'status' => EmployeeDeduction::STATUS_ACTIVE,
         'created_by' => $this->user->id,
     ]);
@@ -213,7 +226,8 @@ test('can list deductions for an employee via API', function () {
     EmployeeDeduction::create([
         'employee_id' => $this->employee->id,
         'type' => 'Pag-IBIG Loan',
-        'amount' => 800.00,
+        'amount_employee' => 800.00,
+        'amount_employer' => 200.00,
         'status' => EmployeeDeduction::STATUS_ACTIVE,
         'created_by' => $this->user->id,
     ]);
@@ -227,11 +241,12 @@ test('can list deductions for an employee via API', function () {
     expect(count($response->json('data')))->toBe(2);
 });
 
-test('employee display view renders Deductions tab and listed deduction details', function () {
+test('employee display view renders Deductions tab and separated amounts', function () {
     $deduction = EmployeeDeduction::create([
         'employee_id' => $this->employee->id,
         'type' => 'SSS Calamity Loan',
-        'amount' => 1500.00,
+        'amount_employee' => 1500.00,
+        'amount_employer' => 500.00,
         'status' => EmployeeDeduction::STATUS_ACTIVE,
         'description' => 'Monthly salary deduction',
         'created_by' => $this->user->id,
@@ -244,6 +259,9 @@ test('employee display view renders Deductions tab and listed deduction details'
     $response->assertSee('employee_deductions_display_view');
     $response->assertSee('SSS Calamity Loan');
     $response->assertSee('1,500.00');
-    $response->assertSee('Total Active:');
+    $response->assertSee('500.00');
+    $response->assertSee('2,000.00');
+    $response->assertSee('Total EE:');
+    $response->assertSee('Total ER:');
     $response->assertSee('Add Deduction');
 });

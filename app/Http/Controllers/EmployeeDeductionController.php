@@ -17,7 +17,9 @@ class EmployeeDeductionController extends Controller
             'employee_id' => 'required|exists:employees,id',
             'type' => 'nullable|string|max:255',
             'deduction_type_id' => 'nullable|exists:deduction_types,id',
-            'amount' => 'required|numeric|min:0',
+            'amount_employee' => 'nullable|numeric|min:0',
+            'amount_employer' => 'nullable|numeric|min:0',
+            'amount' => 'nullable|numeric|min:0',
             'status' => 'nullable|string|in:Active,Inactive,Pending,ACTV,INAC,PEND',
             'description' => 'nullable|string|max:1000',
         ]);
@@ -27,6 +29,14 @@ class EmployeeDeductionController extends Controller
                 'status' => -2,
                 'message' => 'Validation Error',
                 'data' => $validator->errors()
+            ]);
+        }
+
+        if (!$request->has('amount_employee') && !$request->has('amount_employer') && !$request->has('amount')) {
+            return response()->json([
+                'status' => -2,
+                'message' => 'Validation Error',
+                'data' => ['amount_employee' => ['The employee amount or employer amount is required.']]
             ]);
         }
 
@@ -54,11 +64,15 @@ class EmployeeDeductionController extends Controller
             default => EmployeeDeduction::STATUS_ACTIVE,
         };
 
+        $amountEmployee = $request->input('amount_employee', $request->input('amount', 0.00)) ?? 0.00;
+        $amountEmployer = $request->input('amount_employer', 0.00) ?? 0.00;
+
         $deduction = new EmployeeDeduction();
         $deduction->employee_id = $request->input('employee_id');
         $deduction->deduction_type_id = $deductionTypeId;
         $deduction->type = $type;
-        $deduction->amount = $request->input('amount');
+        $deduction->amount_employee = $amountEmployee;
+        $deduction->amount_employer = $amountEmployer;
         $deduction->status = $status;
         $deduction->description = $request->input('description');
         $deduction->created_by = Auth::id();
@@ -77,7 +91,9 @@ class EmployeeDeductionController extends Controller
             'id' => 'required|exists:employee_deductions,id',
             'type' => 'nullable|string|max:255',
             'deduction_type_id' => 'nullable|exists:deduction_types,id',
-            'amount' => 'required|numeric|min:0',
+            'amount_employee' => 'nullable|numeric|min:0',
+            'amount_employer' => 'nullable|numeric|min:0',
+            'amount' => 'nullable|numeric|min:0',
             'status' => 'required|string|in:Active,Inactive,Pending,ACTV,INAC,PEND',
             'description' => 'nullable|string|max:1000',
         ]);
@@ -113,7 +129,17 @@ class EmployeeDeductionController extends Controller
 
         $deduction->type = $type;
         $deduction->deduction_type_id = $deductionTypeId ?: $deduction->deduction_type_id;
-        $deduction->amount = $request->input('amount');
+
+        if ($request->has('amount_employee')) {
+            $deduction->amount_employee = $request->input('amount_employee') ?? 0.00;
+        } elseif ($request->has('amount')) {
+            $deduction->amount_employee = $request->input('amount') ?? 0.00;
+        }
+
+        if ($request->has('amount_employer')) {
+            $deduction->amount_employer = $request->input('amount_employer') ?? 0.00;
+        }
+
         $deduction->status = $status;
         $deduction->description = $request->input('description');
         $deduction->updated_by = Auth::id();

@@ -134,8 +134,13 @@
                 <div class="d-flex align-items-center gap-2">
                     @if(isset($deductions) && $deductions->where('status', 'Active')->count() > 0)
                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle align-self-center px-3 py-2">
-                            Total Active: ₱ {{ number_format($deductions->where('status', 'Active')->sum('amount'), 2) }}
+                            Total EE: ₱ {{ number_format($deductions->where('status', 'Active')->sum('amount_employee'), 2) }}
                         </span>
+                        @if($deductions->where('status', 'Active')->sum('amount_employer') > 0)
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle align-self-center px-3 py-2">
+                                Total ER: ₱ {{ number_format($deductions->where('status', 'Active')->sum('amount_employer'), 2) }}
+                            </span>
+                        @endif
                     @endif
                     <button type="button" class="btn btn-primary btn-sm" id="create_deduction_btn" data-bs-toggle="modal" data-bs-target="#createDeductionModal">
                         <i class="bi bi-plus-circle me-1"></i> Add Deduction
@@ -150,7 +155,9 @@
                             <tr>
                                 <th>#</th>
                                 <th>Type</th>
-                                <th class="text-end">Amount</th>
+                                <th class="text-end">EE Share</th>
+                                <th class="text-end">ER Share</th>
+                                <th class="text-end">Total</th>
                                 <th>Status</th>
                                 <th>Description</th>
                                 <th>Added By</th>
@@ -172,7 +179,9 @@
                                     <td>
                                         <span class="fw-semibold">{{ $deduction->type }}</span>
                                     </td>
-                                    <td class="text-end fw-semibold text-danger">₱ {{ number_format($deduction->amount, 2) }}</td>
+                                    <td class="text-end fw-semibold text-danger">₱ {{ number_format($deduction->amount_employee, 2) }}</td>
+                                    <td class="text-end fw-semibold text-primary">₱ {{ number_format($deduction->amount_employer, 2) }}</td>
+                                    <td class="text-end fw-bold">₱ {{ number_format($deduction->total_amount, 2) }}</td>
                                     <td><span class="badge {{ $statusBadgeClass }}">{{ $deduction->status }}</span></td>
                                     <td class="small text-muted">{{ $deduction->description ?: '-' }}</td>
                                     <td>{{ $deduction->creator ? $deduction->creator->name : '-' }}</td>
@@ -182,7 +191,8 @@
                                             data-id="{{ $deduction->id }}"
                                             data-type="{{ $deduction->type }}"
                                             data-deduction-type-id="{{ $deduction->deduction_type_id }}"
-                                            data-amount="{{ $deduction->amount }}"
+                                            data-amount-employee="{{ $deduction->amount_employee }}"
+                                            data-amount-employer="{{ $deduction->amount_employer }}"
                                             data-status="{{ $deduction->status }}"
                                             data-description="{{ $deduction->description }}">
                                             <i class="bi bi-pencil"></i> Edit
@@ -441,7 +451,8 @@
                     employee_id: {{ $employee->id }},
                     deduction_type_id: deductionTypeId || null,
                     type: deductionType,
-                    amount: document.getElementById('deduction_amount').value,
+                    amount_employee: document.getElementById('deduction_amount_employee').value || 0,
+                    amount_employer: document.getElementById('deduction_amount_employer').value || 0,
                     status: document.getElementById('deduction_status').value,
                     description: document.getElementById('deduction_description').value || null,
                 };
@@ -475,13 +486,15 @@
                 const id = this.getAttribute('data-id');
                 const type = this.getAttribute('data-type');
                 const deductionTypeId = this.getAttribute('data-deduction-type-id');
-                const amount = this.getAttribute('data-amount');
+                const amountEmployee = this.getAttribute('data-amount-employee');
+                const amountEmployer = this.getAttribute('data-amount-employer');
                 const status = this.getAttribute('data-status');
                 const description = this.getAttribute('data-description');
 
                 document.getElementById('edit_deduction_id').value = id;
                 document.getElementById('edit_deduction_type').value = type;
-                document.getElementById('edit_deduction_amount').value = amount;
+                document.getElementById('edit_deduction_amount_employee').value = amountEmployee || '';
+                document.getElementById('edit_deduction_amount_employer').value = amountEmployer || '';
                 document.getElementById('edit_deduction_status').value = status;
                 document.getElementById('edit_deduction_description').value = description || '';
 
@@ -518,7 +531,8 @@
                     id: document.getElementById('edit_deduction_id').value,
                     deduction_type_id: document.getElementById('edit_deduction_type_id').value || null,
                     type: document.getElementById('edit_deduction_type').value.trim(),
-                    amount: document.getElementById('edit_deduction_amount').value,
+                    amount_employee: document.getElementById('edit_deduction_amount_employee').value || 0,
+                    amount_employer: document.getElementById('edit_deduction_amount_employer').value || 0,
                     status: document.getElementById('edit_deduction_status').value,
                     description: document.getElementById('edit_deduction_description').value || null,
                 };
@@ -679,12 +693,17 @@
                                 <input type="text" id="deduction_custom_type" name="custom_type" class="form-control" placeholder="e.g. Uniform Deposit, Laptop Loan">
                             </div>
 
-                            <div class="col-md-6">
-                                <label for="deduction_amount" class="form-label small fw-bold">Amount (₱) <span class="text-danger">*</span></label>
-                                <input type="number" id="deduction_amount" name="amount" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+                            <div class="col-md-4">
+                                <label for="deduction_amount_employee" class="form-label small fw-bold">Employee Share (₱) <span class="text-danger">*</span></label>
+                                <input type="number" id="deduction_amount_employee" name="amount_employee" class="form-control" step="0.01" min="0" placeholder="0.00" required>
                             </div>
 
-                            <div class="col-md-6">
+                            <div class="col-md-4">
+                                <label for="deduction_amount_employer" class="form-label small fw-bold">Employer Share (₱)</label>
+                                <input type="number" id="deduction_amount_employer" name="amount_employer" class="form-control" step="0.01" min="0" placeholder="0.00" value="0.00">
+                            </div>
+
+                            <div class="col-md-4">
                                 <label for="deduction_status" class="form-label small fw-bold">Status <span class="text-danger">*</span></label>
                                 <select id="deduction_status" name="status" class="form-select" required>
                                     <option value="Active" selected>Active</option>
@@ -737,12 +756,17 @@
                                 <input type="text" id="edit_deduction_type" name="type" class="form-control" required>
                             </div>
 
-                            <div class="col-md-6">
-                                <label for="edit_deduction_amount" class="form-label small fw-bold">Amount (₱) <span class="text-danger">*</span></label>
-                                <input type="number" id="edit_deduction_amount" name="amount" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+                            <div class="col-md-4">
+                                <label for="edit_deduction_amount_employee" class="form-label small fw-bold">Employee Share (₱) <span class="text-danger">*</span></label>
+                                <input type="number" id="edit_deduction_amount_employee" name="amount_employee" class="form-control" step="0.01" min="0" placeholder="0.00" required>
                             </div>
 
-                            <div class="col-md-6">
+                            <div class="col-md-4">
+                                <label for="edit_deduction_amount_employer" class="form-label small fw-bold">Employer Share (₱)</label>
+                                <input type="number" id="edit_deduction_amount_employer" name="amount_employer" class="form-control" step="0.01" min="0" placeholder="0.00">
+                            </div>
+
+                            <div class="col-md-4">
                                 <label for="edit_deduction_status" class="form-label small fw-bold">Status <span class="text-danger">*</span></label>
                                 <select id="edit_deduction_status" name="status" class="form-select" required>
                                     <option value="Active">Active</option>

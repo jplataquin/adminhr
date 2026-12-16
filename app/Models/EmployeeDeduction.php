@@ -23,7 +23,8 @@ class EmployeeDeduction extends Model
         'deduction_type_id',
         'type',
         'status',
-        'amount',
+        'amount_employee',
+        'amount_employer',
         'description',
         'created_by',
         'updated_by',
@@ -31,13 +32,25 @@ class EmployeeDeduction extends Model
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
+        'amount_employee' => 'decimal:2',
+        'amount_employer' => 'decimal:2',
     ];
 
     protected $attributes = [
         'status' => self::STATUS_ACTIVE,
-        'amount' => 0.00,
+        'amount_employee' => 0.00,
+        'amount_employer' => 0.00,
     ];
+
+    public function getTotalAmountAttribute(): float
+    {
+        return (float) ($this->amount_employee + $this->amount_employer);
+    }
+
+    public function getAmountAttribute(): float
+    {
+        return (float) $this->amount_employee;
+    }
 
     protected static function booted(): void
     {
