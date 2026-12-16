@@ -157,24 +157,18 @@
                                 <h6 class="fw-bold mb-3 small text-muted text-uppercase">Evaluation Results</h6>
                                 
                                 <div class="row g-3 text-center">
-                                    <div class="col-md-4">
-                                        <div class="border rounded p-2">
+                                    <div class="col-md-6">
+                                        <div class="border rounded p-3">
                                             <div class="small text-muted mb-1">Employee Share</div>
                                             <div class="h5 fw-bold text-danger mb-0" id="res_employee_share">₱ 0.00</div>
                                             <div class="small text-danger mt-1" id="res_employee_err" style="display: none;"></div>
                                         </div>
                                     </div>
-                                    <div class="col-md-4">
-                                        <div class="border rounded p-2">
+                                    <div class="col-md-6">
+                                        <div class="border rounded p-3">
                                             <div class="small text-muted mb-1">Employer Share</div>
                                             <div class="h5 fw-bold text-primary mb-0" id="res_employer_share">₱ 0.00</div>
                                             <div class="small text-danger mt-1" id="res_employer_err" style="display: none;"></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="border rounded p-2">
-                                            <div class="small text-muted mb-1">Total Deduction</div>
-                                            <div class="h5 fw-bold text-success mb-0" id="res_total_share">₱ 0.00</div>
                                         </div>
                                     </div>
                                 </div>
@@ -259,10 +253,6 @@
                             emprValEl.textContent = data.employer_result_formatted !== null ? '₱ ' + data.employer_result_formatted : '₱ 0.00';
                             emprErrEl.style.display = 'none';
                         }
-
-                        // Total
-                        const totalEl = document.getElementById('res_total_share');
-                        totalEl.textContent = data.total_result_formatted !== null ? '₱ ' + data.total_result_formatted : '₱ 0.00';
                     })
                     .catch(err => {
                         runBtn.disabled = false;

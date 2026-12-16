@@ -179,8 +179,6 @@ class DeductionTypeController extends Controller
             'employer_result' => null,
             'employer_result_formatted' => null,
             'employer_error' => null,
-            'total_result' => null,
-            'total_result_formatted' => null,
         ];
 
         if ($request->filled('employee_formula')) {
@@ -211,12 +209,6 @@ class DeductionTypeController extends Controller
             } catch (\Throwable $e) {
                 $response['employer_error'] = $e->getMessage();
             }
-        }
-
-        if ($response['employee_result'] !== null || $response['employer_result'] !== null) {
-            $total = ($response['employee_result'] ?? 0.0) + ($response['employer_result'] ?? 0.0);
-            $response['total_result'] = $total;
-            $response['total_result_formatted'] = number_format($total, 2);
         }
 
         return response()->json($response);

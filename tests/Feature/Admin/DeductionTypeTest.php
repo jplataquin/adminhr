@@ -230,8 +230,6 @@ test('admin can test formulas via test-formula endpoint with valid inputs', func
         'employee_result_formatted' => '1,000.00',
         'employer_result' => 2200.00,
         'employer_result_formatted' => '2,200.00',
-        'total_result' => 3200.00,
-        'total_result_formatted' => '3,200.00',
     ]);
 });
 
