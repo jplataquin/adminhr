@@ -60,6 +60,13 @@
                                     </div>
                                 </div>
 
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small font-weight-bold">Formula Expressions</span>
+                                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#testFormulaModal" id="openTestModalBtn">
+                                        <i class="bi bi-calculator me-1"></i> Test Formulas
+                                    </button>
+                                </div>
+
                                 <div class="row g-3 mb-3">
                                     <div class="col-md-6">
                                         <label for="employee_formula" class="form-label small font-weight-bold">Employee Formula (ScriptLite)</label>
@@ -100,4 +107,182 @@
             </div>
         </div>
     </div>
+
+    <!-- Test Formula Modal -->
+    <div class="modal fade" id="testFormulaModal" tabindex="-1" aria-labelledby="testFormulaModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="testFormulaModalLabel">
+                        <i class="bi bi-calculator me-1 text-primary"></i> Test Deduction Formulas
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="small text-muted mb-3">
+                        Simulate the evaluation of your deduction formulas using sample compensation figures (ScriptLite).
+                    </p>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="test_basic" class="form-label small fw-bold">Sample Basic Salary (₱)</label>
+                            <input type="number" id="test_basic" class="form-control" value="25000" step="0.01" min="0">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="test_allowance" class="form-label small fw-bold">Sample Allowance (₱)</label>
+                            <input type="number" id="test_allowance" class="form-control" value="2000" step="0.01" min="0">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="modal_employee_formula" class="form-label small fw-bold">Employee Formula</label>
+                            <textarea id="modal_employee_formula" class="form-control font-monospace" rows="3" placeholder="e.g. Basic * 0.05 / 2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="modal_employer_formula" class="form-label small fw-bold">Employer Formula</label>
+                            <textarea id="modal_employer_formula" class="form-control font-monospace" rows="3" placeholder="e.g. Basic * 0.095 / 2"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end mb-3">
+                        <button type="button" class="btn btn-primary btn-sm" id="runTestFormulaBtn">
+                            <i class="bi bi-play-fill me-1"></i> Calculate / Test
+                        </button>
+                    </div>
+
+                    <!-- Results Section -->
+                    <div id="test_results_container" style="display: none;">
+                        <div class="card bg-body-tertiary border-0 shadow-sm">
+                            <div class="card-body p-3">
+                                <h6 class="fw-bold mb-3 small text-muted text-uppercase">Evaluation Results</h6>
+                                
+                                <div class="row g-3 text-center">
+                                    <div class="col-md-4">
+                                        <div class="border rounded p-2">
+                                            <div class="small text-muted mb-1">Employee Share</div>
+                                            <div class="h5 fw-bold text-danger mb-0" id="res_employee_share">₱ 0.00</div>
+                                            <div class="small text-danger mt-1" id="res_employee_err" style="display: none;"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="border rounded p-2">
+                                            <div class="small text-muted mb-1">Employer Share</div>
+                                            <div class="h5 fw-bold text-primary mb-0" id="res_employer_share">₱ 0.00</div>
+                                            <div class="small text-danger mt-1" id="res_employer_err" style="display: none;"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="border rounded p-2">
+                                            <div class="small text-muted mb-1">Total Deduction</div>
+                                            <div class="h5 fw-bold text-success mb-0" id="res_total_share">₱ 0.00</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-success btn-sm" id="applyTestFormulasBtn">
+                        <i class="bi bi-check-lg me-1"></i> Apply to Form
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const testModalEl = document.getElementById('testFormulaModal');
+            const runBtn = document.getElementById('runTestFormulaBtn');
+            const applyBtn = document.getElementById('applyTestFormulasBtn');
+
+            if (testModalEl) {
+                testModalEl.addEventListener('show.bs.modal', function() {
+                    const pageEmpFormula = document.getElementById('employee_formula').value;
+                    const pageEmprFormula = document.getElementById('employer_formula').value;
+                    document.getElementById('modal_employee_formula').value = pageEmpFormula;
+                    document.getElementById('modal_employer_formula').value = pageEmprFormula;
+                });
+            }
+
+            if (runBtn) {
+                runBtn.addEventListener('click', function() {
+                    runBtn.disabled = true;
+                    runBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Calculating...';
+
+                    const payload = {
+                        employee_formula: document.getElementById('modal_employee_formula').value,
+                        employer_formula: document.getElementById('modal_employer_formula').value,
+                        basic: document.getElementById('test_basic').value || 0,
+                        allowance: document.getElementById('test_allowance').value || 0,
+                        _token: '{{ csrf_token() }}'
+                    };
+
+                    fetch('{{ route("admin.deduction-types.test-formula") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        runBtn.disabled = false;
+                        runBtn.innerHTML = '<i class="bi bi-play-fill me-1"></i> Calculate / Test';
+
+                        document.getElementById('test_results_container').style.display = 'block';
+
+                        // Employee Result
+                        const empValEl = document.getElementById('res_employee_share');
+                        const empErrEl = document.getElementById('res_employee_err');
+                        if (data.employee_error) {
+                            empValEl.textContent = 'Error';
+                            empErrEl.textContent = data.employee_error;
+                            empErrEl.style.display = 'block';
+                        } else {
+                            empValEl.textContent = data.employee_result_formatted !== null ? '₱ ' + data.employee_result_formatted : '₱ 0.00';
+                            empErrEl.style.display = 'none';
+                        }
+
+                        // Employer Result
+                        const emprValEl = document.getElementById('res_employer_share');
+                        const emprErrEl = document.getElementById('res_employer_err');
+                        if (data.employer_error) {
+                            emprValEl.textContent = 'Error';
+                            emprErrEl.textContent = data.employer_error;
+                            emprErrEl.style.display = 'block';
+                        } else {
+                            emprValEl.textContent = data.employer_result_formatted !== null ? '₱ ' + data.employer_result_formatted : '₱ 0.00';
+                            empErrEl.style.display = 'none';
+                        }
+
+                        // Total
+                        const totalEl = document.getElementById('res_total_share');
+                        totalEl.textContent = data.total_result_formatted !== null ? '₱ ' + data.total_result_formatted : '₱ 0.00';
+                    })
+                    .catch(err => {
+                        runBtn.disabled = false;
+                        runBtn.innerHTML = '<i class="bi bi-play-fill me-1"></i> Calculate / Test';
+                        alert('Error communicating with formula test endpoint.');
+                    });
+                });
+            }
+
+            if (applyBtn) {
+                applyBtn.addEventListener('click', function() {
+                    document.getElementById('employee_formula').value = document.getElementById('modal_employee_formula').value;
+                    document.getElementById('employer_formula').value = document.getElementById('modal_employer_formula').value;
+                    const modalInstance = bootstrap.Modal.getInstance(testModalEl);
+                    if (modalInstance) {
+                        modalInstance.hide();
+                    }
+                });
+            }
+        });
+    </script>
 </x-app-layout>

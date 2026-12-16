@@ -214,3 +214,62 @@ test('deduction type evaluates employee and employer formulas via ScriptLite cor
     expect($eeShared)->toBe(1200.00)
         ->and($erShared)->toBe(1860.00);
 });
+
+test('admin can test formulas via test-formula endpoint with valid inputs', function () {
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => 'Basic * 0.05',
+        'employer_formula' => '(Basic + Allowance) * 0.10',
+        'basic' => 20000.00,
+        'allowance' => 2000.00,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employee_result' => 1000.00,
+        'employee_result_formatted' => '1,000.00',
+        'employer_result' => 2200.00,
+        'employer_result_formatted' => '2,200.00',
+        'total_result' => 3200.00,
+        'total_result_formatted' => '3,200.00',
+    ]);
+});
+
+test('test-formula endpoint returns syntax error details for broken formula', function () {
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => 'Basic * (',
+        'employer_formula' => 'Allowance + 100',
+        'basic' => 10000.00,
+        'allowance' => 1000.00,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employer_result' => 1100.00,
+    ]);
+    expect($response->json('employee_error'))->not->toBeNull();
+});
+
+test('create and edit views render Test Formulas button and test modal', function () {
+    $type = DeductionType::create([
+        'name' => 'Provident Fund',
+        'type' => 'Internal',
+        'priority' => 1,
+        'employee_formula' => 'Basic * 0.02',
+        'employer_formula' => 'Basic * 0.02',
+        'is_active' => true,
+    ]);
+
+    $createResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.create'));
+    $createResponse->assertOk();
+    $createResponse->assertSee('Test Formulas');
+    $createResponse->assertSee('testFormulaModal');
+    $createResponse->assertSee('runTestFormulaBtn');
+
+    $editResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.edit', $type->id));
+    $editResponse->assertOk();
+    $editResponse->assertSee('Test Formulas');
+    $editResponse->assertSee('testFormulaModal');
+    $editResponse->assertSee('runTestFormulaBtn');
+});

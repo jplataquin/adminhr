@@ -152,4 +152,73 @@ class DeductionTypeController extends Controller
             return redirect()->route('admin.deduction-types.index')->with('error', $e->getMessage());
         }
     }
+
+    public function testFormula(Request $request)
+    {
+        $request->validate([
+            'employee_formula' => ['nullable', 'string', 'max:5000'],
+            'employer_formula' => ['nullable', 'string', 'max:5000'],
+            'basic' => ['nullable', 'numeric'],
+            'allowance' => ['nullable', 'numeric'],
+        ]);
+
+        $basic = (float) $request->input('basic', 0.0);
+        $allowance = (float) $request->input('allowance', 0.0);
+        $engine = new \ScriptLite\Engine();
+
+        $data = [
+            'Basic' => $basic,
+            'Allowance' => $allowance,
+        ];
+
+        $response = [
+            'status' => 1,
+            'employee_result' => null,
+            'employee_result_formatted' => null,
+            'employee_error' => null,
+            'employer_result' => null,
+            'employer_result_formatted' => null,
+            'employer_error' => null,
+            'total_result' => null,
+            'total_result_formatted' => null,
+        ];
+
+        if ($request->filled('employee_formula')) {
+            try {
+                $res = $engine->eval($request->employee_formula, $data);
+                if (is_numeric($res)) {
+                    $val = (float) $res;
+                    $response['employee_result'] = $val;
+                    $response['employee_result_formatted'] = number_format($val, 2);
+                } else {
+                    $response['employee_error'] = 'Expression returned non-numeric result: ' . json_encode($res);
+                }
+            } catch (\Throwable $e) {
+                $response['employee_error'] = $e->getMessage();
+            }
+        }
+
+        if ($request->filled('employer_formula')) {
+            try {
+                $res = $engine->eval($request->employer_formula, $data);
+                if (is_numeric($res)) {
+                    $val = (float) $res;
+                    $response['employer_result'] = $val;
+                    $response['employer_result_formatted'] = number_format($val, 2);
+                } else {
+                    $response['employer_error'] = 'Expression returned non-numeric result: ' . json_encode($res);
+                }
+            } catch (\Throwable $e) {
+                $response['employer_error'] = $e->getMessage();
+            }
+        }
+
+        if ($response['employee_result'] !== null || $response['employer_result'] !== null) {
+            $total = ($response['employee_result'] ?? 0.0) + ($response['employer_result'] ?? 0.0);
+            $response['total_result'] = $total;
+            $response['total_result_formatted'] = number_format($total, 2);
+        }
+
+        return response()->json($response);
+    }
 }
