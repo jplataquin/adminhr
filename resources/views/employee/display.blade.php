@@ -630,7 +630,7 @@
                             </div>
 
                             <div class="col-12">
-                                <label class="form-label small fw-bold mb-2">Statutory Benefits & Entitlements</label>
+                                <label class="form-label small fw-bold mb-2">Statutory & Internal Deductions</label>
                                 <div class="row g-2">
                                     @if(isset($deductionTypes) && $deductionTypes->count() > 0)
                                         @foreach($deductionTypes as $dt)

@@ -100,7 +100,7 @@
 
                         <!-- Benefits & Deductions Checkboxes Display -->
                         <div class="col-12">
-                            <label class="form-label small text-muted mb-2">Statutory Benefits & Entitlements</label>
+                            <label class="form-label small text-muted mb-2">Statutory & Internal Deductions</label>
                             <div class="d-flex flex-wrap gap-2">
                                 @if($compensation->deductionTypes && $compensation->deductionTypes->count() > 0)
                                     @foreach($compensation->deductionTypes as $dt)
