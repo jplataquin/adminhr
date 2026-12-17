@@ -960,6 +960,64 @@ it('returns not found message when deleting non-existent employee', function () 
     ]);
 });
 
+it('renders tab persistence attributes and script on employee record display page', function () {
+    $employee = createTestEmployee($this->user, [
+        'firstname' => 'Tab',
+        'lastname' => 'Persistence',
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/employee/{$employee->id}");
+    $response->assertOk();
+
+    // Check tab-id attributes
+    $response->assertSee('tab-id="data"', false);
+    $response->assertSee('tab-id="compensation"', false);
+    $response->assertSee('tab-id="deductions"', false);
+    $response->assertSee('tab-id="ledgers"', false);
+    $response->assertSee('tab-id="options"', false);
+
+    // Check pre-paint sync script for hash persistence
+    $response->assertSee('window.location.hash', false);
+    $response->assertSee('active_tab_', false);
+});
+
+it('renders the requested tab as active when query param tab is provided', function () {
+    $employee = createTestEmployee($this->user, [
+        'firstname' => 'QueryTab',
+        'lastname' => 'Test',
+    ]);
+
+    // Test compensation tab
+    $responseComp = $this->actingAs($this->user)->get("/employee/{$employee->id}?tab=compensation");
+    $responseComp->assertOk();
+    $responseComp->assertSee('tab-id="compensation"', false);
+    $responseComp->assertSee('id="employee_compensation_display_view"', false);
+    $responseComp->assertSee('id="employee_data_display_view"', false);
+
+    // Test deductions tab
+    $responseDed = $this->actingAs($this->user)->get("/employee/{$employee->id}?tab=deductions");
+    $responseDed->assertOk();
+    $responseDed->assertSee('tab-id="deductions"', false);
+    $responseDed->assertSee('id="employee_deductions_display_view"', false);
+
+    // Test ledgers tab
+    $responseLed = $this->actingAs($this->user)->get("/employee/{$employee->id}?tab=ledgers");
+    $responseLed->assertOk();
+    $responseLed->assertSee('tab-id="ledgers"', false);
+    $responseLed->assertSee('id="employee_ledgers_display_view"', false);
+
+    // Test options tab
+    $responseOpt = $this->actingAs($this->user)->get("/employee/{$employee->id}?tab=options");
+    $responseOpt->assertOk();
+    $responseOpt->assertSee('tab-id="options"', false);
+    $responseOpt->assertSee('id="employee_options_display_view"', false);
+
+    // Test invalid tab falls back to data tab
+    $responseInv = $this->actingAs($this->user)->get("/employee/{$employee->id}?tab=nonexistent");
+    $responseInv->assertOk();
+    $responseInv->assertSee('<c-tab default tab-id="data" target="#employee_data_display_view" class="nav-link active">', false);
+});
+
 
 
 

@@ -7,17 +7,24 @@
             </h3>
         </div>
 
+        @php
+            $currentTab = $active_tab ?? request('tab', 'data');
+            if (!in_array($currentTab, ['data', 'compensation', 'deductions', 'ledgers', 'options'])) {
+                $currentTab = 'data';
+            }
+        @endphp
+
         <div class="card-header bg-body border-top-0 p-0">
             <x-tab-controls tab_scope=".tabs">
                 <ul class="nav nav-tabs px-3 border-bottom-0">
                     <li class="nav-item">
-                        <c-tab default target="#employee_data_display_view" class="nav-link active">Data</c-tab>
+                        <c-tab default tab-id="data" target="#employee_data_display_view" class="nav-link {{ $currentTab === 'data' ? 'active' : '' }}">Data</c-tab>
                     </li>
                     <li class="nav-item">
-                        <c-tab target="#employee_compensation_display_view" class="nav-link">Compensation</c-tab>
+                        <c-tab tab-id="compensation" target="#employee_compensation_display_view" class="nav-link {{ $currentTab === 'compensation' ? 'active' : '' }}">Compensation</c-tab>
                     </li>
                     <li class="nav-item">
-                        <c-tab target="#employee_deductions_display_view" class="nav-link">
+                        <c-tab tab-id="deductions" target="#employee_deductions_display_view" class="nav-link {{ $currentTab === 'deductions' ? 'active' : '' }}">
                             Deductions
                             @if(isset($deductions) && $deductions->count() > 0)
                                 <span class="badge bg-secondary ms-1">{{ $deductions->count() }}</span>
@@ -25,7 +32,7 @@
                         </c-tab>
                     </li>
                     <li class="nav-item">
-                        <c-tab target="#employee_ledgers_display_view" class="nav-link">
+                        <c-tab tab-id="ledgers" target="#employee_ledgers_display_view" class="nav-link {{ $currentTab === 'ledgers' ? 'active' : '' }}">
                             Ledgers
                             @if(isset($ledgers) && $ledgers->count() > 0)
                                 <span class="badge bg-secondary ms-1">{{ $ledgers->count() }}</span>
@@ -33,17 +40,17 @@
                         </c-tab>
                     </li>
                     <li class="nav-item">
-                        <c-tab target="#employee_options_display_view" class="nav-link">Options</c-tab>
+                        <c-tab tab-id="options" target="#employee_options_display_view" class="nav-link {{ $currentTab === 'options' ? 'active' : '' }}">Options</c-tab>
                     </li>
                 </ul>
             </x-tab-controls>
         </div>
 
-        <div class="tabs" id="employee_data_display_view">
+        <div class="tabs {{ $currentTab === 'data' ? '' : 'd-none' }}" id="employee_data_display_view">
             {!! $employee_data_display_view !!}
         </div>
 
-        <div class="tabs d-none p-4" id="employee_compensation_display_view">
+        <div class="tabs {{ $currentTab === 'compensation' ? '' : 'd-none' }} p-4" id="employee_compensation_display_view">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h5 class="mb-1">Compensation Packages</h5>
@@ -125,7 +132,7 @@
             @endif
         </div>
 
-        <div class="tabs d-none p-4" id="employee_deductions_display_view">
+        <div class="tabs {{ $currentTab === 'deductions' ? '' : 'd-none' }} p-4" id="employee_deductions_display_view">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h5 class="mb-1">Employee Deductions</h5>
@@ -223,7 +230,7 @@
             @endif
         </div>
 
-        <div class="tabs d-none p-4" id="employee_ledgers_display_view">
+        <div class="tabs {{ $currentTab === 'ledgers' ? '' : 'd-none' }} p-4" id="employee_ledgers_display_view">
             @if(isset($ledger_account) && $ledger_account)
                 <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-body-tertiary rounded border">
                     <div>
@@ -321,7 +328,7 @@
             @endif
         </div>
 
-        <div class="tabs d-none p-4" id="employee_options_display_view">
+        <div class="tabs {{ $currentTab === 'options' ? '' : 'd-none' }} p-4" id="employee_options_display_view">
             <div class="card bg-body-tertiary">
                 <div class="card-body">
                     <h5 class="card-title">Administrative Actions</h5>
@@ -332,6 +339,62 @@
                 </div>
             </div>
         </div>
+
+        <script>
+            (function() {
+                try {
+                    var hash = window.location.hash ? window.location.hash.replace(/^#/, '').toLowerCase() : null;
+                    if (!hash) {
+                        var q = new URLSearchParams(window.location.search).get('tab');
+                        if (q) hash = q.toLowerCase();
+                    }
+                    if (!hash) {
+                        var navEntries = performance?.getEntriesByType?.('navigation');
+                        var isReload = (navEntries && navEntries[0]?.type === 'reload') || performance?.navigation?.type === 1;
+                        if (isReload) {
+                            var stored = sessionStorage.getItem('active_tab_' + window.location.pathname);
+                            if (stored) hash = stored.replace(/^#/, '').toLowerCase();
+                        }
+                    }
+                    if (hash) {
+                        var tabMap = {
+                            'data': 'employee_data_display_view',
+                            'employee_data_display_view': 'employee_data_display_view',
+                            'compensation': 'employee_compensation_display_view',
+                            'employee_compensation_display_view': 'employee_compensation_display_view',
+                            'deductions': 'employee_deductions_display_view',
+                            'employee_deductions_display_view': 'employee_deductions_display_view',
+                            'ledgers': 'employee_ledgers_display_view',
+                            'employee_ledgers_display_view': 'employee_ledgers_display_view',
+                            'options': 'employee_options_display_view',
+                            'employee_options_display_view': 'employee_options_display_view'
+                        };
+                        var targetPaneId = tabMap[hash];
+                        if (targetPaneId) {
+                            var allPanes = document.querySelectorAll('.tabs');
+                            for (var i = 0; i < allPanes.length; i++) {
+                                if (allPanes[i].id === targetPaneId) {
+                                    allPanes[i].classList.remove('d-none');
+                                } else {
+                                    allPanes[i].classList.add('d-none');
+                                }
+                            }
+                            var allTabs = document.querySelectorAll('c-tab');
+                            for (var j = 0; j < allTabs.length; j++) {
+                                var tab = allTabs[j];
+                                var tid = (tab.getAttribute('tab-id') || '').toLowerCase();
+                                var tgt = (tab.getAttribute('target') || '').replace(/^#/, '').toLowerCase();
+                                if (tid === hash || tgt === targetPaneId.toLowerCase()) {
+                                    tab.classList.add('active');
+                                } else {
+                                    tab.classList.remove('active');
+                                }
+                            }
+                        }
+                    }
+                } catch(e) {}
+            })();
+        </script>
     </div>
 
     <script type="module">

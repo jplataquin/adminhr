@@ -65,6 +65,7 @@ class EmployeeController extends Controller
             'compensations'              => $compensations,
             'deductions'                 => $deductions,
             'deductionTypes'             => $deductionTypes,
+            'active_tab'                 => request('tab', 'data'),
         ]);
     }
 
