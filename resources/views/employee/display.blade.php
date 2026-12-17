@@ -70,7 +70,7 @@
                                 <th>Type</th>
                                 <th class="text-end">Basic</th>
                                 <th class="text-end">Allowance</th>
-                                <th class="text-center">Benefits</th>
+                                <th class="text-center">Deductions</th>
                                 <th>Status</th>
                                 <th>Submitted By</th>
                                 <th>Date</th>
