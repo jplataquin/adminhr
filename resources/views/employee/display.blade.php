@@ -63,7 +63,7 @@
 
             @if(isset($compensations) && $compensations->count() > 0)
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" id="employee-compensations-table">
+                    <table class="table table-hover align-middle mb-0 text-nowrap" id="employee-compensations-table" style="width: max-content; min-width: 100%;">
                         <thead class="table-dark">
                             <tr>
                                 <th>#</th>
@@ -157,7 +157,7 @@
 
             @if(isset($deductions) && $deductions->count() > 0)
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" id="employee-deductions-table">
+                    <table class="table table-hover align-middle mb-0 text-nowrap" id="employee-deductions-table" style="width: max-content; min-width: 100%;">
                         <thead class="table-dark">
                             <tr>
                                 <th>#</th>
@@ -250,7 +250,7 @@
 
             @if(isset($ledgers) && $ledgers->count() > 0)
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" id="employee-ledgers-table">
+                    <table class="table table-hover align-middle mb-0 text-nowrap" id="employee-ledgers-table" style="width: max-content; min-width: 100%;">
                         <thead class="table-dark">
                             <tr>
                                 <th>Ledger Name</th>

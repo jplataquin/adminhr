@@ -316,9 +316,12 @@ test('compensation views render deduction types checkboxes and badges', function
     $reviewDisplayResponse->assertOk();
     $reviewDisplayResponse->assertSee('HMO Health Benefit');
 
-    // Employee display compensations table shows Deductions column header
+    // Employee display compensations table shows Deductions column header and horizontal scroll styling
     $employeeTableResponse = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
     $employeeTableResponse->assertOk();
     $employeeTableResponse->assertSee('<th class="text-center">Deductions</th>', false);
     $employeeTableResponse->assertDontSee('<th class="text-center">Benefits</th>', false);
+    $employeeTableResponse->assertSee('id="employee-compensations-table"', false);
+    $employeeTableResponse->assertSee('text-nowrap', false);
+    $employeeTableResponse->assertSee('width: max-content; min-width: 100%;', false);
 });
