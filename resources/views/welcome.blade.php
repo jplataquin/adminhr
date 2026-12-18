@@ -332,14 +332,9 @@
                                     <i class="bi bi-arrow-right"></i>
                                 </a>
                             @else
-                                <a href="{{ route('login') }}" class="btn-corporate-ghost btn-sm px-3 py-2">
+                                <a href="{{ route('login') }}" class="btn-corporate-primary btn-sm px-3 py-2">
                                     Log in
                                 </a>
-                                @if (Route::has('register'))
-                                    <a href="{{ route('register') }}" class="btn-corporate-primary btn-sm px-3 py-2">
-                                        Register
-                                    </a>
-                                @endif
                             @endauth
                         </nav>
                     @endif
@@ -376,11 +371,6 @@
                                     <i class="bi bi-box-arrow-in-right"></i>
                                     <span>Sign In</span>
                                 </a>
-                                @if (Route::has('register'))
-                                    <a href="{{ route('register') }}" class="btn-corporate-ghost">
-                                        <span>Create Account</span>
-                                    </a>
-                                @endif
                             @endauth
                         </div>
 

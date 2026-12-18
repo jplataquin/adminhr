@@ -60,6 +60,37 @@ class AdminTest extends TestCase
         ]);
     }
 
+    public function test_non_admin_cannot_create_new_user(): void
+    {
+        $user = User::factory()->create(['is_admin' => false]);
+
+        $response = $this->actingAs($user)->post('/admin/users', [
+            'name' => 'Unauthorized User',
+            'email' => 'unauthorized@example.com',
+            'is_admin' => false,
+        ]);
+
+        $response->assertRedirect('/dashboard');
+        $response->assertSessionHas('error', 'You do not have administrative access.');
+        $this->assertDatabaseMissing('users', [
+            'email' => 'unauthorized@example.com',
+        ]);
+    }
+
+    public function test_guest_cannot_create_new_user(): void
+    {
+        $response = $this->post('/admin/users', [
+            'name' => 'Guest User',
+            'email' => 'guest@example.com',
+            'is_admin' => false,
+        ]);
+
+        $response->assertRedirect('/login');
+        $this->assertDatabaseMissing('users', [
+            'email' => 'guest@example.com',
+        ]);
+    }
+
     public function test_admin_can_reset_user_password(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
