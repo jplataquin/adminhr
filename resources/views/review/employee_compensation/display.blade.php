@@ -77,18 +77,18 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-4">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label small text-muted mb-1">Rate Type</label>
                             <div><span class="badge bg-info text-dark fs-6">{{ $compensation->type }}</span></div>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label small text-muted mb-1">Basic Salary / Rate</label>
                             <div class="fs-5 fw-bold text-primary">₱ {{ number_format($compensation->basic, 2) }}</div>
                             @if($compensation->basic_notes)
                                 <div class="text-muted small mt-1"><i class="bi bi-chat-left-text me-1"></i>{{ $compensation->basic_notes }}</div>
                             @endif
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label small text-muted mb-1">Allowance</label>
                             <div class="fs-5 fw-bold">
                                 {{ $compensation->allowance !== null ? '₱ ' . number_format($compensation->allowance, 2) : 'None' }}
@@ -96,6 +96,16 @@
                             @if($compensation->allowance_notes)
                                 <div class="text-muted small mt-1"><i class="bi bi-chat-left-text me-1"></i>{{ $compensation->allowance_notes }}</div>
                             @endif
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small text-muted mb-1">Overtime (OT)</label>
+                            <div>
+                                @if($compensation->overtime)
+                                    <span class="badge bg-success fs-6"><i class="bi bi-check-circle me-1"></i> Eligible (Yes)</span>
+                                @else
+                                    <span class="badge bg-secondary fs-6"><i class="bi bi-x-circle me-1"></i> Exempt (No)</span>
+                                @endif
+                            </div>
                         </div>
 
                         <!-- Benefits & Deductions Checkboxes Display -->

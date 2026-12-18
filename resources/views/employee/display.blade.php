@@ -70,6 +70,7 @@
                                 <th>Type</th>
                                 <th class="text-end">Basic</th>
                                 <th class="text-end">Allowance</th>
+                                <th class="text-center">Overtime</th>
                                 <th class="text-center">Deductions</th>
                                 <th>Status</th>
                                 <th>Submitted By</th>
@@ -103,14 +104,35 @@
                                     <td><span class="badge bg-info text-dark">{{ $comp->type }}</span></td>
                                     <td class="text-end fw-semibold text-primary">₱ {{ number_format($comp->basic, 2) }}</td>
                                     <td class="text-end">{{ $comp->allowance !== null ? '₱ ' . number_format($comp->allowance, 2) : '-' }}</td>
+                                    <td class="text-center">
+                                        @if($comp->overtime)
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle me-1"></i>Yes</span>
+                                        @else
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle"><i class="bi bi-x-circle me-1"></i>No</span>
+                                        @endif
+                                    </td>
                                     <td class="text-center"><span class="small text-muted">{{ implode(', ', $benefits) ?: 'None' }}</span></td>
                                     <td><span class="badge {{ $statusBadgeClass }}">{{ $comp->status }}</span></td>
                                     <td>{{ $comp->creator ? $comp->creator->name : '-' }}</td>
                                     <td>{{ $comp->created_at ? $comp->created_at->format('M d, Y') : '-' }}</td>
                                     <td class="text-center">
-                                        <a href="/review/employee-compensation/{{ $comp->id }}" class="btn btn-sm btn-outline-secondary">
-                                            <i class="bi bi-eye"></i> View
-                                        </a>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="/review/employee-compensation/{{ $comp->id }}" class="btn btn-outline-secondary">
+                                                <i class="bi bi-eye"></i> View
+                                            </a>
+                                            <button type="button" class="btn btn-outline-primary edit-compensation-btn"
+                                                data-id="{{ $comp->id }}"
+                                                data-type="{{ $comp->type }}"
+                                                data-basic="{{ $comp->basic }}"
+                                                data-basic-notes="{{ $comp->basic_notes }}"
+                                                data-allowance="{{ $comp->allowance }}"
+                                                data-allowance-notes="{{ $comp->allowance_notes }}"
+                                                data-overtime="{{ $comp->overtime ? '1' : '0' }}"
+                                                data-package-notes="{{ $comp->package_notes }}"
+                                                data-deduction-types="{{ json_encode($comp->deductionTypes->pluck('id')) }}">
+                                                <i class="bi bi-pencil-square"></i> Edit
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
@@ -448,6 +470,7 @@
                     basic_notes: document.getElementById('comp_basic_notes').value,
                     allowance: document.getElementById('comp_allowance').value || null,
                     allowance_notes: document.getElementById('comp_allowance_notes').value || null,
+                    overtime: document.getElementById('comp_overtime').checked,
                     deduction_type_ids: selectedDeductionTypeIds,
                     package_notes: document.getElementById('comp_package_notes').value || null,
                 };
@@ -471,6 +494,91 @@
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Submit for Review';
                     alert('An error occurred while submitting compensation package.');
+                });
+            };
+        }
+
+        // Edit Compensation Handlers
+        const editCompensationModalEl = document.getElementById('editCompensationModal');
+        const editCompensationModal = editCompensationModalEl ? new bootstrap.Modal(editCompensationModalEl) : null;
+
+        document.querySelectorAll('.edit-compensation-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const id = this.getAttribute('data-id');
+                const type = this.getAttribute('data-type');
+                const basic = this.getAttribute('data-basic');
+                const basicNotes = this.getAttribute('data-basic-notes');
+                const allowance = this.getAttribute('data-allowance');
+                const allowanceNotes = this.getAttribute('data-allowance-notes');
+                const overtime = this.getAttribute('data-overtime') === '1';
+                const packageNotes = this.getAttribute('data-package-notes');
+                let deductionTypeIds = [];
+                try {
+                    deductionTypeIds = JSON.parse(this.getAttribute('data-deduction-types') || '[]');
+                } catch (e) {
+                    deductionTypeIds = [];
+                }
+
+                document.getElementById('edit_comp_id').value = id;
+                document.getElementById('edit_comp_type').value = type;
+                document.getElementById('edit_comp_basic').value = basic;
+                document.getElementById('edit_comp_basic_notes').value = basicNotes || '';
+                document.getElementById('edit_comp_allowance').value = allowance || '';
+                document.getElementById('edit_comp_allowance_notes').value = allowanceNotes || '';
+                document.getElementById('edit_comp_overtime').checked = overtime;
+                document.getElementById('edit_comp_package_notes').value = packageNotes || '';
+
+                document.querySelectorAll('.edit-comp-deduction-type-checkbox').forEach(cb => {
+                    cb.checked = deductionTypeIds.includes(parseInt(cb.value));
+                });
+
+                if (editCompensationModal) {
+                    editCompensationModal.show();
+                }
+            });
+        });
+
+        const editCompensationForm = document.getElementById('editCompensationForm');
+        if (editCompensationForm) {
+            editCompensationForm.onsubmit = (e) => {
+                e.preventDefault();
+
+                const selectedDeductionTypeIds = [];
+                document.querySelectorAll('.edit-comp-deduction-type-checkbox:checked').forEach(cb => {
+                    selectedDeductionTypeIds.push(cb.value);
+                });
+
+                const formData = {
+                    id: document.getElementById('edit_comp_id').value,
+                    type: document.getElementById('edit_comp_type').value,
+                    basic: document.getElementById('edit_comp_basic').value,
+                    basic_notes: document.getElementById('edit_comp_basic_notes').value,
+                    allowance: document.getElementById('edit_comp_allowance').value || null,
+                    allowance_notes: document.getElementById('edit_comp_allowance_notes').value || null,
+                    overtime: document.getElementById('edit_comp_overtime').checked,
+                    deduction_type_ids: selectedDeductionTypeIds,
+                    package_notes: document.getElementById('edit_comp_package_notes').value || null,
+                };
+
+                const saveBtn = document.getElementById('saveEditCompensationBtn');
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Saving...';
+
+                $_POST('/api/employee/compensation/update', formData).then(reply => {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Changes';
+
+                    if (reply.status <= 0) {
+                        $ui.showError(reply);
+                        return false;
+                    }
+
+                    alert(reply.message || 'Compensation package updated successfully.');
+                    window.location.reload();
+                }).catch(err => {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Changes';
+                    alert('An error occurred while updating compensation package.');
                 });
             };
         }
@@ -693,6 +801,16 @@
                             </div>
 
                             <div class="col-12">
+                                <div class="form-check form-switch p-0 pt-2">
+                                    <div class="d-flex align-items-center">
+                                        <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="comp_overtime" name="overtime" value="1" checked>
+                                        <label class="form-check-label fw-bold small" for="comp_overtime">Eligible for Overtime (OT)</label>
+                                    </div>
+                                    <div class="form-text small text-muted ms-4">Check if this compensation package is eligible for overtime pay calculation.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
                                 <label class="form-label small fw-bold mb-2">Statutory & Internal Deductions</label>
                                 <div class="row g-2">
                                     @if(isset($deductionTypes) && $deductionTypes->count() > 0)
@@ -721,6 +839,91 @@
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn btn-primary btn-sm" id="saveCompensationBtn">Submit for Review</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Compensation Modal -->
+    <div class="modal fade" id="editCompensationModal" tabindex="-1" aria-labelledby="editCompensationModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editCompensationModalLabel">Edit Compensation Package</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editCompensationForm">
+                    <input type="hidden" id="edit_comp_id" name="id">
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="edit_comp_type" class="form-label small fw-bold">Rate Type <span class="text-danger">*</span></label>
+                                <select id="edit_comp_type" name="type" class="form-select" required>
+                                    <option value="Daily">Daily</option>
+                                    <option value="Monthly">Monthly</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="edit_comp_basic" class="form-label small fw-bold">Basic Rate (₱) <span class="text-danger">*</span></label>
+                                <input type="number" id="edit_comp_basic" name="basic" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="edit_comp_basic_notes" class="form-label small fw-bold">Basic Notes</label>
+                                <textarea id="edit_comp_basic_notes" name="basic_notes" class="form-control" rows="2" placeholder="Optional notes regarding the basic rate..."></textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="edit_comp_allowance" class="form-label small fw-bold">Allowance (₱)</label>
+                                <input type="number" id="edit_comp_allowance" name="allowance" class="form-control" step="0.01" min="0" placeholder="0.00">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="edit_comp_allowance_notes" class="form-label small fw-bold">Allowance Notes</label>
+                                <textarea id="edit_comp_allowance_notes" name="allowance_notes" class="form-control" rows="1" placeholder="Optional notes regarding the allowance..."></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check form-switch p-0 pt-2">
+                                    <div class="d-flex align-items-center">
+                                        <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="edit_comp_overtime" name="overtime" value="1">
+                                        <label class="form-check-label fw-bold small" for="edit_comp_overtime">Eligible for Overtime (OT)</label>
+                                    </div>
+                                    <div class="form-text small text-muted ms-4">Check if this compensation package is eligible for overtime pay calculation.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label small fw-bold mb-2">Statutory & Internal Deductions</label>
+                                <div class="row g-2">
+                                    @if(isset($deductionTypes) && $deductionTypes->count() > 0)
+                                        @foreach($deductionTypes as $dt)
+                                            <div class="col-md-4">
+                                                <div class="form-check">
+                                                    <input class="form-check-input edit-comp-deduction-type-checkbox" type="checkbox" id="edit_comp_dt_{{ $dt->id }}" name="deduction_type_ids[]" value="{{ $dt->id }}">
+                                                    <label class="form-check-label small" for="edit_comp_dt_{{ $dt->id }}">{{ $dt->name }}</label>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    @else
+                                        <div class="col-12 text-muted small">
+                                            No deduction types configured. Manage them in <a href="{{ route('admin.deduction-types.index') }}" target="_blank">Deduction Types Master Data</a>.
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="edit_comp_package_notes" class="form-label small fw-bold">Package Notes</label>
+                                <textarea id="edit_comp_package_notes" name="package_notes" class="form-control" rows="2" placeholder="General remarks or notes for this package..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="saveEditCompensationBtn">Save Changes</button>
                     </div>
                 </form>
             </div>

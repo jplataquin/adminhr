@@ -27,6 +27,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('permission:employees.update')->group(function () {
         Route::post('/employee/update', [App\Http\Controllers\EmployeeController::class, '_update']);
+        Route::post('/employee/compensation/update', [App\Http\Controllers\EmployeeCompensationController::class, '_update']);
         Route::post('/employee/deduction/update', [App\Http\Controllers\EmployeeDeductionController::class, '_update']);
     });
 

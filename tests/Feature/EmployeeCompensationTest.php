@@ -257,7 +257,94 @@ test('employee record display includes create compensation button and modal', fu
     $response->assertSee('Create New Compensation Package');
     $response->assertSee('comp_basic');
     $response->assertSee('comp_type');
+    $response->assertSee('comp_overtime');
+    $response->assertSee('Eligible for Overtime (OT)');
     $response->assertSee('Submit for Review');
+
+    // Also assert Edit Compensation Modal is rendered
+    $response->assertSee('editCompensationModal');
+    $response->assertSee('Edit Compensation Package');
+    $response->assertSee('edit_comp_overtime');
+});
+
+test('can create compensation package with overtime set to false', function () {
+    $response = $this->actingAs($this->user)->postJson('/api/employee/compensation/create', [
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 45000.00,
+        'overtime' => false,
+        'package_notes' => 'Managerial exempt package',
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+    ]);
+
+    $compensationId = $response->json('data.id');
+    $comp = EmployeeCompensation::findOrFail($compensationId);
+    expect($comp->overtime)->toBeFalse();
+
+    $this->assertDatabaseHas('employee_compensations', [
+        'id' => $compensationId,
+        'overtime' => false,
+    ]);
+});
+
+test('can update compensation package including overtime attribute via API', function () {
+    $comp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 30000.00,
+        'overtime' => true,
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/compensation/update', [
+        'id' => $comp->id,
+        'type' => 'Monthly',
+        'basic' => 35000.00,
+        'basic_notes' => 'Adjusted basic',
+        'overtime' => false,
+        'package_notes' => 'Updated to non-overtime eligible',
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+    ]);
+
+    $updated = $comp->fresh();
+    expect((float) $updated->basic)->toBe(35000.00);
+    expect($updated->overtime)->toBeFalse();
+    expect($updated->package_notes)->toBe('Updated to non-overtime eligible');
+    expect($updated->updated_by)->toBe($this->user->id);
+});
+
+test('can update compensation package overtime back to true', function () {
+    $comp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Daily',
+        'basic' => 800.00,
+        'overtime' => false,
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/compensation/update', [
+        'id' => $comp->id,
+        'type' => 'Daily',
+        'basic' => 850.00,
+        'overtime' => true,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+    ]);
+
+    expect($comp->fresh()->overtime)->toBeTrue();
 });
 
 test('can create compensation package with selected deduction types via pivot table', function () {
