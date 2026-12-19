@@ -261,6 +261,14 @@ test('employee record display includes create compensation button and modal', fu
     $response->assertSee('Eligible for Overtime (OT)');
     $response->assertSee('Submit for Review');
 
+    // Assert Total Gross calculation display and elements in modals
+    $response->assertSee('Total Gross (Basic + Allowance)');
+    $response->assertSee('comp_total_gross');
+    $response->assertSee('edit_comp_total_gross');
+    $response->assertSee('calculateTotalGross');
+    $response->assertSee('updateCreateTotalGross');
+    $response->assertSee('updateEditTotalGross');
+
     // Also assert Edit Compensation Modal is rendered
     $response->assertSee('editCompensationModal');
     $response->assertSee('Edit Compensation Package');

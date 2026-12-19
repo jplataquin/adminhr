@@ -453,6 +453,73 @@
             };
         }
 
+        // Total Gross Calculation Handlers
+        const compBasicInput = document.getElementById('comp_basic');
+        const compAllowanceInput = document.getElementById('comp_allowance');
+        const compTotalGrossDisplay = document.getElementById('comp_total_gross');
+
+        function calculateTotalGross(basicVal, allowanceVal) {
+            const basic = parseFloat(basicVal) || 0;
+            const allowance = parseFloat(allowanceVal) || 0;
+            return Math.round((basic + allowance) * 100) / 100;
+        }
+
+        function formatAmount(amount) {
+            if (window.$numberFormat) {
+                return window.$numberFormat(amount, 2);
+            }
+            return Number(amount || 0).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function updateCreateTotalGross() {
+            if (!compTotalGrossDisplay) return;
+            const total = calculateTotalGross(compBasicInput ? compBasicInput.value : 0, compAllowanceInput ? compAllowanceInput.value : 0);
+            const formatted = formatAmount(total);
+            compTotalGrossDisplay.textContent = '₱ ' + formatted;
+            compTotalGrossDisplay.value = formatted;
+            compTotalGrossDisplay.setAttribute('data-total-gross', total.toFixed(2));
+        }
+
+        if (compBasicInput) {
+            compBasicInput.addEventListener('input', updateCreateTotalGross);
+            compBasicInput.addEventListener('change', updateCreateTotalGross);
+        }
+        if (compAllowanceInput) {
+            compAllowanceInput.addEventListener('input', updateCreateTotalGross);
+            compAllowanceInput.addEventListener('change', updateCreateTotalGross);
+        }
+
+        const createCompModalEl = document.getElementById('createCompensationModal');
+        if (createCompModalEl) {
+            createCompModalEl.addEventListener('show.bs.modal', updateCreateTotalGross);
+        }
+
+        // Edit Total Gross Calculation Handlers
+        const editCompBasicInput = document.getElementById('edit_comp_basic');
+        const editCompAllowanceInput = document.getElementById('edit_comp_allowance');
+        const editCompTotalGrossDisplay = document.getElementById('edit_comp_total_gross');
+
+        function updateEditTotalGross() {
+            if (!editCompTotalGrossDisplay) return;
+            const total = calculateTotalGross(editCompBasicInput ? editCompBasicInput.value : 0, editCompAllowanceInput ? editCompAllowanceInput.value : 0);
+            const formatted = formatAmount(total);
+            editCompTotalGrossDisplay.textContent = '₱ ' + formatted;
+            editCompTotalGrossDisplay.value = formatted;
+            editCompTotalGrossDisplay.setAttribute('data-total-gross', total.toFixed(2));
+        }
+
+        if (editCompBasicInput) {
+            editCompBasicInput.addEventListener('input', updateEditTotalGross);
+            editCompBasicInput.addEventListener('change', updateEditTotalGross);
+        }
+        if (editCompAllowanceInput) {
+            editCompAllowanceInput.addEventListener('input', updateEditTotalGross);
+            editCompAllowanceInput.addEventListener('change', updateEditTotalGross);
+        }
+
         const createCompensationForm = document.getElementById('createCompensationForm');
         if (createCompensationForm) {
             createCompensationForm.onsubmit = (e) => {
@@ -531,6 +598,8 @@
                 document.querySelectorAll('.edit-comp-deduction-type-checkbox').forEach(cb => {
                     cb.checked = deductionTypeIds.includes(parseInt(cb.value));
                 });
+
+                updateEditTotalGross();
 
                 if (editCompensationModal) {
                     editCompensationModal.show();
@@ -801,6 +870,18 @@
                             </div>
 
                             <div class="col-12">
+                                <div class="p-3 bg-body-tertiary rounded border d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold small text-uppercase">Total Gross (Basic + Allowance)</div>
+                                        <div class="small text-muted">Calculated automatically from basic rate and allowance</div>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="fs-4 fw-bold text-primary" id="comp_total_gross">₱ 0.00</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
                                 <div class="form-check form-switch p-0 pt-2">
                                     <div class="d-flex align-items-center">
                                         <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="comp_overtime" name="overtime" value="1" checked>
@@ -883,6 +964,18 @@
                             <div class="col-md-6">
                                 <label for="edit_comp_allowance_notes" class="form-label small fw-bold">Allowance Notes</label>
                                 <textarea id="edit_comp_allowance_notes" name="allowance_notes" class="form-control" rows="1" placeholder="Optional notes regarding the allowance..."></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="p-3 bg-body-tertiary rounded border d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold small text-uppercase">Total Gross (Basic + Allowance)</div>
+                                        <div class="small text-muted">Calculated automatically from basic rate and allowance</div>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="fs-4 fw-bold text-primary" id="edit_comp_total_gross">₱ 0.00</span>
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="col-12">
