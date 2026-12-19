@@ -270,4 +270,157 @@ test('create and edit views render Test Formulas button and test modal', functio
     $editResponse->assertSee('Test Formulas');
     $editResponse->assertSee('testFormulaModal');
     $editResponse->assertSee('runTestFormulaBtn');
+    $editResponse->assertSee('RateType');
+    $editResponse->assertSee('test_rate_type');
+});
+
+test('deduction formulas evaluate RateType variable taken from latest approved compensation package', function () {
+    $deductionType = DeductionType::create([
+        'name' => 'Statutory Health Share',
+        'type' => 'Statutory',
+        'priority' => 1,
+        'employee_formula' => "RateType == 'Daily' ? (Basic * 26) * 0.025 : Basic * 0.025",
+        'employer_formula' => "RateType == 'Daily' ? (Basic * 26) * 0.025 : Basic * 0.025",
+        'is_active' => true,
+    ]);
+
+    // 1. Direct evaluation with explicit RateType string
+    $dailyEE = $deductionType->evaluateEmployeeFormula(1000.00, 0, 'Daily');
+    $monthlyEE = $deductionType->evaluateEmployeeFormula(26000.00, 0, 'Monthly');
+    expect($dailyEE)->toBe(650.00)
+        ->and($monthlyEE)->toBe(650.00);
+
+    // 2. Setup employee
+    $employee = new \App\Models\Employee();
+    $employee->firstname = 'Pedro';
+    $employee->lastname = 'Penduko';
+    $employee->gender = 'M';
+    $employee->marital_status = 'SING';
+    $employee->birthdate = '1995-05-15';
+    $employee->religion = 'None';
+    $employee->current_address = '123 Test St';
+    $employee->permanent_address = '123 Test St';
+    $employee->educational_attainment = 'BD';
+    $employee->employment_status = 'REGU';
+    $employee->duty_status = 'ONDU';
+    $employee->employment_start_date = '2020-01-01';
+    $employee->created_by = $this->admin->id;
+    $employee->save();
+
+    // Employee without any approved compensation defaults to Monthly
+    expect($employee->latestApprovedCompensation())->toBeNull();
+    $defaultEval = $deductionType->evaluateForEmployee($employee);
+    expect($defaultEval['rate_type'])->toBe('Monthly');
+
+    // 3. Create approved compensation with Daily rate type
+    $approvedDailyComp = \App\Models\EmployeeCompensation::create([
+        'employee_id' => $employee->id,
+        'type' => 'Daily',
+        'basic' => 1000.00,
+        'allowance' => 100.00,
+        'status' => \App\Models\EmployeeCompensation::STATUS_ACTIVE,
+        'approved_by' => $this->admin->id,
+        'approved_at' => now()->subDays(5),
+    ]);
+
+    $employee->refresh();
+    expect($employee->latestApprovedCompensation()->id)->toBe($approvedDailyComp->id);
+    expect($employee->rate_type)->toBe('Daily');
+
+    $dailyEmployeeEval = $deductionType->evaluateForEmployee($employee);
+    expect($dailyEmployeeEval['rate_type'])->toBe('Daily')
+        ->and($dailyEmployeeEval['employee'])->toBe(650.00)
+        ->and($dailyEmployeeEval['employer'])->toBe(650.00);
+
+    // 4. Create a pending Monthly compensation (not yet approved) -> Should still use approved Daily package
+    $pendingMonthlyComp = \App\Models\EmployeeCompensation::create([
+        'employee_id' => $employee->id,
+        'type' => 'Monthly',
+        'basic' => 30000.00,
+        'allowance' => 2000.00,
+        'status' => \App\Models\EmployeeCompensation::STATUS_PENDING,
+    ]);
+
+    $employee->refresh();
+    expect($employee->latestApprovedCompensation()->id)->toBe($approvedDailyComp->id);
+    expect($employee->rate_type)->toBe('Daily');
+
+    // 5. Approve new Monthly compensation package -> latest approved package becomes Monthly
+    $approvedMonthlyComp = \App\Models\EmployeeCompensation::create([
+        'employee_id' => $employee->id,
+        'type' => 'Monthly',
+        'basic' => 30000.00,
+        'allowance' => 2000.00,
+        'status' => \App\Models\EmployeeCompensation::STATUS_ACTIVE,
+        'approved_by' => $this->admin->id,
+        'approved_at' => now(),
+    ]);
+
+    $employee->refresh();
+    expect($employee->latestApprovedCompensation()->id)->toBe($approvedMonthlyComp->id);
+    expect($employee->rate_type)->toBe('Monthly');
+
+    $monthlyEmployeeEval = $deductionType->evaluateForEmployee($employee);
+    expect($monthlyEmployeeEval['rate_type'])->toBe('Monthly')
+        ->and($monthlyEmployeeEval['employee'])->toBe(750.00)
+        ->and($monthlyEmployeeEval['employer'])->toBe(750.00);
+});
+
+test('test-formula endpoint evaluates RateType from request or employee context', function () {
+    // 1. Direct rate_type in request
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => "RateType == 'Daily' ? (Basic * 26) * 0.03 : Basic * 0.03",
+        'employer_formula' => "RateType == 'Daily' ? (Basic * 26) * 0.04 : Basic * 0.04",
+        'basic' => 1000.00,
+        'allowance' => 0.00,
+        'rate_type' => 'Daily',
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employee_result' => 780.00,
+        'employer_result' => 1040.00,
+    ]);
+
+    // 2. Via employee_id resolution
+    $employee = new \App\Models\Employee();
+    $employee->firstname = 'Maria';
+    $employee->lastname = 'Clara';
+    $employee->gender = 'F';
+    $employee->marital_status = 'SING';
+    $employee->birthdate = '1998-08-20';
+    $employee->religion = 'None';
+    $employee->current_address = '456 Test Ave';
+    $employee->permanent_address = '456 Test Ave';
+    $employee->educational_attainment = 'BD';
+    $employee->employment_status = 'REGU';
+    $employee->duty_status = 'ONDU';
+    $employee->employment_start_date = '2020-01-01';
+    $employee->created_by = $this->admin->id;
+    $employee->save();
+
+    \App\Models\EmployeeCompensation::create([
+        'employee_id' => $employee->id,
+        'type' => 'Daily',
+        'basic' => 1200.00,
+        'allowance' => 0.00,
+        'status' => \App\Models\EmployeeCompensation::STATUS_ACTIVE,
+        'approved_by' => $this->admin->id,
+        'approved_at' => now(),
+    ]);
+
+    $empResponse = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => "RateType == 'Daily' ? (Basic * 26) * 0.02 : Basic * 0.02",
+        'employer_formula' => "RateType == 'Daily' ? (Basic * 26) * 0.02 : Basic * 0.02",
+        'employee_id' => $employee->id,
+    ]);
+
+    $empResponse->assertOk();
+    // Basic = 1200, RateType = Daily -> (1200 * 26) * 0.02 = 624.00
+    $empResponse->assertJson([
+        'status' => 1,
+        'employee_result' => 624.00,
+        'employer_result' => 624.00,
+    ]);
 });

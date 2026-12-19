@@ -48,7 +48,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employeeFormula)) {
             try {
-                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100]);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly']);
             } catch (\Throwable $e) {
                 $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
@@ -56,7 +56,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employerFormula)) {
             try {
-                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100]);
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly']);
             } catch (\Throwable $e) {
                 $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
             }
@@ -112,7 +112,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employeeFormula)) {
             try {
-                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100]);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly']);
             } catch (\Throwable $e) {
                 $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
@@ -120,7 +120,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employerFormula)) {
             try {
-                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100]);
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly']);
             } catch (\Throwable $e) {
                 $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
             }
@@ -160,15 +160,31 @@ class DeductionTypeController extends Controller
             'employer_formula' => ['nullable', 'string', 'max:5000'],
             'basic' => ['nullable', 'numeric'],
             'allowance' => ['nullable', 'numeric'],
+            'rate_type' => ['nullable', 'string'],
+            'employee_id' => ['nullable', 'exists:employees,id'],
         ]);
 
         $basic = (float) $request->input('basic', 0.0);
         $allowance = (float) $request->input('allowance', 0.0);
+        $rateType = $request->input('rate_type');
+
+        if (empty($rateType) && $request->filled('employee_id')) {
+            $employee = \App\Models\Employee::find($request->input('employee_id'));
+            $comp = $employee?->latestApprovedCompensation();
+            if ($comp) {
+                $rateType = $comp->type;
+                if (!$request->has('basic')) $basic = (float) $comp->basic;
+                if (!$request->has('allowance')) $allowance = (float) ($comp->allowance ?? 0.0);
+            }
+        }
+
+        $rateType = $rateType ?: 'Monthly';
         $engine = new \ScriptLite\Engine();
 
         $data = [
             'Basic' => $basic,
             'Allowance' => $allowance,
+            'RateType' => $rateType,
         ];
 
         $response = [

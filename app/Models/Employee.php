@@ -356,6 +356,24 @@ class Employee extends Model
         return $this->hasOne(EmployeeCompensation::class, 'employee_id')->where('status', EmployeeCompensation::STATUS_ACTIVE);
     }
 
+    public function latestApprovedCompensation(): ?EmployeeCompensation
+    {
+        return $this->activeCompensation 
+            ?? $this->compensations()
+                ->where(function ($query) {
+                    $query->where('status', EmployeeCompensation::STATUS_ACTIVE)
+                          ->orWhereNotNull('approved_at');
+                })
+                ->orderByDesc('approved_at')
+                ->orderByDesc('id')
+                ->first();
+    }
+
+    public function getRateTypeAttribute(): string
+    {
+        return $this->latestApprovedCompensation()?->type ?? EmployeeCompensation::TYPE_MONTHLY;
+    }
+
     public function deductions()
     {
         return $this->hasMany(EmployeeDeduction::class, 'employee_id')->orderBy('id', 'desc');

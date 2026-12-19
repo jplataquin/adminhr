@@ -71,14 +71,14 @@
                                         <label for="employee_formula" class="form-label small font-weight-bold">Employee Formula (ScriptLite)</label>
                                         <textarea class="form-control font-monospace @error('employee_formula') is-invalid @enderror" id="employee_formula" name="employee_formula" rows="3" placeholder="e.g. Basic * 0.05 / 2">{{ old('employee_formula') }}</textarea>
                                         <div class="form-text small text-muted">
-                                            Calculates employee share. Variables: <code>Basic</code>, <code>Allowance</code>.
+                                            Calculates employee share. Variables: <code>Basic</code>, <code>Allowance</code>, <code>RateType</code>.
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="employer_formula" class="form-label small font-weight-bold">Employer Formula (ScriptLite)</label>
                                         <textarea class="form-control font-monospace @error('employer_formula') is-invalid @enderror" id="employer_formula" name="employer_formula" rows="3" placeholder="e.g. Basic * 0.095 / 2">{{ old('employer_formula') }}</textarea>
                                         <div class="form-text small text-muted">
-                                            Calculates employer counterpart. Variables: <code>Basic</code>, <code>Allowance</code>.
+                                            Calculates employer counterpart. Variables: <code>Basic</code>, <code>Allowance</code>, <code>RateType</code>.
                                         </div>
                                     </div>
                                 </div>
@@ -123,13 +123,20 @@
                     </p>
 
                     <div class="row g-3 mb-3">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label for="test_basic" class="form-label small fw-bold">Sample Basic Salary (₱)</label>
                             <input type="number" id="test_basic" class="form-control" value="25000" step="0.01" min="0">
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label for="test_allowance" class="form-label small fw-bold">Sample Allowance (₱)</label>
                             <input type="number" id="test_allowance" class="form-control" value="2000" step="0.01" min="0">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="test_rate_type" class="form-label small fw-bold">Sample Rate Type</label>
+                            <select id="test_rate_type" class="form-select">
+                                <option value="Monthly" selected>Monthly</option>
+                                <option value="Daily">Daily</option>
+                            </select>
                         </div>
                     </div>
 
@@ -211,6 +218,7 @@
                         employer_formula: document.getElementById('modal_employer_formula').value,
                         basic: document.getElementById('test_basic').value || 0,
                         allowance: document.getElementById('test_allowance').value || 0,
+                        rate_type: document.getElementById('test_rate_type').value || 'Monthly',
                         _token: '{{ csrf_token() }}'
                     };
 

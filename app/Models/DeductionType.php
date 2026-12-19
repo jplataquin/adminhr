@@ -79,38 +79,106 @@ class DeductionType extends Model
         return $query->orderBy('priority', 'asc')->orderBy('name', 'asc');
     }
 
-    public function evaluateEmployeeFormula(float $basic = 0.0, float $allowance = 0.0, ?\ScriptLite\Engine $engine = null): float
-    {
+    public function evaluateEmployeeFormula(
+        float $basic = 0.0,
+        float $allowance = 0.0,
+        string|Employee|EmployeeCompensation|\ScriptLite\Engine|null $rateType = 'Monthly',
+        ?\ScriptLite\Engine $engine = null
+    ): float {
         if (empty($this->employee_formula)) {
             return 0.0;
+        }
+
+        $actualRateType = 'Monthly';
+
+        if ($rateType instanceof \ScriptLite\Engine) {
+            $engine = $rateType;
+        } elseif ($rateType instanceof Employee) {
+            $latest = $rateType->latestApprovedCompensation();
+            $actualRateType = $latest ? $latest->type : 'Monthly';
+            if ($basic === 0.0 && $latest) {
+                $basic = (float) $latest->basic;
+            }
+            if ($allowance === 0.0 && $latest && $latest->allowance) {
+                $allowance = (float) $latest->allowance;
+            }
+        } elseif ($rateType instanceof EmployeeCompensation) {
+            $actualRateType = $rateType->type;
+        } elseif (is_string($rateType) && !empty($rateType)) {
+            $actualRateType = $rateType;
         }
 
         $engine = $engine ?? new \ScriptLite\Engine();
         $result = $engine->eval($this->employee_formula, [
             'Basic' => $basic,
             'Allowance' => $allowance,
+            'RateType' => $actualRateType,
         ]);
 
         return is_numeric($result) ? (float) $result : 0.0;
     }
 
-    public function evaluateEmployerFormula(float $basic = 0.0, float $allowance = 0.0, ?\ScriptLite\Engine $engine = null): float
-    {
+    public function evaluateEmployerFormula(
+        float $basic = 0.0,
+        float $allowance = 0.0,
+        string|Employee|EmployeeCompensation|\ScriptLite\Engine|null $rateType = 'Monthly',
+        ?\ScriptLite\Engine $engine = null
+    ): float {
         if (empty($this->employer_formula)) {
             return 0.0;
+        }
+
+        $actualRateType = 'Monthly';
+
+        if ($rateType instanceof \ScriptLite\Engine) {
+            $engine = $rateType;
+        } elseif ($rateType instanceof Employee) {
+            $latest = $rateType->latestApprovedCompensation();
+            $actualRateType = $latest ? $latest->type : 'Monthly';
+            if ($basic === 0.0 && $latest) {
+                $basic = (float) $latest->basic;
+            }
+            if ($allowance === 0.0 && $latest && $latest->allowance) {
+                $allowance = (float) $latest->allowance;
+            }
+        } elseif ($rateType instanceof EmployeeCompensation) {
+            $actualRateType = $rateType->type;
+        } elseif (is_string($rateType) && !empty($rateType)) {
+            $actualRateType = $rateType;
         }
 
         $engine = $engine ?? new \ScriptLite\Engine();
         $result = $engine->eval($this->employer_formula, [
             'Basic' => $basic,
             'Allowance' => $allowance,
+            'RateType' => $actualRateType,
         ]);
 
         return is_numeric($result) ? (float) $result : 0.0;
     }
 
-    public function evaluateFormula(float $basic = 0.0, float $allowance = 0.0, ?\ScriptLite\Engine $engine = null): float
+    public function evaluateFormula(
+        float $basic = 0.0,
+        float $allowance = 0.0,
+        string|Employee|EmployeeCompensation|\ScriptLite\Engine|null $rateType = 'Monthly',
+        ?\ScriptLite\Engine $engine = null
+    ): float {
+        return $this->evaluateEmployeeFormula($basic, $allowance, $rateType, $engine);
+    }
+
+    public function evaluateForEmployee(Employee $employee, ?\ScriptLite\Engine $engine = null): array
     {
-        return $this->evaluateEmployeeFormula($basic, $allowance, $engine);
+        $comp = $employee->latestApprovedCompensation();
+        $basic = $comp ? (float) $comp->basic : 0.0;
+        $allowance = $comp && $comp->allowance ? (float) $comp->allowance : 0.0;
+        $rateType = $comp ? $comp->type : 'Monthly';
+
+        return [
+            'employee' => $this->evaluateEmployeeFormula($basic, $allowance, $rateType, $engine),
+            'employer' => $this->evaluateEmployerFormula($basic, $allowance, $rateType, $engine),
+            'rate_type' => $rateType,
+            'basic' => $basic,
+            'allowance' => $allowance,
+        ];
     }
 }
