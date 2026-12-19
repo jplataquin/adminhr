@@ -264,4 +264,15 @@ test('employee display view renders Deductions tab and separated amounts', funct
     $response->assertSee('Total EE:');
     $response->assertSee('Total ER:');
     $response->assertSee('Add Deduction');
+
+    // Assert Add Employee Deduction modal fields are one row each (col-12)
+    $response->assertSee('createDeductionModal');
+    $response->assertSee('Add Employee Deduction');
+    $content = $response->getContent();
+    expect($content)->toMatch('/<div class="col-12">\s*<label for="deduction_amount_employee"/');
+    expect($content)->toMatch('/<div class="col-12">\s*<label for="deduction_amount_employer"/');
+    expect($content)->toMatch('/<div class="col-12">\s*<label for="deduction_status"/');
+    expect($content)->toMatch('/<div class="col-12">\s*<label for="edit_deduction_amount_employee"/');
+    expect($content)->toMatch('/<div class="col-12">\s*<label for="edit_deduction_amount_employer"/');
+    expect($content)->toMatch('/<div class="col-12">\s*<label for="edit_deduction_status"/');
 });

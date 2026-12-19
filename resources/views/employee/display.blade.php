@@ -1128,17 +1128,17 @@
                                 <input type="text" id="deduction_custom_type" name="custom_type" class="form-control" placeholder="e.g. Uniform Deposit, Laptop Loan">
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12">
                                 <label for="deduction_amount_employee" class="form-label small fw-bold">Employee Share (₱) <span class="text-danger">*</span></label>
                                 <input type="number" id="deduction_amount_employee" name="amount_employee" class="form-control" step="0.01" min="0" placeholder="0.00" required>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12">
                                 <label for="deduction_amount_employer" class="form-label small fw-bold">Employer Share (₱)</label>
                                 <input type="number" id="deduction_amount_employer" name="amount_employer" class="form-control" step="0.01" min="0" placeholder="0.00" value="0.00">
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12">
                                 <label for="deduction_status" class="form-label small fw-bold">Status <span class="text-danger">*</span></label>
                                 <select id="deduction_status" name="status" class="form-select" required>
                                     <option value="Active" selected>Active</option>
@@ -1191,17 +1191,17 @@
                                 <input type="text" id="edit_deduction_type" name="type" class="form-control" required>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12">
                                 <label for="edit_deduction_amount_employee" class="form-label small fw-bold">Employee Share (₱) <span class="text-danger">*</span></label>
                                 <input type="number" id="edit_deduction_amount_employee" name="amount_employee" class="form-control" step="0.01" min="0" placeholder="0.00" required>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12">
                                 <label for="edit_deduction_amount_employer" class="form-label small fw-bold">Employer Share (₱)</label>
                                 <input type="number" id="edit_deduction_amount_employer" name="amount_employer" class="form-control" step="0.01" min="0" placeholder="0.00">
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-12">
                                 <label for="edit_deduction_status" class="form-label small fw-bold">Status <span class="text-danger">*</span></label>
                                 <select id="edit_deduction_status" name="status" class="form-select" required>
                                     <option value="Active">Active</option>
