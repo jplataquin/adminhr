@@ -118,6 +118,8 @@
                                     <td class="text-center">
                                         <div class="btn-group btn-group-sm">
                                             <button type="button" class="btn btn-outline-secondary view-compensation-btn"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editCompensationModal"
                                                 data-id="{{ $comp->id }}"
                                                 data-type="{{ $comp->type }}"
                                                 data-basic="{{ $comp->basic }}"
@@ -132,6 +134,8 @@
                                             </button>
                                             @if($comp->status === 'PEND' || $comp->status === \App\Models\EmployeeCompensation::STATUS_PENDING)
                                                 <button type="button" class="btn btn-outline-primary edit-compensation-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#editCompensationModal"
                                                     data-id="{{ $comp->id }}"
                                                     data-type="{{ $comp->type }}"
                                                     data-basic="{{ $comp->basic }}"
@@ -230,6 +234,8 @@
                                     <td>{{ $deduction->created_at ? $deduction->created_at->format('M d, Y') : '-' }}</td>
                                     <td class="text-center">
                                         <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 edit-deduction-btn" 
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editDeductionModal"
                                             data-id="{{ $deduction->id }}"
                                             data-type="{{ $deduction->type }}"
                                             data-deduction-type-id="{{ $deduction->deduction_type_id }}"
@@ -580,7 +586,6 @@
 
         // Compensation Modal Handlers (View & Edit Modes)
         const editCompensationModalEl = document.getElementById('editCompensationModal');
-        const editCompensationModal = editCompensationModalEl ? new bootstrap.Modal(editCompensationModalEl) : null;
         const editCompensationModalLabel = document.getElementById('editCompensationModalLabel');
         const saveEditCompensationBtn = document.getElementById('saveEditCompensationBtn');
         const editModalCancelBtn = document.getElementById('editModalCancelBtn');
@@ -653,8 +658,8 @@
                 deductionCheckboxes.forEach(cb => { cb.disabled = false; });
             }
 
-            if (editCompensationModal) {
-                editCompensationModal.show();
+            if (window.bootstrap?.Modal && editCompensationModalEl) {
+                window.bootstrap.Modal.getOrCreateInstance(editCompensationModalEl).show();
             }
         }
 
@@ -811,8 +816,9 @@
                 }
 
                 const editModalEl = document.getElementById('editDeductionModal');
-                const modal = bootstrap.Modal.getOrCreateInstance(editModalEl);
-                modal.show();
+                if (window.bootstrap?.Modal && editModalEl) {
+                    window.bootstrap.Modal.getOrCreateInstance(editModalEl).show();
+                }
             });
         });
 

@@ -443,10 +443,11 @@ test('compensation table shows edit button only for pending packages and view bu
     $response = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
     $response->assertOk();
 
-    // Both should have View button
+    // Both should have View button with data-bs-toggle modal
     $response->assertSee('view-compensation-btn');
     $response->assertSee("data-id=\"{$pendingComp->id}\"", false);
     $response->assertSee("data-id=\"{$activeComp->id}\"", false);
+    $response->assertSee('data-bs-target="#editCompensationModal"', false);
 
     // Pending should have Edit button
     $response->assertSee('edit-compensation-btn');
@@ -456,11 +457,12 @@ test('compensation table shows edit button only for pending packages and view bu
     expect($content)->toMatch('/edit-compensation-btn[^>]*data-id="' . $pendingComp->id . '"/');
     expect($content)->not->toMatch('/edit-compensation-btn[^>]*data-id="' . $activeComp->id . '"/');
 
-    // Assert modal view mode JavaScript logic is present
+    // Assert modal view mode JavaScript logic is present and safe from bare bootstrap reference errors
     $response->assertSee('openCompensationModal');
     $response->assertSee('isViewMode');
     $response->assertSee('View Compensation Package');
     $response->assertSee('saveEditCompensationBtn');
+    $response->assertDontSee('new bootstrap.Modal');
 });
 
 test('api rejects update for non-pending compensation package', function () {
