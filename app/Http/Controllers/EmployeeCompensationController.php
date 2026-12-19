@@ -102,6 +102,13 @@ class EmployeeCompensationController extends Controller
             ]);
         }
 
+        if ($compensation->status !== EmployeeCompensation::STATUS_PENDING) {
+            return response()->json([
+                'status' => -1,
+                'message' => 'Only pending compensation packages can be edited.',
+            ]);
+        }
+
         $compensation->type = $request->input('type');
         $compensation->basic = $request->input('basic');
         $compensation->basic_notes = $request->input('basic_notes');

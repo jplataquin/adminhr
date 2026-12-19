@@ -420,3 +420,69 @@ test('compensation views render deduction types checkboxes and badges', function
     $employeeTableResponse->assertSee('text-nowrap', false);
     $employeeTableResponse->assertSee('width: max-content; min-width: 100%;', false);
 });
+
+test('compensation table shows edit button only for pending packages and view button opens modal in view mode', function () {
+    // 1. Create a pending compensation
+    $pendingComp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 40000.00,
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    // 2. Create an active compensation for the same employee
+    $activeComp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Daily',
+        'basic' => 1200.00,
+        'status' => 'ACTV',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
+    $response->assertOk();
+
+    // Both should have View button
+    $response->assertSee('view-compensation-btn');
+    $response->assertSee("data-id=\"{$pendingComp->id}\"", false);
+    $response->assertSee("data-id=\"{$activeComp->id}\"", false);
+
+    // Pending should have Edit button
+    $response->assertSee('edit-compensation-btn');
+
+    // Check that edit-compensation-btn has pendingComp data-id but NOT activeComp data-id
+    $content = $response->getContent();
+    expect($content)->toMatch('/edit-compensation-btn[^>]*data-id="' . $pendingComp->id . '"/');
+    expect($content)->not->toMatch('/edit-compensation-btn[^>]*data-id="' . $activeComp->id . '"/');
+
+    // Assert modal view mode JavaScript logic is present
+    $response->assertSee('openCompensationModal');
+    $response->assertSee('isViewMode');
+    $response->assertSee('View Compensation Package');
+    $response->assertSee('saveEditCompensationBtn');
+});
+
+test('api rejects update for non-pending compensation package', function () {
+    $activeComp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 30000.00,
+        'status' => 'ACTV',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/compensation/update', [
+        'id' => $activeComp->id,
+        'type' => 'Monthly',
+        'basic' => 35000.00,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => -1,
+        'message' => 'Only pending compensation packages can be edited.',
+    ]);
+
+    expect((float) $activeComp->fresh()->basic)->toBe(30000.00);
+});

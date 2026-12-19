@@ -117,10 +117,7 @@
                                     <td>{{ $comp->created_at ? $comp->created_at->format('M d, Y') : '-' }}</td>
                                     <td class="text-center">
                                         <div class="btn-group btn-group-sm">
-                                            <a href="/review/employee-compensation/{{ $comp->id }}" class="btn btn-outline-secondary">
-                                                <i class="bi bi-eye"></i> View
-                                            </a>
-                                            <button type="button" class="btn btn-outline-primary edit-compensation-btn"
+                                            <button type="button" class="btn btn-outline-secondary view-compensation-btn"
                                                 data-id="{{ $comp->id }}"
                                                 data-type="{{ $comp->type }}"
                                                 data-basic="{{ $comp->basic }}"
@@ -129,9 +126,25 @@
                                                 data-allowance-notes="{{ $comp->allowance_notes }}"
                                                 data-overtime="{{ $comp->overtime ? '1' : '0' }}"
                                                 data-package-notes="{{ $comp->package_notes }}"
-                                                data-deduction-types="{{ json_encode($comp->deductionTypes->pluck('id')) }}">
-                                                <i class="bi bi-pencil-square"></i> Edit
+                                                data-deduction-types="{{ json_encode($comp->deductionTypes->pluck('id')) }}"
+                                                data-status="{{ $comp->status }}">
+                                                <i class="bi bi-eye"></i> View
                                             </button>
+                                            @if($comp->status === 'PEND' || $comp->status === \App\Models\EmployeeCompensation::STATUS_PENDING)
+                                                <button type="button" class="btn btn-outline-primary edit-compensation-btn"
+                                                    data-id="{{ $comp->id }}"
+                                                    data-type="{{ $comp->type }}"
+                                                    data-basic="{{ $comp->basic }}"
+                                                    data-basic-notes="{{ $comp->basic_notes }}"
+                                                    data-allowance="{{ $comp->allowance }}"
+                                                    data-allowance-notes="{{ $comp->allowance_notes }}"
+                                                    data-overtime="{{ $comp->overtime ? '1' : '0' }}"
+                                                    data-package-notes="{{ $comp->package_notes }}"
+                                                    data-deduction-types="{{ json_encode($comp->deductionTypes->pluck('id')) }}"
+                                                    data-status="{{ $comp->status }}">
+                                                    <i class="bi bi-pencil-square"></i> Edit
+                                                </button>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -565,45 +578,95 @@
             };
         }
 
-        // Edit Compensation Handlers
+        // Compensation Modal Handlers (View & Edit Modes)
         const editCompensationModalEl = document.getElementById('editCompensationModal');
         const editCompensationModal = editCompensationModalEl ? new bootstrap.Modal(editCompensationModalEl) : null;
+        const editCompensationModalLabel = document.getElementById('editCompensationModalLabel');
+        const saveEditCompensationBtn = document.getElementById('saveEditCompensationBtn');
+        const editModalCancelBtn = document.getElementById('editModalCancelBtn');
+        const editCompStatusBadge = document.getElementById('edit_comp_status_badge');
+
+        function openCompensationModal(btn, isViewMode = false) {
+            const id = btn.getAttribute('data-id');
+            const type = btn.getAttribute('data-type');
+            const basic = btn.getAttribute('data-basic');
+            const basicNotes = btn.getAttribute('data-basic-notes');
+            const allowance = btn.getAttribute('data-allowance');
+            const allowanceNotes = btn.getAttribute('data-allowance-notes');
+            const overtime = btn.getAttribute('data-overtime') === '1';
+            const packageNotes = btn.getAttribute('data-package-notes');
+            const status = btn.getAttribute('data-status');
+            let deductionTypeIds = [];
+            try {
+                deductionTypeIds = JSON.parse(btn.getAttribute('data-deduction-types') || '[]');
+            } catch (e) {
+                deductionTypeIds = [];
+            }
+
+            document.getElementById('edit_comp_id').value = id;
+            document.getElementById('edit_comp_type').value = type;
+            document.getElementById('edit_comp_basic').value = basic;
+            document.getElementById('edit_comp_basic_notes').value = basicNotes || '';
+            document.getElementById('edit_comp_allowance').value = allowance || '';
+            document.getElementById('edit_comp_allowance_notes').value = allowanceNotes || '';
+            document.getElementById('edit_comp_overtime').checked = overtime;
+            document.getElementById('edit_comp_package_notes').value = packageNotes || '';
+
+            document.querySelectorAll('.edit-comp-deduction-type-checkbox').forEach(cb => {
+                cb.checked = deductionTypeIds.includes(parseInt(cb.value));
+            });
+
+            updateEditTotalGross();
+
+            const formInputs = [
+                document.getElementById('edit_comp_type'),
+                document.getElementById('edit_comp_basic'),
+                document.getElementById('edit_comp_basic_notes'),
+                document.getElementById('edit_comp_allowance'),
+                document.getElementById('edit_comp_allowance_notes'),
+                document.getElementById('edit_comp_overtime'),
+                document.getElementById('edit_comp_package_notes'),
+            ];
+            const deductionCheckboxes = document.querySelectorAll('.edit-comp-deduction-type-checkbox');
+
+            if (isViewMode) {
+                if (editCompensationModalLabel) editCompensationModalLabel.textContent = 'View Compensation Package';
+                if (saveEditCompensationBtn) saveEditCompensationBtn.classList.add('d-none');
+                if (editModalCancelBtn) editModalCancelBtn.textContent = 'Close';
+                if (editCompStatusBadge && status) {
+                    editCompStatusBadge.textContent = status;
+                    let badgeClass = 'bg-secondary';
+                    if (status === 'ACTV') badgeClass = 'bg-success';
+                    else if (status === 'PEND') badgeClass = 'bg-warning text-dark';
+                    else if (status === 'REJC') badgeClass = 'bg-danger';
+                    editCompStatusBadge.className = 'badge ms-2 ' + badgeClass;
+                    editCompStatusBadge.classList.remove('d-none');
+                }
+                formInputs.forEach(input => { if (input) input.disabled = true; });
+                deductionCheckboxes.forEach(cb => { cb.disabled = true; });
+            } else {
+                if (editCompensationModalLabel) editCompensationModalLabel.textContent = 'Edit Compensation Package';
+                if (saveEditCompensationBtn) saveEditCompensationBtn.classList.remove('d-none');
+                if (editModalCancelBtn) editModalCancelBtn.textContent = 'Cancel';
+                if (editCompStatusBadge) editCompStatusBadge.classList.add('d-none');
+                formInputs.forEach(input => { if (input) input.disabled = false; });
+                deductionCheckboxes.forEach(cb => { cb.disabled = false; });
+            }
+
+            if (editCompensationModal) {
+                editCompensationModal.show();
+            }
+        }
+
+        document.querySelectorAll('.view-compensation-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                openCompensationModal(this, true);
+            });
+        });
 
         document.querySelectorAll('.edit-compensation-btn').forEach(btn => {
             btn.addEventListener('click', function () {
-                const id = this.getAttribute('data-id');
-                const type = this.getAttribute('data-type');
-                const basic = this.getAttribute('data-basic');
-                const basicNotes = this.getAttribute('data-basic-notes');
-                const allowance = this.getAttribute('data-allowance');
-                const allowanceNotes = this.getAttribute('data-allowance-notes');
-                const overtime = this.getAttribute('data-overtime') === '1';
-                const packageNotes = this.getAttribute('data-package-notes');
-                let deductionTypeIds = [];
-                try {
-                    deductionTypeIds = JSON.parse(this.getAttribute('data-deduction-types') || '[]');
-                } catch (e) {
-                    deductionTypeIds = [];
-                }
-
-                document.getElementById('edit_comp_id').value = id;
-                document.getElementById('edit_comp_type').value = type;
-                document.getElementById('edit_comp_basic').value = basic;
-                document.getElementById('edit_comp_basic_notes').value = basicNotes || '';
-                document.getElementById('edit_comp_allowance').value = allowance || '';
-                document.getElementById('edit_comp_allowance_notes').value = allowanceNotes || '';
-                document.getElementById('edit_comp_overtime').checked = overtime;
-                document.getElementById('edit_comp_package_notes').value = packageNotes || '';
-
-                document.querySelectorAll('.edit-comp-deduction-type-checkbox').forEach(cb => {
-                    cb.checked = deductionTypeIds.includes(parseInt(cb.value));
-                });
-
-                updateEditTotalGross();
-
-                if (editCompensationModal) {
-                    editCompensationModal.show();
-                }
+                openCompensationModal(this, false);
             });
         });
 
@@ -611,6 +674,10 @@
         if (editCompensationForm) {
             editCompensationForm.onsubmit = (e) => {
                 e.preventDefault();
+
+                if (saveEditCompensationBtn && saveEditCompensationBtn.classList.contains('d-none')) {
+                    return false;
+                }
 
                 const selectedDeductionTypeIds = [];
                 document.querySelectorAll('.edit-comp-deduction-type-checkbox:checked').forEach(cb => {
@@ -931,7 +998,10 @@
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editCompensationModalLabel">Edit Compensation Package</h5>
+                    <div class="d-flex align-items-center">
+                        <h5 class="modal-title mb-0" id="editCompensationModalLabel">Edit Compensation Package</h5>
+                        <span id="edit_comp_status_badge" class="badge ms-2 d-none"></span>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form id="editCompensationForm">
@@ -1015,7 +1085,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" id="editModalCancelBtn">Cancel</button>
                         <button type="submit" class="btn btn-primary btn-sm" id="saveEditCompensationBtn">Save Changes</button>
                     </div>
                 </form>
