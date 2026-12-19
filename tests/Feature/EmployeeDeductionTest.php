@@ -276,3 +276,62 @@ test('employee display view renders Deductions tab and separated amounts', funct
     expect($content)->toMatch('/<div class="col-12">\s*<label for="edit_deduction_amount_employer"/');
     expect($content)->toMatch('/<div class="col-12">\s*<label for="edit_deduction_status"/');
 });
+
+test('options in employee deduction pull strictly from active list of master data deduction types', function () {
+    // 1. Create active deduction type
+    $activeType = DeductionType::create([
+        'name' => 'Active Medical Insurance',
+        'type' => 'Statutory',
+        'priority' => 1,
+        'is_active' => true,
+    ]);
+
+    // 2. Create inactive deduction type
+    $inactiveType = DeductionType::create([
+        'name' => 'Deprecated Uniform Deduction',
+        'type' => 'Internal',
+        'priority' => 2,
+        'is_active' => false,
+    ]);
+
+    // 3. Create soft-deleted deduction type
+    $deletedType = DeductionType::create([
+        'name' => 'Deleted Old Fee',
+        'type' => 'Internal',
+        'priority' => 3,
+        'is_active' => true,
+    ]);
+    $deletedType->delete();
+
+    // 4. Request employee display view
+    $response = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
+    $response->assertOk();
+
+    // The active type MUST be present in the options
+    $response->assertSee('Active Medical Insurance');
+    $response->assertSee("data-name=\"{$activeType->name}\"", false);
+
+    // Inactive and deleted types MUST NOT be present in the options
+    $response->assertDontSee('Deprecated Uniform Deduction');
+    $response->assertDontSee("data-name=\"{$inactiveType->name}\"", false);
+    $response->assertDontSee('Deleted Old Fee');
+    $response->assertDontSee("data-name=\"{$deletedType->name}\"", false);
+
+    // Custom option MUST NOT be in the deduction type select options
+    $content = $response->getContent();
+    expect($content)->not->toContain('<option value="custom">');
+
+    // 5. API rejects creating employee deduction with inactive deduction type id
+    $apiResponse = $this->actingAs($this->user)->postJson('/api/employee/deduction/create', [
+        'employee_id' => $this->employee->id,
+        'deduction_type_id' => $inactiveType->id,
+        'amount_employee' => 100.00,
+    ]);
+    $apiResponse->assertOk();
+    $apiResponse->assertJson([
+        'status' => -2,
+        'data' => [
+            'deduction_type_id' => ['The selected deduction type is invalid or inactive.'],
+        ],
+    ]);
+});

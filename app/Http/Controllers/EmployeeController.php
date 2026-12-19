@@ -56,6 +56,24 @@ class EmployeeController extends Controller
         $compensations = $employee->compensations()->with(['creator', 'approver', 'rejecter', 'deductionTypes'])->get();
         $deductions = $employee->deductions()->with(['deductionType', 'creator'])->get();
         $deductionTypes = DeductionType::active()->ordered()->get();
+        $latestComp = $employee->latestApprovedCompensation();
+
+        foreach ($deductionTypes as $dt) {
+            if (!empty($dt->employee_formula)) {
+                $dt->calculated_employee_amount = $dt->evaluateEmployeeFormula(
+                    $latestComp ? (float) $latestComp->basic : 0.0,
+                    $latestComp && $latestComp->allowance ? (float) $latestComp->allowance : 0.0,
+                    $latestComp ? $latestComp->type : 'Monthly'
+                );
+            }
+            if (!empty($dt->employer_formula)) {
+                $dt->calculated_employer_amount = $dt->evaluateEmployerFormula(
+                    $latestComp ? (float) $latestComp->basic : 0.0,
+                    $latestComp && $latestComp->allowance ? (float) $latestComp->allowance : 0.0,
+                    $latestComp ? $latestComp->type : 'Monthly'
+                );
+            }
+        }
 
         return view('employee/display',[
             'employee'                   => $employee,

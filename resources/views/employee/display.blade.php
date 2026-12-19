@@ -724,20 +724,21 @@
             };
         }
 
-        // Deduction Type Dropdown Handler (Toggle Custom Field)
+        // Deduction Type Dropdown Handler (Auto-fill Amounts from Selected Master Data Type)
         const deductionTypeIdSelect = document.getElementById('deduction_type_id');
-        const customTypeContainer = document.getElementById('custom_type_container');
-        const customTypeInput = document.getElementById('deduction_custom_type');
-        if (deductionTypeIdSelect && customTypeContainer) {
+        if (deductionTypeIdSelect) {
             deductionTypeIdSelect.addEventListener('change', function() {
-                if (this.value === 'custom') {
-                    customTypeContainer.style.display = 'block';
-                    if (customTypeInput) customTypeInput.required = true;
-                } else {
-                    customTypeContainer.style.display = 'none';
-                    if (customTypeInput) {
-                        customTypeInput.required = false;
-                        customTypeInput.value = '';
+                const opt = this.options[this.selectedIndex];
+                if (opt) {
+                    const amountEe = opt.getAttribute('data-amount-employee');
+                    const amountEr = opt.getAttribute('data-amount-employer');
+                    const empShareInput = document.getElementById('deduction_amount_employee');
+                    const erShareInput = document.getElementById('deduction_amount_employer');
+                    if (amountEe !== null && amountEe !== undefined && amountEe !== '') {
+                        if (empShareInput) empShareInput.value = parseFloat(amountEe).toFixed(2);
+                    }
+                    if (amountEr !== null && amountEr !== undefined && amountEr !== '') {
+                        if (erShareInput) erShareInput.value = parseFloat(amountEr).toFixed(2);
                     }
                 }
             });
@@ -749,15 +750,9 @@
             createDeductionForm.onsubmit = (e) => {
                 e.preventDefault();
 
-                let deductionTypeId = document.getElementById('deduction_type_id').value;
-                let deductionType = '';
-                if (deductionTypeId === 'custom') {
-                    deductionType = document.getElementById('deduction_custom_type').value.trim();
-                    deductionTypeId = null;
-                } else {
-                    const selectedOption = deductionTypeIdSelect.options[deductionTypeIdSelect.selectedIndex];
-                    deductionType = selectedOption ? (selectedOption.getAttribute('data-name') || selectedOption.text) : '';
-                }
+                const deductionTypeId = document.getElementById('deduction_type_id').value;
+                const selectedOption = deductionTypeIdSelect ? deductionTypeIdSelect.options[deductionTypeIdSelect.selectedIndex] : null;
+                const deductionType = selectedOption ? (selectedOption.getAttribute('data-name') || selectedOption.text) : '';
 
                 const formData = {
                     employee_id: {{ $employee->id }},
@@ -1114,18 +1109,18 @@
                                 <label for="deduction_type_id" class="form-label small fw-bold">Deduction Type <span class="text-danger">*</span></label>
                                 <select id="deduction_type_id" name="deduction_type_id" class="form-select" required>
                                     <option value="" disabled selected>-- Select Deduction Type --</option>
-                                    @if(isset($deductionTypes))
-                                        @foreach($deductionTypes as $dt)
-                                            <option value="{{ $dt->id }}" data-name="{{ $dt->name }}">{{ $dt->name }}</option>
-                                        @endforeach
-                                    @endif
-                                    <option value="custom">Other / Custom Type</option>
+                                    @php
+                                        $activeDeductionTypes = isset($deductionTypes) ? $deductionTypes : \App\Models\DeductionType::active()->ordered()->get();
+                                    @endphp
+                                    @foreach($activeDeductionTypes as $dt)
+                                        <option value="{{ $dt->id }}" 
+                                            data-name="{{ $dt->name }}"
+                                            @if(isset($dt->calculated_employee_amount)) data-amount-employee="{{ number_format($dt->calculated_employee_amount, 2, '.', '') }}" @endif
+                                            @if(isset($dt->calculated_employer_amount)) data-amount-employer="{{ number_format($dt->calculated_employer_amount, 2, '.', '') }}" @endif>
+                                            {{ $dt->name }}
+                                        </option>
+                                    @endforeach
                                 </select>
-                            </div>
-
-                            <div class="col-12" id="custom_type_container" style="display: none;">
-                                <label for="deduction_custom_type" class="form-label small fw-bold">Custom Type Name <span class="text-danger">*</span></label>
-                                <input type="text" id="deduction_custom_type" name="custom_type" class="form-control" placeholder="e.g. Uniform Deposit, Laptop Loan">
                             </div>
 
                             <div class="col-12">
@@ -1175,20 +1170,14 @@
                     <div class="modal-body p-4">
                         <div class="row g-3">
                             <div class="col-12">
-                                <label for="edit_deduction_type_id" class="form-label small fw-bold">Deduction Type</label>
-                                <select id="edit_deduction_type_id" name="deduction_type_id" class="form-select">
-                                    <option value="">-- Custom / Retain Current --</option>
-                                    @if(isset($deductionTypes))
-                                        @foreach($deductionTypes as $dt)
-                                            <option value="{{ $dt->id }}" data-name="{{ $dt->name }}">{{ $dt->name }}</option>
-                                        @endforeach
-                                    @endif
+                                <label for="edit_deduction_type_id" class="form-label small fw-bold">Deduction Type <span class="text-danger">*</span></label>
+                                <select id="edit_deduction_type_id" name="deduction_type_id" class="form-select" required>
+                                    <option value="" disabled>-- Select Deduction Type --</option>
+                                    @foreach($activeDeductionTypes as $dt)
+                                        <option value="{{ $dt->id }}" data-name="{{ $dt->name }}">{{ $dt->name }}</option>
+                                    @endforeach
                                 </select>
-                            </div>
-
-                            <div class="col-12">
-                                <label for="edit_deduction_type" class="form-label small fw-bold">Type Label <span class="text-danger">*</span></label>
-                                <input type="text" id="edit_deduction_type" name="type" class="form-control" required>
+                                <input type="hidden" id="edit_deduction_type" name="type">
                             </div>
 
                             <div class="col-12">

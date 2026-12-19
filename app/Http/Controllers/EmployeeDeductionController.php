@@ -43,9 +43,16 @@ class EmployeeDeductionController extends Controller
         $type = $request->input('type');
         $deductionTypeId = $request->input('deduction_type_id');
 
-        if (empty($type) && !empty($deductionTypeId)) {
-            $deductionType = DeductionType::find($deductionTypeId);
-            $type = $deductionType ? $deductionType->name : null;
+        if (!empty($deductionTypeId)) {
+            $deductionType = DeductionType::active()->find($deductionTypeId);
+            if (!$deductionType) {
+                return response()->json([
+                    'status' => -2,
+                    'message' => 'Validation Error',
+                    'data' => ['deduction_type_id' => ['The selected deduction type is invalid or inactive.']]
+                ]);
+            }
+            $type = $deductionType->name;
         }
 
         if (empty($type)) {
