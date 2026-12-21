@@ -104,6 +104,7 @@
                             <th class="text-center">Unit Amount</th>
                             <th class="text-center text-success">(+) Credit</th>
                             <th class="text-center text-danger">(-) Debit</th>
+                            <th class="text-center">Bal.</th>
                         </tr>
                     </thead>
                     <tbody id="list">
@@ -282,17 +283,23 @@
                     t.td({class:'text-center'},''+item.quantity);
                     t.td({class:'text-center'},''+item.unit_amount);
                     
-                    let credit = '0.00';
-                    let debit  = '0.00';
+                    let creditVal = 0;
+                    let debitVal  = 0;
                     
                     if(item.type == 'CRED'){
-                        credit = $numberFormat(item.unit_amount * item.quantity,2);
+                        creditVal = item.unit_amount * item.quantity;
                     }else{
-                        debit = $numberFormat(item.unit_amount * item.quantity,2);
+                        debitVal  = item.unit_amount * item.quantity;
                     }
+
+                    let credit = $numberFormat(creditVal,2);
+                    let debit  = $numberFormat(debitVal,2);
+                    let balVal = creditVal - debitVal;
+                    let bal    = $numberFormat(balVal === 0 ? 0 : balVal,2);
 
                     t.td({class:'text-center text-success fw-bold'},credit);
                     t.td({class:'text-center text-danger fw-bold'},debit);
+                    t.td({class:'text-center fw-bold'},bal);
 
                 });
 
