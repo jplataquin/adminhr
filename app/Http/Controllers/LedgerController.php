@@ -504,12 +504,21 @@ class LedgerController extends Controller
 
         $account = $ledger->Account;
 
-        $entries = $ledger->Entries()->where('status','APRV')->get();
+        $entries = $ledger->Entries()->where('status','APRV')->orderBy('id', 'desc')->get();
+
+        $total_credit   = (float) ($ledger->getTotalCredit(['APRV']) ?? 0);
+        $total_debit    = (float) ($ledger->getTotalDebit(['APRV']) ?? 0);
+        $total_balance  = $total_credit - $total_debit;
+        $total_entries  = (int) ($ledger->getTotalEntries() ?? 0);
 
         return view('ledger/print',[
-            'ledger'     => $ledger,
-            'account'    => $account,
-            'entries'    => $entries
+            'ledger'        => $ledger,
+            'account'       => $account,
+            'entries'       => $entries,
+            'total_credit'  => $total_credit,
+            'total_debit'   => $total_debit,
+            'total_balance' => $total_balance,
+            'total_entries' => $total_entries,
         ]);
     }
 
