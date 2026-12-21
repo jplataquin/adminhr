@@ -171,11 +171,29 @@ class LedgerEntryController extends Controller
         }
 
         $ledger = Ledger::find($ledger_id);
+        if (!$ledger) {
+            $ledger = Ledger::withTrashed()->find($ledger_id);
+        }
 
-        $total_credit   = $ledger->getTotalCredit(['APRV']);
-        $total_debit    = $ledger->getTotalDebit(['APRV']);
-        $total_quantity = $ledger->getTotalQuantity(['APRV']);
-        $total_entries  = $ledger->getTotalEntries();
+        if (!$ledger) {
+            return response()->json([
+                'status' => 1,
+                'message' => 'Ledger not found',
+                'data' => [
+                    'rows' => [],
+                    'total_credit' => 0.00,
+                    'total_debit' => 0.00,
+                    'total_quantity' => 0.00,
+                    'total_entries' => 0,
+                    'total_balance' => 0.00,
+                ]
+            ]);
+        }
+
+        $total_credit   = (float) ($ledger->getTotalCredit(['APRV']) ?? 0);
+        $total_debit    = (float) ($ledger->getTotalDebit(['APRV']) ?? 0);
+        $total_quantity = (float) ($ledger->getTotalQuantity(['APRV']) ?? 0);
+        $total_entries  = (int) ($ledger->getTotalEntries() ?? 0);
         $total_balance  = $total_credit - $total_debit;
 
         return response()->json([

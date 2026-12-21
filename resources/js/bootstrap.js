@@ -7,7 +7,8 @@ window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
 window.axios.defaults.headers.common = {
     'X-Requested-With': 'XMLHttpRequest',
-    'X-CSRF-TOKEN' : document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+    'Accept': 'application/json',
+    'X-CSRF-TOKEN' : document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').getAttribute('content') : ''
 };
 
 
@@ -27,7 +28,9 @@ window.$_POST = (url,data) =>{
 
             reject(err);
 
-            if(401 == err.status){
+            const status = err.response ? err.response.status : err.status;
+
+            if(401 == status){
 
                 abort_controller.abort();
                 
@@ -40,7 +43,7 @@ window.$_POST = (url,data) =>{
                 return false;
             }
 
-            if(404 == err.status){
+            if(404 == status){
 
                 abort_controller.abort();
                 
@@ -54,7 +57,7 @@ window.$_POST = (url,data) =>{
             }
 
 
-            if(500 == err.status){
+            if(500 == status){
                 
                 Swal.fire({
                     icon: "error",
@@ -76,8 +79,9 @@ window.$_GET = (url,data) =>{
 
     return new Promise((resolve,reject)=>{
         
-        axios.get(url, {params:data},{
-            signal:abort_controller.signal
+        axios.get(url, {
+            params: data,
+            signal: abort_controller.signal
         }).then(reply=>{
 
             resolve(reply.data);
@@ -86,7 +90,9 @@ window.$_GET = (url,data) =>{
 
             reject(err);
 
-            if(401 == err.status){
+            const status = err.response ? err.response.status : err.status;
+
+            if(401 == status){
 
                 abort_controller.abort();
                 
@@ -100,7 +106,7 @@ window.$_GET = (url,data) =>{
             }
 
 
-            if(404 == err.status){
+            if(404 == status){
 
                 abort_controller.abort();
                 
@@ -114,7 +120,7 @@ window.$_GET = (url,data) =>{
             }
 
 
-            if(500 == err.status){
+            if(500 == status){
                 
                 Swal.fire({
                     icon: "error",

@@ -499,25 +499,32 @@
                 limit: 10
             }).then(reply=>{
 
-                
-                if(reply.status <= 0 ){
-                    
-                    $ui.showMsg(reply);
+                if(!reply || reply.status <= 0 || !reply.data){
+                    if(reply && reply.status <= 0 && window.$ui && typeof window.$ui.showError === 'function'){
+                        $ui.showError(reply);
+                    }
+                    showMoreBtn.classList.add('d-none');
                     return false;
                 };
 
                 page++;
 
-                if(reply.data.rows.length){
-                    renderRows(reply.data.rows); 
+                const rows = (reply.data && Array.isArray(reply.data.rows)) ? reply.data.rows : [];
+
+                if(rows.length){
+                    renderRows(rows); 
                 }else{
                     showMoreBtn.classList.add('d-none');
                 }
                 
-                total_entries.innerText     = $numberFormat(reply.data.total_entries !== undefined ? reply.data.total_entries : 0, 0);
-                total_credit.innerText      = $numberFormat(reply.data.total_credit,2);
-                total_debit.innerText       = $numberFormat(reply.data.total_debit,2);
-                total_balance.innerText     = $numberFormat(reply.data.total_credit - reply.data.total_debit,2);
+                const data = reply.data || {};
+                total_entries.innerText     = $numberFormat(data.total_entries !== undefined ? data.total_entries : 0, 0);
+                total_credit.innerText      = $numberFormat(data.total_credit || 0, 2);
+                total_debit.innerText       = $numberFormat(data.total_debit || 0, 2);
+                total_balance.innerText     = $numberFormat(data.total_balance !== undefined ? data.total_balance : ((data.total_credit || 0) - (data.total_debit || 0)), 2);
+            }).catch(err=>{
+                console.error('Failed to load ledger entries:', err);
+                showMoreBtn.classList.add('d-none');
             });
         }
     

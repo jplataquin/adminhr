@@ -245,3 +245,20 @@ it('renders Entries, Credit, Debit, Balance summary cards on review ledger displ
     expect($content)->toContain('id="total_balance"');
     $response->assertSee('600.00'); // total_credit and total_balance
 });
+
+it('returns valid data structure even when ledger does not exist in entries api response', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->getJson('/api/ledger/999999/entries');
+    $response->assertOk();
+
+    $json = $response->json();
+    expect($json['status'])->toBe(1);
+    expect($json['data'])->toBeArray();
+    expect($json['data']['rows'])->toBeArray();
+    expect($json['data']['total_entries'])->toBe(0);
+    expect((float) $json['data']['total_credit'])->toEqual(0.00);
+    expect((float) $json['data']['total_debit'])->toEqual(0.00);
+    expect((float) $json['data']['total_balance'])->toEqual(0.00);
+});
+
