@@ -8,7 +8,9 @@ use App\Models\LedgerEntry;
 use App\Models\BulkLedgerEntry;
 
 beforeEach(function () {
+    $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
     $this->user = User::factory()->create(['is_admin' => false]);
+    $this->user->givePermissionTo(['ledger.view', 'ledger.create']);
     $this->admin = User::factory()->create(['is_admin' => true]);
 
     $this->type = LedgerType::create([

@@ -22,6 +22,31 @@ test('authenticated user can view the ledger accounts page and see reports butto
     $response->assertSee(route('ledger.reports'));
 });
 
+test('authenticated user sees bulk entries button beside reports on ledger accounts page and not in main navbar', function () {
+    $response = $this->actingAs($this->user)->get('/ledger/accounts');
+
+    $response->assertStatus(200);
+    // Button exists on ledger list view
+    $response->assertSee('Bulk Entries');
+    $response->assertSee(route('bulk-ledger-entry.list'));
+    $response->assertSee('id="bulkEntriesBtn"', false);
+
+    // Verify proximity in card-header: Reports and Bulk Entries are beside each other
+    $content = $response->getContent();
+    $reportsPos = strpos($content, route('ledger.reports'));
+    $bulkPos = strpos($content, route('bulk-ledger-entry.list'));
+    expect($reportsPos)->not->toBeFalse();
+    expect($bulkPos)->not->toBeFalse();
+    expect(abs($reportsPos - $bulkPos))->toBeLessThan(500);
+
+    // Verify Bulk Entries is removed from the navbar
+    $navPos = strpos($content, '<nav class="navbar');
+    $navEndPos = strpos($content, '</nav>');
+    $navbarContent = substr($content, $navPos, $navEndPos - $navPos);
+    expect($navbarContent)->not->toContain('Bulk Entries');
+    expect($navbarContent)->not->toContain('/bulk-ledger-entries');
+});
+
 test('authenticated user can access the ledger reports dashboard', function () {
     $response = $this->actingAs($this->user)->get(route('ledger.reports'));
 
