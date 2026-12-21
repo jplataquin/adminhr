@@ -77,25 +77,25 @@
         <div class="card-body">
             <div class="row text-center mb-4 g-2">
                 <div class="col-3">
-                    <div class="p-2 border rounded bg-body-tertiary">
+                    <div class="p-2 border rounded bg-body-tertiary h-100 d-flex flex-column justify-content-center">
                         <h4 id="total_entries" class="h5 mb-1">{{ number_format($total_entries ?? 0) }}</h4>
                         <small class="text-secondary text-uppercase fw-bold">Entries</small>
                     </div>
                 </div>
                 <div class="col-3">
-                    <div class="p-2 border rounded bg-body-tertiary">
+                    <div class="p-2 border rounded bg-body-tertiary h-100 d-flex flex-column justify-content-center">
                         <h4 id="total_credit" class="h5 mb-1">{{ number_format($total_credit ?? 0, 2) }}</h4>
                         <small class="text-success text-uppercase fw-bold">Credit</small>
                     </div>
                 </div>
                 <div class="col-3">
-                    <div class="p-2 border rounded bg-body-tertiary">
+                    <div class="p-2 border rounded bg-body-tertiary h-100 d-flex flex-column justify-content-center">
                         <h4 id="total_debit" class="h5 mb-1">{{ number_format($total_debit ?? 0, 2) }}</h4>
                         <small class="text-danger text-uppercase fw-bold">Debit</small>
                     </div>
                 </div>
                 <div class="col-3">
-                    <div class="p-2 border rounded bg-body-tertiary">
+                    <div class="p-2 border rounded bg-body-tertiary h-100 d-flex flex-column justify-content-center">
                         <h4 id="total_balance" class="h5 mb-1">{{ number_format($total_balance ?? 0, 2) }}</h4>
                         <small class="text-primary text-uppercase fw-bold">Balance</small>
                     </div>
