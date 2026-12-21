@@ -100,7 +100,7 @@
                     <td colspan="3">{{$account->name}}</td>
                 </tr>
                 <tr>
-                    <th>Ledger</th>
+                    <th>Ledger Name</th>
                     <td>{{$ledger->name}}</td>
                     <th>Type</th>
                     <td>{{$ledger->LedgerType->text ?? ' - '}}</td>

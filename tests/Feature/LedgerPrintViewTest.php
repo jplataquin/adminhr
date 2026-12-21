@@ -59,6 +59,10 @@ it('renders matching summary cards and columns on print ledger view', function (
 
     $content = $response->getContent();
 
+    // Verify Account and Ledger Name fields in details table
+    expect($content)->toContain('Account');
+    expect($content)->toContain('<th>Ledger Name</th>');
+
     // Verify 4 summary cards
     expect($content)->toContain('Entries');
     expect($content)->toContain('Credit');
