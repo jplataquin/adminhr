@@ -451,7 +451,7 @@
                     });
                     t.td({class:'text-center'},item.date);
                     t.td({class:'text-center'},''+item.quantity);
-                    t.td({class:'text-center'},''+item.unit_amount);
+                    t.td({class:'text-center'},$numberFormat(item.unit_amount,2));
                     
                     let creditVal = 0;
                     let debitVal  = 0;

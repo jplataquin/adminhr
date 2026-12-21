@@ -43,6 +43,7 @@ it('renders Bal. column after (-) Debit in ledger display table', function () {
     // Verify JS formula Credit - Debit is present
     expect($content)->toContain('balVal = creditVal - debitVal');
     expect($content)->toContain("t.td({class:'text-center fw-bold'},bal)");
+    expect($content)->toContain('$numberFormat(item.unit_amount,2)');
 });
 
 it('renders Bal. column after (-) Debit in review ledger display table', function () {
@@ -79,6 +80,7 @@ it('renders Bal. column after (-) Debit in review ledger display table', functio
     // Verify JS formula Credit - Debit is present
     expect($content)->toContain('balVal = creditVal - debitVal');
     expect($content)->toContain("t.td({class:'text-center fw-bold'},bal)");
+    expect($content)->toContain('$numberFormat(item.unit_amount,2)');
 });
 
 it('renders Entries, Credit, Debit, Balance summary cards on ledger display', function () {
