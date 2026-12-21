@@ -34,10 +34,10 @@
                 <div class="card-body">
                     <form method="GET" action="{{ route('admin.positions.index') }}" class="row g-3 align-items-end" id="filterForm">
                         <div class="col-md-4">
-                            <label for="search" class="form-label small text-muted font-weight-bold">Position Title</label>
+                            <label for="search" class="form-label small text-muted font-weight-bold">Keyword / Position Title</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-search"></i></span>
-                                <input type="text" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Search position title (e.g. Admin*Manager)...">
+                                <input type="text" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Search keyword (e.g. Admin*Manager, SR_*)...">
                             </div>
                         </div>
                         <div class="col-md-3">

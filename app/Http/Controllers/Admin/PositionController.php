@@ -20,35 +20,49 @@ class PositionController extends Controller
         $query = Position::with(['division', 'department.division']);
 
         if ($search !== '') {
-            $hasWildcard = str_contains($search, '*') || str_contains($search, '?') || str_contains($search, '%');
-
-            if ($hasWildcard) {
-                // Convert user wildcards (* and ?) to SQL wildcards (% and _)
-                $pattern = str_replace(['*', '?'], ['%', '_'], $search);
+            $toSqlPattern = function ($str) {
+                $pattern = str_replace(['*', '?'], ['%', '_'], $str);
                 if (!str_starts_with($pattern, '%')) {
                     $pattern = '%' . $pattern;
                 }
                 if (!str_ends_with($pattern, '%')) {
                     $pattern = $pattern . '%';
                 }
-                $pattern = preg_replace('/%+/', '%', $pattern);
+                return preg_replace('/%+/', '%', $pattern);
+            };
 
-                $query->where('name', 'LIKE', $pattern);
-            } else {
-                $terms = array_filter(preg_split('/\s+/', $search));
-                if (count($terms) > 1) {
-                    $query->where(function ($q) use ($terms, $search) {
-                        $q->where('name', 'LIKE', '%' . str_replace(' ', '%', $search) . '%')
-                          ->orWhere(function ($sub) use ($terms) {
-                              foreach ($terms as $term) {
-                                  $sub->where('name', 'LIKE', '%' . $term . '%');
-                              }
-                          });
+            $fullPattern = $toSqlPattern($search);
+            $terms = array_filter(preg_split('/\s+/', $search));
+            $hasStandaloneSingleCharWildcard = (bool) preg_match('/(^|\s)[?_](\s|$)/', $search);
+
+            $query->where(function ($q) use ($search, $fullPattern, $terms, $hasStandaloneSingleCharWildcard, $toSqlPattern) {
+                // 1. Full pattern search across title and code
+                $q->where(function ($sub) use ($fullPattern) {
+                    $sub->where('name', 'LIKE', $fullPattern)
+                        ->orWhere('code', 'LIKE', $fullPattern);
+                });
+
+                // If multiple terms and not constrained by a standalone single-char wildcard, support wildcard keyword search
+                if (count($terms) > 1 && !$hasStandaloneSingleCharWildcard) {
+                    // Sequence matching with spaces replaced by wildcards
+                    $sequencePattern = $toSqlPattern(str_replace(' ', '*', $search));
+                    $q->orWhere(function ($sub) use ($sequencePattern) {
+                        $sub->where('name', 'LIKE', $sequencePattern)
+                            ->orWhere('code', 'LIKE', $sequencePattern);
                     });
-                } else {
-                    $query->where('name', 'LIKE', '%' . $search . '%');
+
+                    // Multi-keyword matching where each keyword supports wildcards (* and ?) and can match in any order
+                    $q->orWhere(function ($sub) use ($terms, $toSqlPattern) {
+                        foreach ($terms as $term) {
+                            $termPattern = $toSqlPattern($term);
+                            $sub->where(function ($termQ) use ($termPattern) {
+                                $termQ->where('name', 'LIKE', $termPattern)
+                                      ->orWhere('code', 'LIKE', $termPattern);
+                            });
+                        }
+                    });
                 }
-            }
+            });
         }
 
         if ($divisionId !== '') {

@@ -363,6 +363,78 @@ class AdminTest extends TestCase
         $response->assertDontSee('Warehouseman 1');
     }
 
+    public function test_admin_can_filter_positions_by_wildcard_keywords_in_any_order(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $dept = Department::first();
+
+        Position::create([
+            'department_id' => $dept->id,
+            'name' => 'Administrative & Human Resource Division Manager',
+            'code' => 'ADMIN_HR_DIV_MGR',
+        ]);
+
+        Position::create([
+            'department_id' => $dept->id,
+            'name' => 'Junior Frontend Specialist',
+            'code' => 'JR_FRONTEND_SPEC',
+        ]);
+
+        // Wildcard in first keyword (Admin* Manager)
+        $response1 = $this->actingAs($admin)->get('/admin/master-data/positions?search=Admin* Manager');
+        $response1->assertStatus(200);
+        $response1->assertSee('Administrative & Human Resource Division Manager');
+        $response1->assertDontSee('Junior Frontend Specialist');
+
+        // Reverse word order with wildcards (Manager Admin*)
+        $response2 = $this->actingAs($admin)->get('/admin/master-data/positions?search=Manager Admin*');
+        $response2->assertStatus(200);
+        $response2->assertSee('Administrative & Human Resource Division Manager');
+        $response2->assertDontSee('Junior Frontend Specialist');
+
+        // Multiple wildcards across keywords (Admin* *Res* *Mgr)
+        $response3 = $this->actingAs($admin)->get('/admin/master-data/positions?search=Admin* *Res*');
+        $response3->assertStatus(200);
+        $response3->assertSee('Administrative & Human Resource Division Manager');
+        $response3->assertDontSee('Junior Frontend Specialist');
+    }
+
+    public function test_admin_can_filter_positions_by_wildcard_code_search(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $dept = Department::first();
+
+        Position::create([
+            'department_id' => $dept->id,
+            'name' => 'Senior Lead Software Architect',
+            'code' => 'SR_LEAD_SW_ARCH',
+        ]);
+
+        Position::create([
+            'department_id' => $dept->id,
+            'name' => 'Warehouseman 1',
+            'code' => 'WH_MAN_01',
+        ]);
+
+        // Code prefix with wildcard (SR_LEAD*)
+        $response1 = $this->actingAs($admin)->get('/admin/master-data/positions?search=SR_LEAD*');
+        $response1->assertStatus(200);
+        $response1->assertSee('Senior Lead Software Architect');
+        $response1->assertDontSee('Warehouseman 1');
+
+        // Code suffix with wildcard (*SW_ARCH)
+        $response2 = $this->actingAs($admin)->get('/admin/master-data/positions?search=*SW_ARCH');
+        $response2->assertStatus(200);
+        $response2->assertSee('Senior Lead Software Architect');
+        $response2->assertDontSee('Warehouseman 1');
+
+        // Multi-keyword wildcard targeting code parts (SR_* ARCH*)
+        $response3 = $this->actingAs($admin)->get('/admin/master-data/positions?search=SR_* ARCH*');
+        $response3->assertStatus(200);
+        $response3->assertSee('Senior Lead Software Architect');
+        $response3->assertDontSee('Warehouseman 1');
+    }
+
     public function test_admin_can_view_create_position_page_with_optional_department(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
