@@ -119,6 +119,7 @@ class LedgerController extends Controller
         $total_debit    = $ledger->getTotalDebit(['APRV']);
         $total_amount   = $total_credit - $total_debit;
         $total_quantity = $ledger->getTotalQuantity(['APRV']);
+        $total_entries  = $ledger->getTotalEntries();
 
         $ledger_types   = LedgerType::orderBy('id', 'asc')->get();
         if ($ledger->ledger_type_id && !$ledger_types->contains('id', $ledger->ledger_type_id)) {
@@ -133,9 +134,11 @@ class LedgerController extends Controller
             'ledger_entry'      => $ledger_entry,
             'ledger_account'    => $ledger_account,
             'ledger_types'      => $ledger_types,
+            'total_entries'     => $total_entries,
             'total_credit'      => $total_credit,
             'total_debit'       => $total_debit,
             'total_amount'      => $total_amount,
+            'total_balance'     => $total_amount,
             'total_quantity'    => $total_quantity 
         ]);
     }

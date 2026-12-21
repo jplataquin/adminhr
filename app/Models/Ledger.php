@@ -201,4 +201,19 @@ class Ledger extends Model
         return $entries->sum('quantity');
     }
 
+    public function getTotalEntries(array $status = [], array $tag = []): int
+    {
+        $entries = $this->Entries();
+
+        if ($status) {
+            $entries = $entries->whereIn('status', $status);
+        }
+
+        if ($tag) {
+            $entries = $entries->whereIn('tag', $tag);
+        }
+
+        return $entries->count();
+    }
+
 }

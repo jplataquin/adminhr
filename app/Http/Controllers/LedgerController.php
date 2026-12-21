@@ -139,11 +139,20 @@ class LedgerController extends Controller
             }
         }
 
+        $total_credit   = $ledger->getTotalCredit(['APRV']);
+        $total_debit    = $ledger->getTotalDebit(['APRV']);
+        $total_balance  = $total_credit - $total_debit;
+        $total_entries  = $ledger->getTotalEntries();
+
         return view('ledger/display',[
             'ledger'            => $ledger,
             'ledger_entry'      => $ledger_entry,
             'ledger_account'    => $ledger_account,
-            'ledger_types'      => $ledger_types
+            'ledger_types'      => $ledger_types,
+            'total_entries'     => $total_entries,
+            'total_credit'      => $total_credit,
+            'total_debit'       => $total_debit,
+            'total_balance'     => $total_balance,
         ]);
     }
 

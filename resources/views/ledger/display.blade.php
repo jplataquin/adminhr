@@ -78,26 +78,26 @@
             <div class="row text-center mb-4 g-2">
                 <div class="col-3">
                     <div class="p-2 border rounded bg-body-tertiary">
-                        <h4 id="total_credit" class="h5 mb-1">0.00</h4>
-                        <small class="text-success text-uppercase fw-bold">(+) Credit</small>
+                        <h4 id="total_entries" class="h5 mb-1">{{ number_format($total_entries ?? 0) }}</h4>
+                        <small class="text-secondary text-uppercase fw-bold">Entries</small>
                     </div>
                 </div>
                 <div class="col-3">
                     <div class="p-2 border rounded bg-body-tertiary">
-                        <h4 id="running_amount" class="h5 mb-1">0.00</h4>
-                        <small class="text-primary text-uppercase fw-bold">Amount</small>
+                        <h4 id="total_credit" class="h5 mb-1">{{ number_format($total_credit ?? 0, 2) }}</h4>
+                        <small class="text-success text-uppercase fw-bold">Credit</small>
                     </div>
                 </div>
                 <div class="col-3">
                     <div class="p-2 border rounded bg-body-tertiary">
-                        <h4 id="running_quantity" class="h5 mb-1">0.00</h4>
-                        <small class="text-info text-uppercase fw-bold">{{$ledger->unit}}</small>
+                        <h4 id="total_debit" class="h5 mb-1">{{ number_format($total_debit ?? 0, 2) }}</h4>
+                        <small class="text-danger text-uppercase fw-bold">Debit</small>
                     </div>
                 </div>
                 <div class="col-3">
                     <div class="p-2 border rounded bg-body-tertiary">
-                        <h4 id="total_debit" class="h5 mb-1">0.00</h4>
-                        <small class="text-danger text-uppercase fw-bold">(-) Debit</small>
+                        <h4 id="total_balance" class="h5 mb-1">{{ number_format($total_balance ?? 0, 2) }}</h4>
+                        <small class="text-primary text-uppercase fw-bold">Balance</small>
                     </div>
                 </div>
             </div>    
@@ -428,10 +428,10 @@
             orderBy    = 'id';
             $el.clear(list);
             
+            total_entries.innerText     = '';
             total_credit.innerText      = '';
             total_debit.innerText       = '';
-            running_amount.innerText    = '';
-            running_quantity.innerText  = '';
+            total_balance.innerText     = '';
         }
 
         function renderRows(data){
@@ -514,10 +514,10 @@
                     showMoreBtn.classList.add('d-none');
                 }
                 
+                total_entries.innerText     = $numberFormat(reply.data.total_entries !== undefined ? reply.data.total_entries : 0, 0);
                 total_credit.innerText      = $numberFormat(reply.data.total_credit,2);
                 total_debit.innerText       = $numberFormat(reply.data.total_debit,2);
-                running_quantity.innerText  = $numberFormat(reply.data.total_quantity);
-                running_amount.innerText    = $numberFormat(reply.data.total_credit - reply.data.total_debit,2);
+                total_balance.innerText     = $numberFormat(reply.data.total_credit - reply.data.total_debit,2);
             });
         }
     

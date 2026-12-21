@@ -175,6 +175,8 @@ class LedgerEntryController extends Controller
         $total_credit   = $ledger->getTotalCredit(['APRV']);
         $total_debit    = $ledger->getTotalDebit(['APRV']);
         $total_quantity = $ledger->getTotalQuantity(['APRV']);
+        $total_entries  = $ledger->getTotalEntries();
+        $total_balance  = $total_credit - $total_debit;
 
         return response()->json([
             'status' => 1,
@@ -183,7 +185,9 @@ class LedgerEntryController extends Controller
                 'rows' => $result,
                 'total_credit'      => $total_credit,
                 'total_debit'       => $total_debit,
-                'total_quantity'    => $total_quantity 
+                'total_quantity'    => $total_quantity,
+                'total_entries'     => $total_entries,
+                'total_balance'     => $total_balance,
             ]
         ]);
     }
