@@ -40,8 +40,8 @@ it('renders Bal. column after (-) Debit in ledger display table', function () {
     expect($balHeaderPos)->not->toBeFalse();
     expect($balHeaderPos)->toBeGreaterThan($debitHeaderPos);
 
-    // Verify JS formula Credit - Debit is present
-    expect($content)->toContain('balVal = creditVal - debitVal');
+    // Verify JS formula for running balance is present
+    expect($content)->toContain('current_running_balance');
     expect($content)->toContain("t.td({class:'text-center fw-bold'},bal)");
     expect($content)->toContain('$numberFormat(item.unit_amount,2)');
 });
@@ -77,8 +77,8 @@ it('renders Bal. column after (-) Debit in review ledger display table', functio
     expect($balHeaderPos)->not->toBeFalse();
     expect($balHeaderPos)->toBeGreaterThan($debitHeaderPos);
 
-    // Verify JS formula Credit - Debit is present
-    expect($content)->toContain('balVal = creditVal - debitVal');
+    // Verify JS formula for running balance is present
+    expect($content)->toContain('current_running_balance');
     expect($content)->toContain("t.td({class:'text-center fw-bold'},bal)");
     expect($content)->toContain('$numberFormat(item.unit_amount,2)');
 });

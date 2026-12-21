@@ -420,12 +420,13 @@
         let page            = 1;
         let order           = 'DESC';
         let orderBy         = 'id';
-        
+        let current_running_balance = 0;
         
         function reinitalize(){
             page       = 1;
             order      = 'DESC';
             orderBy    = 'id';
+            current_running_balance = 0;
             $el.clear(list);
             
             total_entries.innerText     = '';
@@ -464,8 +465,11 @@
 
                     let credit = $numberFormat(creditVal,2);
                     let debit  = $numberFormat(debitVal,2);
-                    let balVal = creditVal - debitVal;
-                    let bal    = $numberFormat(balVal === 0 ? 0 : balVal,2);
+                    let bal    = $numberFormat(current_running_balance, 2);
+
+                    if (item.status === 'APRV') {
+                        current_running_balance = current_running_balance - creditVal + debitVal;
+                    }
 
                     t.td({class:'text-center text-success fw-bold'},credit);
                     t.td({class:'text-center text-danger fw-bold'},debit);
@@ -507,6 +511,12 @@
                     return false;
                 };
 
+                const data = reply.data || {};
+
+                if(page === 1){
+                    current_running_balance = data.total_balance !== undefined ? parseFloat(data.total_balance) : ((parseFloat(data.total_credit) || 0) - (parseFloat(data.total_debit) || 0));
+                }
+
                 page++;
 
                 const rows = (reply.data && Array.isArray(reply.data.rows)) ? reply.data.rows : [];
@@ -517,7 +527,6 @@
                     showMoreBtn.classList.add('d-none');
                 }
                 
-                const data = reply.data || {};
                 total_entries.innerText     = $numberFormat(data.total_entries !== undefined ? data.total_entries : 0, 0);
                 total_credit.innerText      = $numberFormat(data.total_credit || 0, 2);
                 total_debit.innerText       = $numberFormat(data.total_debit || 0, 2);
