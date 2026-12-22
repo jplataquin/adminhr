@@ -126,10 +126,14 @@ Route::middleware('auth')->group(function () {
 
 
     /****** REVIEW *****/
-    Route::get('/review',function(){
-
-        return view('/review/dashboard');
-
+    Route::get('/review', function () {
+        return view('review.dashboard', [
+            'pendingLedgerAccounts' => \App\Models\LedgerAccount::whereIn('status', ['PEND', 'RDEL'])->count(),
+            'pendingLedgers' => \App\Models\Ledger::whereIn('status', ['PEND', 'RDEL'])->count(),
+            'pendingLedgerEntries' => \App\Models\LedgerEntry::whereIn('status', ['PEND', 'RDEL'])->count(),
+            'pendingBulkLedgerEntries' => \App\Models\BulkLedgerEntry::where('status', 'PEND')->count(),
+            'pendingEmployeeCompensations' => \App\Models\EmployeeCompensation::where('status', \App\Models\EmployeeCompensation::STATUS_PENDING)->count(),
+        ]);
     })->middleware('permission:ledger.review|employees.review|alerts.review')->name('review');
 
     Route::prefix('/review')->group(function () {
