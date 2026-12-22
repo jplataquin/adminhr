@@ -531,3 +531,39 @@ test('review display page shows populated remarks fields of basic, allowance, an
     $response->assertSee('Monthly transportation allowance');
     $response->assertSee('Approved in annual compensation adjustment cycle');
 });
+
+test('review display page shows total compensation (Basic + Allowance) correctly', function () {
+    // Scenario 1: Basic + Allowance populated
+    $compWithAllowance = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 35000.00,
+        'allowance' => 7500.00,
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response1 = $this->actingAs($this->user)->get("/review/employee-compensation/{$compWithAllowance->id}");
+    $response1->assertOk();
+    $response1->assertSee('Total Compensation (Basic + Allowance)');
+    $response1->assertSee('35,000.00');
+    $response1->assertSee('7,500.00');
+    $response1->assertSee('42,500.00');
+
+    // Scenario 2: Allowance is null (Total = Basic)
+    $compNoAllowance = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 28000.00,
+        'allowance' => null,
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response2 = $this->actingAs($this->user)->get("/review/employee-compensation/{$compNoAllowance->id}");
+    $response2->assertOk();
+    $response2->assertSee('Total Compensation (Basic + Allowance)');
+    $response2->assertSee('28,000.00');
+    expect($compNoAllowance->total_compensation)->toBe(28000.00);
+    expect($compWithAllowance->total_compensation)->toBe(42500.00);
+});

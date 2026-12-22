@@ -167,4 +167,9 @@ class EmployeeCompensation extends Model
     {
         return $query->where('status', '!=', self::STATUS_ACTIVE)->orderBy('id', 'desc');
     }
+
+    public function getTotalCompensationAttribute(): float
+    {
+        return (float) $this->basic + (float) ($this->allowance ?? 0);
+    }
 }

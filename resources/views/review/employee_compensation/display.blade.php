@@ -98,6 +98,15 @@
                             </div>
                         </div>
                         <div class="col-md-3">
+                            <label class="form-label small text-muted mb-1">Total Compensation (Basic + Allowance)</label>
+                            <div class="fs-5 fw-bold text-success">
+                                ₱ {{ number_format($compensation->total_compensation, 2) }}
+                            </div>
+                            <div class="text-muted small mt-1">
+                                <span class="fw-semibold">Total:</span> Basic + Allowance
+                            </div>
+                        </div>
+                        <div class="col-md-3">
                             <label class="form-label small text-muted mb-1">Overtime (OT)</label>
                             <div>
                                 @if($compensation->overtime)
