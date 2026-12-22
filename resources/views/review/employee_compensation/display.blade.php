@@ -84,18 +84,18 @@
                         <div class="col-md-3">
                             <label class="form-label small text-muted mb-1">Basic Salary / Rate</label>
                             <div class="fs-5 fw-bold text-primary">₱ {{ number_format($compensation->basic, 2) }}</div>
-                            @if($compensation->basic_notes)
-                                <div class="text-muted small mt-1"><i class="bi bi-chat-left-text me-1"></i>{{ $compensation->basic_notes }}</div>
-                            @endif
+                            <div class="text-muted small mt-1">
+                                <i class="bi bi-chat-left-text me-1"></i><span class="fw-semibold">Remarks:</span> {{ !empty(trim($compensation->basic_notes ?? '')) ? $compensation->basic_notes : '-' }}
+                            </div>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label small text-muted mb-1">Allowance</label>
                             <div class="fs-5 fw-bold">
                                 {{ $compensation->allowance !== null ? '₱ ' . number_format($compensation->allowance, 2) : 'None' }}
                             </div>
-                            @if($compensation->allowance_notes)
-                                <div class="text-muted small mt-1"><i class="bi bi-chat-left-text me-1"></i>{{ $compensation->allowance_notes }}</div>
-                            @endif
+                            <div class="text-muted small mt-1">
+                                <i class="bi bi-chat-left-text me-1"></i><span class="fw-semibold">Remarks:</span> {{ !empty(trim($compensation->allowance_notes ?? '')) ? $compensation->allowance_notes : '-' }}
+                            </div>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label small text-muted mb-1">Overtime (OT)</label>
@@ -138,14 +138,12 @@
                             </div>
                         </div>
 
-                        @if($compensation->package_notes)
-                            <div class="col-12">
-                                <label class="form-label small text-muted mb-1">Package Notes</label>
-                                <div class="p-3 bg-body-tertiary rounded border">
-                                    {{ $compensation->package_notes }}
-                                </div>
+                        <div class="col-12">
+                            <label class="form-label small text-muted mb-1">Overall Remarks / Package Notes</label>
+                            <div class="p-3 bg-body-tertiary rounded border {{ empty(trim($compensation->package_notes ?? '')) ? 'text-muted' : '' }}">
+                                {{ !empty(trim($compensation->package_notes ?? '')) ? $compensation->package_notes : '-' }}
                             </div>
-                        @endif
+                        </div>
                     </div>
                 </div>
             </div>

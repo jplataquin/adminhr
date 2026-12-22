@@ -488,3 +488,46 @@ test('api rejects update for non-pending compensation package', function () {
 
     expect((float) $activeComp->fresh()->basic)->toBe(30000.00);
 });
+
+test('review display page shows remarks fields of basic, allowance, and overall even when empty', function () {
+    $comp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 32000.00,
+        'basic_notes' => null,
+        'allowance' => null,
+        'allowance_notes' => null,
+        'package_notes' => null,
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/review/employee-compensation/{$comp->id}");
+
+    $response->assertOk();
+    $response->assertSee('Basic Salary / Rate');
+    $response->assertSee('Allowance');
+    $response->assertSee('Remarks:');
+    $response->assertSee('Overall Remarks');
+});
+
+test('review display page shows populated remarks fields of basic, allowance, and overall', function () {
+    $comp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 45000.00,
+        'basic_notes' => 'Senior engineer base rate',
+        'allowance' => 5000.00,
+        'allowance_notes' => 'Monthly transportation allowance',
+        'package_notes' => 'Approved in annual compensation adjustment cycle',
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/review/employee-compensation/{$comp->id}");
+
+    $response->assertOk();
+    $response->assertSee('Senior engineer base rate');
+    $response->assertSee('Monthly transportation allowance');
+    $response->assertSee('Approved in annual compensation adjustment cycle');
+});
