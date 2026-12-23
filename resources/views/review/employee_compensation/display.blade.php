@@ -79,27 +79,38 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-4">
-                        <div class="col-md-3">
+                        <div class="col-12">
                             <label class="form-label small text-muted mb-1">Rate Type</label>
                             <div><span class="badge bg-info text-dark fs-6">{{ $compensation->type }}</span></div>
                         </div>
-                        <div class="col-md-3">
+
+                        <div class="col-12">
                             <label class="form-label small text-muted mb-1">Basic Salary / Rate</label>
                             <div class="fs-5 fw-bold text-primary">₱ {{ number_format($compensation->basic, 2) }}</div>
-                            <div class="text-muted small mt-1">
-                                <i class="bi bi-chat-left-text me-1"></i><span class="fw-semibold">Remarks:</span> {{ !empty(trim($compensation->basic_notes ?? '')) ? $compensation->basic_notes : '-' }}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small text-muted mb-1">Basic Remarks</label>
+                            <div class="p-3 bg-body-tertiary rounded border {{ empty(trim($compensation->basic_notes ?? '')) ? 'text-muted' : '' }}">
+                                {{ !empty(trim($compensation->basic_notes ?? '')) ? $compensation->basic_notes : '-' }}
                             </div>
                         </div>
-                        <div class="col-md-3">
+
+                        <div class="col-12">
                             <label class="form-label small text-muted mb-1">Allowance</label>
                             <div class="fs-5 fw-bold">
                                 {{ $compensation->allowance !== null ? '₱ ' . number_format($compensation->allowance, 2) : 'None' }}
                             </div>
-                            <div class="text-muted small mt-1">
-                                <i class="bi bi-chat-left-text me-1"></i><span class="fw-semibold">Remarks:</span> {{ !empty(trim($compensation->allowance_notes ?? '')) ? $compensation->allowance_notes : '-' }}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small text-muted mb-1">Allowance Remarks</label>
+                            <div class="p-3 bg-body-tertiary rounded border {{ empty(trim($compensation->allowance_notes ?? '')) ? 'text-muted' : '' }}">
+                                {{ !empty(trim($compensation->allowance_notes ?? '')) ? $compensation->allowance_notes : '-' }}
                             </div>
                         </div>
-                        <div class="col-md-3">
+
+                        <div class="col-12">
                             <label class="form-label small text-muted mb-1">Total Compensation (Basic + Allowance)</label>
                             <div class="fs-5 fw-bold text-success">
                                 ₱ {{ number_format($compensation->total_compensation, 2) }}
@@ -108,7 +119,8 @@
                                 <span class="fw-semibold">Total:</span> Basic + Allowance
                             </div>
                         </div>
-                        <div class="col-md-3">
+
+                        <div class="col-12">
                             <label class="form-label small text-muted mb-1">Overtime (OT)</label>
                             <div>
                                 @if($compensation->overtime)

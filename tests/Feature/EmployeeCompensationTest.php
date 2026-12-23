@@ -506,8 +506,9 @@ test('review display page shows remarks fields of basic, allowance, and overall 
 
     $response->assertOk();
     $response->assertSee('Basic Salary / Rate');
+    $response->assertSee('Basic Remarks');
     $response->assertSee('Allowance');
-    $response->assertSee('Remarks:');
+    $response->assertSee('Allowance Remarks');
     $response->assertSee('Overall Remarks');
 });
 
@@ -530,6 +531,39 @@ test('review display page shows populated remarks fields of basic, allowance, an
     $response->assertSee('Senior engineer base rate');
     $response->assertSee('Monthly transportation allowance');
     $response->assertSee('Approved in annual compensation adjustment cycle');
+});
+
+test('review employee compensation display page renders Rate Type, Basic, Basic Remarks, Allowance, Allowance Remarks, and Total Compensation as single rows', function () {
+    $comp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 30000.00,
+        'basic_notes' => 'Contractual rate note',
+        'allowance' => 5000.00,
+        'allowance_notes' => 'Transport stipend note',
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/review/employee-compensation/{$comp->id}");
+    $response->assertOk();
+
+    // Verify each field is rendered in a col-12 single row container
+    $response->assertSee('Rate Type');
+    $response->assertSee('Basic Salary / Rate');
+    $response->assertSee('Basic Remarks');
+    $response->assertSee('Allowance');
+    $response->assertSee('Allowance Remarks');
+    $response->assertSee('Total Compensation (Basic + Allowance)');
+    $response->assertSee('Overtime (OT)');
+
+    $response->assertDontSee('<div class="col-md-3">' . PHP_EOL . '                            <label class="form-label small text-muted mb-1">Rate Type</label>', false);
+    $response->assertSee('<div class="col-12">' . PHP_EOL . '                            <label class="form-label small text-muted mb-1">Rate Type</label>', false);
+    $response->assertSee('<div class="col-12">' . PHP_EOL . '                            <label class="form-label small text-muted mb-1">Basic Salary / Rate</label>', false);
+    $response->assertSee('<div class="col-12">' . PHP_EOL . '                            <label class="form-label small text-muted mb-1">Basic Remarks</label>', false);
+    $response->assertSee('<div class="col-12">' . PHP_EOL . '                            <label class="form-label small text-muted mb-1">Allowance</label>', false);
+    $response->assertSee('<div class="col-12">' . PHP_EOL . '                            <label class="form-label small text-muted mb-1">Allowance Remarks</label>', false);
+    $response->assertSee('<div class="col-12">' . PHP_EOL . '                            <label class="form-label small text-muted mb-1">Total Compensation (Basic + Allowance)</label>', false);
 });
 
 test('review display page shows total compensation (Basic + Allowance) correctly', function () {
