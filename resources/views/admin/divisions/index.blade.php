@@ -61,7 +61,7 @@
                                                 <a href="{{ route('admin.divisions.edit', $division->id) }}" class="btn btn-sm btn-outline-success py-1 px-2">
                                                     <i class="bi bi-pencil"></i> Edit
                                                 </a>
-                                                <form method="POST" action="{{ route('admin.divisions.destroy', $division->id) }}" onsubmit="return confirm('Are you sure you want to delete this division? This will cascade to all departments and positions!');" class="d-inline">
+                                                <form method="POST" action="{{ route('admin.divisions.destroy', $division->id) }}" data-confirm="Are you sure you want to delete this division? This will cascade to all departments and positions!" class="d-inline">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2">

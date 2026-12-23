@@ -57,6 +57,8 @@
             </div>
         </div>
 
+        <x-global-modal />
+
         @stack('scripts')
     </body>
 </html>

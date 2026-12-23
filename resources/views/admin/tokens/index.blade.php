@@ -96,7 +96,7 @@
                                             {{ $token->created_at->format('M d, Y H:i') }}
                                         </td>
                                         <td class="text-end">
-                                            <form action="{{ route('admin.tokens.destroy', $token->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to revoke this service account token? The client integration will immediately lose access.');">
+                                            <form action="{{ route('admin.tokens.destroy', $token->id) }}" method="POST" data-confirm="Are you sure you want to revoke this service account token? The client integration will immediately lose access.">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-outline-danger">

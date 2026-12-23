@@ -116,7 +116,7 @@
                                                 <a href="{{ route('admin.positions.edit', $position->id) }}" class="btn btn-sm btn-outline-warning py-1 px-2">
                                                     <i class="bi bi-pencil"></i> Edit
                                                 </a>
-                                                <form method="POST" action="{{ route('admin.positions.destroy', $position->id) }}" onsubmit="return confirm('Are you sure you want to delete this position?');" class="d-inline">
+                                                <form method="POST" action="{{ route('admin.positions.destroy', $position->id) }}" data-confirm="Are you sure you want to delete this position?" class="d-inline">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2">

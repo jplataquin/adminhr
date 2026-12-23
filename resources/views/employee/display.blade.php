@@ -574,12 +574,13 @@
                         return false;
                     }
 
-                    alert(reply.message || 'Compensation package submitted for review.');
-                    window.location.reload();
+                    $ui.alert(reply.message || 'Compensation package submitted for review.').then(() => {
+                        window.location.reload();
+                    });
                 }).catch(err => {
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Submit for Review';
-                    alert('An error occurred while submitting compensation package.');
+                    $ui.alert('An error occurred while submitting compensation package.', { type: 'error' });
                 });
             };
         }
@@ -714,12 +715,13 @@
                         return false;
                     }
 
-                    alert(reply.message || 'Compensation package updated successfully.');
-                    window.location.reload();
+                    $ui.alert(reply.message || 'Compensation package updated successfully.').then(() => {
+                        window.location.reload();
+                    });
                 }).catch(err => {
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Save Changes';
-                    alert('An error occurred while updating compensation package.');
+                    $ui.alert('An error occurred while updating compensation package.', { type: 'error' });
                 });
             };
         }
@@ -777,12 +779,13 @@
                         return false;
                     }
 
-                    alert(reply.message || 'Deduction added successfully.');
-                    window.location.reload();
+                    $ui.alert(reply.message || 'Deduction added successfully.').then(() => {
+                        window.location.reload();
+                    });
                 }).catch(err => {
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Save Deduction';
-                    alert('An error occurred while saving the deduction.');
+                    $ui.alert('An error occurred while saving the deduction.', { type: 'error' });
                 });
             };
         }
@@ -858,12 +861,13 @@
                         return false;
                     }
 
-                    alert(reply.message || 'Deduction updated successfully.');
-                    window.location.reload();
+                    $ui.alert(reply.message || 'Deduction updated successfully.').then(() => {
+                        window.location.reload();
+                    });
                 }).catch(err => {
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Save Changes';
-                    alert('An error occurred while updating the deduction.');
+                    $ui.alert('An error occurred while updating the deduction.', { type: 'error' });
                 });
             };
         }
@@ -883,11 +887,12 @@
                                 $ui.showError(reply);
                                 return false;
                             }
-                            alert(reply.message || 'Deduction deleted successfully.');
-                            window.location.reload();
+                            $ui.alert(reply.message || 'Deduction deleted successfully.').then(() => {
+                                window.location.reload();
+                            });
                         }).catch(err => {
                             $ui.unblockUI();
-                            alert('An error occurred while deleting the deduction.');
+                            $ui.alert('An error occurred while deleting the deduction.', { type: 'error' });
                         });
                     }
                 });

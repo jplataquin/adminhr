@@ -124,17 +124,280 @@ if(window.$ui.drawerModalBackground && window.$ui.drawerModal && window.$ui.draw
     }
 }
 
-window.$ui.confirm = (msg) =>{
-    return Swal.fire({
-        title: "Are you sure?",
-        text: msg,
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes"
+function getIconClass(type) {
+    switch (type) {
+        case 'success':
+            return 'bi-check-circle text-success';
+        case 'warning':
+            return 'bi-exclamation-triangle text-warning';
+        case 'danger':
+        case 'error':
+            return 'bi-x-circle text-danger';
+        case 'question':
+            return 'bi-question-circle text-info';
+        case 'info':
+        default:
+            return 'bi-info-circle text-primary';
+    }
+}
+
+function ensureGlobalModal() {
+    let modalEl = document.getElementById('global-modal-dialog');
+    if (!modalEl) {
+        modalEl = document.createElement('div');
+        modalEl.className = 'modal fade';
+        modalEl.id = 'global-modal-dialog';
+        modalEl.tabIndex = -1;
+        modalEl.setAttribute('aria-labelledby', 'globalModalTitle');
+        modalEl.setAttribute('aria-hidden', 'true');
+        modalEl.setAttribute('data-bs-backdrop', 'static');
+        modalEl.setAttribute('data-bs-keyboard', 'true');
+        modalEl.style.zIndex = '1070';
+        modalEl.innerHTML = `
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header border-bottom py-3">
+                        <h5 class="modal-title h6 mb-0 d-flex align-items-center gap-2" id="globalModalTitle">
+                            <i class="modal-icon bi bi-info-circle text-primary fs-5"></i>
+                            <span class="modal-title-text">Notice</span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body py-4">
+                        <div class="modal-message text-break"></div>
+                    </div>
+                    <div class="modal-footer border-top py-2 d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-secondary btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary btn-confirm">OK</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modalEl);
+    }
+    return modalEl;
+}
+
+function showBootstrapModal({
+    title = '',
+    message = '',
+    icon = 'info',
+    showCancel = false,
+    confirmText = 'OK',
+    cancelText = 'Cancel',
+    confirmBtnClass = 'btn-primary',
+    cancelBtnClass = 'btn-secondary',
+    isHtml = false
+}) {
+    return new Promise((resolve) => {
+        const modalEl = ensureGlobalModal();
+        const titleTextEl = modalEl.querySelector('.modal-title-text');
+        const iconEl = modalEl.querySelector('.modal-icon');
+        const messageEl = modalEl.querySelector('.modal-message');
+        const cancelBtn = modalEl.querySelector('.btn-cancel');
+        const confirmBtn = modalEl.querySelector('.btn-confirm');
+
+        if (titleTextEl) titleTextEl.textContent = title;
+        if (iconEl) iconEl.className = 'modal-icon bi fs-5 ' + getIconClass(icon);
+
+        if (messageEl) {
+            if (isHtml) {
+                messageEl.innerHTML = message;
+            } else {
+                messageEl.textContent = message;
+            }
+        }
+
+        if (cancelBtn) {
+            cancelBtn.style.display = showCancel ? 'inline-block' : 'none';
+            cancelBtn.textContent = cancelText;
+            cancelBtn.className = `btn ${cancelBtnClass} btn-cancel`;
+        }
+
+        if (confirmBtn) {
+            confirmBtn.textContent = confirmText;
+            confirmBtn.className = `btn ${confirmBtnClass} btn-confirm`;
+        }
+
+        let isConfirmed = false;
+
+        const onConfirmClick = () => {
+            isConfirmed = true;
+            modalInstance.hide();
+        };
+
+        confirmBtn.onclick = onConfirmClick;
+
+        const onHidden = () => {
+            modalEl.removeEventListener('hidden.bs.modal', onHidden);
+            confirmBtn.onclick = null;
+
+            if (document.querySelectorAll('.modal.show').length > 0) {
+                document.body.classList.add('modal-open');
+            }
+
+            resolve(showCancel ? {
+                isConfirmed: isConfirmed,
+                isDenied: false,
+                isDismissed: !isConfirmed,
+                valueOf: () => isConfirmed
+            } : true);
+        };
+
+        modalEl.addEventListener('hidden.bs.modal', onHidden);
+
+        const onShown = () => {
+            modalEl.removeEventListener('shown.bs.modal', onShown);
+            modalEl.style.zIndex = '1070';
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            if (backdrops.length > 0) {
+                backdrops[backdrops.length - 1].style.zIndex = '1065';
+            }
+            confirmBtn.focus();
+        };
+
+        modalEl.addEventListener('shown.bs.modal', onShown);
+
+        const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl, {
+            backdrop: 'static',
+            keyboard: true
+        });
+
+        modalInstance.show();
     });
 }
+
+window.$ui.alert = (message, optionsOrTitle = {}) => {
+    const options = typeof optionsOrTitle === 'string'
+        ? { title: optionsOrTitle }
+        : (optionsOrTitle || {});
+
+    return showBootstrapModal({
+        title: options.title || 'Notice',
+        message: String(message ?? ''),
+        icon: options.icon || (options.type === 'error' ? 'error' : options.type === 'success' ? 'success' : 'info'),
+        showCancel: false,
+        confirmText: options.confirmText || options.btnText || 'OK',
+        confirmBtnClass: options.confirmBtnClass || 'btn-primary',
+        isHtml: options.isHtml || false
+    });
+};
+
+window.$ui.confirm = (message, optionsOrTitle = {}) => {
+    const options = typeof optionsOrTitle === 'string'
+        ? { title: optionsOrTitle }
+        : (optionsOrTitle || {});
+
+    return showBootstrapModal({
+        title: options.title || 'Are you sure?',
+        message: String(message ?? ''),
+        icon: options.icon || 'warning',
+        showCancel: true,
+        confirmText: options.confirmText || options.confirmButtonText || 'Yes',
+        cancelText: options.cancelText || options.cancelButtonText || 'Cancel',
+        confirmBtnClass: options.confirmBtnClass || options.confirmButtonClass || (options.danger ? 'btn-danger' : 'btn-primary'),
+        cancelBtnClass: options.cancelBtnClass || options.cancelButtonClass || 'btn-secondary',
+        isHtml: options.isHtml || false
+    });
+};
+
+window.alert = (message, title) => {
+    return window.$ui.alert(message, title);
+};
+
+window.confirm = (message, options) => {
+    return window.$ui.confirm(message, options);
+};
+
+// Global form and button confirm interceptor
+document.addEventListener('click', function(e) {
+    const target = e.target.closest('[data-confirm], button[onclick*="confirm("], a[onclick*="confirm("]');
+    if (!target) return;
+
+    let confirmMsg = target.getAttribute('data-confirm');
+    const onclickAttr = target.getAttribute('onclick');
+
+    if (!confirmMsg && onclickAttr && onclickAttr.includes('confirm(')) {
+        const match = onclickAttr.match(/confirm\s*\(\s*(['"])(.*?)\1\s*\)/);
+        if (match) {
+            confirmMsg = match[2];
+            target.removeAttribute('onclick');
+            target.setAttribute('data-confirm', confirmMsg);
+        }
+    }
+
+    if (confirmMsg) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        window.$ui.confirm(confirmMsg).then(result => {
+            if (result.isConfirmed) {
+                if (target.tagName === 'A' && target.href) {
+                    window.location.href = target.href;
+                } else if (target.type === 'submit') {
+                    const form = target.closest('form');
+                    if (form) {
+                        form.__is_confirmed_by_modal = true;
+                        if (target.name) {
+                            const hidden = document.createElement('input');
+                            hidden.type = 'hidden';
+                            hidden.name = target.name;
+                            hidden.value = target.value;
+                            form.appendChild(hidden);
+                            form.requestSubmit ? form.requestSubmit(target) : form.submit();
+                            hidden.remove();
+                        } else {
+                            form.requestSubmit ? form.requestSubmit(target) : form.submit();
+                        }
+                    }
+                } else {
+                    target.dispatchEvent(new CustomEvent('confirmed', { bubbles: true }));
+                }
+            }
+        });
+    }
+}, true);
+
+document.addEventListener('submit', function(e) {
+    const form = e.target;
+    if (!form || form.__is_confirmed_by_modal) return;
+
+    let confirmMsg = form.getAttribute('data-confirm');
+    const onsubmitAttr = form.getAttribute('onsubmit');
+
+    if (!confirmMsg && onsubmitAttr && onsubmitAttr.includes('confirm(')) {
+        const match = onsubmitAttr.match(/confirm\s*\(\s*(['"])(.*?)\1\s*\)/);
+        if (match) {
+            confirmMsg = match[2];
+            form.removeAttribute('onsubmit');
+            form.setAttribute('data-confirm', confirmMsg);
+        }
+    }
+
+    if (confirmMsg) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const submitter = e.submitter;
+
+        window.$ui.confirm(confirmMsg).then(result => {
+            if (result.isConfirmed) {
+                form.__is_confirmed_by_modal = true;
+                if (submitter && submitter.name) {
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = submitter.name;
+                    hidden.value = submitter.value;
+                    form.appendChild(hidden);
+                    form.requestSubmit ? form.requestSubmit(submitter) : form.submit();
+                    hidden.remove();
+                } else {
+                    form.requestSubmit ? form.requestSubmit() : form.submit();
+                }
+            }
+        });
+    }
+}, true);
 
 window.$url = (url, eventOrTarget = null)=>{
     if (eventOrTarget && (eventOrTarget.ctrlKey || eventOrTarget.metaKey || eventOrTarget === '_blank')) {

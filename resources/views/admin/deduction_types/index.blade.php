@@ -88,7 +88,7 @@
                                                 <a href="{{ route('admin.deduction-types.edit', $type->id) }}" class="btn btn-sm btn-outline-primary py-1 px-2">
                                                     <i class="bi bi-pencil"></i> Edit
                                                 </a>
-                                                <form method="POST" action="{{ route('admin.deduction-types.destroy', $type->id) }}" onsubmit="return confirm('Are you sure you want to delete this deduction type?');" class="d-inline">
+                                                <form method="POST" action="{{ route('admin.deduction-types.destroy', $type->id) }}" data-confirm="Are you sure you want to delete this deduction type?" class="d-inline">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2">

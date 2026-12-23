@@ -491,14 +491,10 @@
                 async commitUpdates() {
 
 
-                    const confirm = await Swal.fire({
-                        title: 'Are you sure?',
-                        text: `You are about to save changes for all ${this.employees.length} employee records. This will update the database directly.`,
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: '#198754',
-                        cancelButtonColor: '#6c757d',
-                        confirmButtonText: 'Yes, Save All Changes'
+                    const confirm = await $ui.confirm(`You are about to save changes for all ${this.employees.length} employee records. This will update the database directly.`, {
+                        confirmText: 'Yes, Save All Changes',
+                        confirmBtnClass: 'btn-success',
+                        cancelBtnClass: 'btn-secondary'
                     });
 
                     if (!confirm.isConfirmed) return;

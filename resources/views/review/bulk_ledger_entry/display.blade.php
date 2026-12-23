@@ -159,36 +159,42 @@
         const recordId = {{ $bulk_ledger_entry->id }};
 
         controls.onApproveClick = () => {
-            if (!confirm('Are you sure you want to approve this bulk ledger entry and activate all its entries?')) {
-                return;
-            }
-
-            $_POST('/api/review/bulk-ledger-entry/approve', {
-                id: recordId
-            }).then(reply => {
-                if (reply.status <= 0) {
-                    $ui.showError(reply);
+            $ui.confirm('Are you sure you want to approve this bulk ledger entry and activate all its entries?').then(result => {
+                if (!result.isConfirmed) {
                     return;
                 }
-                alert(reply.message || 'Approved successfully.');
-                window.location.reload();
+
+                $_POST('/api/review/bulk-ledger-entry/approve', {
+                    id: recordId
+                }).then(reply => {
+                    if (reply.status <= 0) {
+                        $ui.showError(reply);
+                        return;
+                    }
+                    $ui.alert(reply.message || 'Approved successfully.').then(() => {
+                        window.location.reload();
+                    });
+                });
             });
         };
 
         controls.onRejectClick = () => {
-            if (!confirm('Are you sure you want to reject this bulk ledger entry?')) {
-                return;
-            }
-
-            $_POST('/api/review/bulk-ledger-entry/reject', {
-                id: recordId
-            }).then(reply => {
-                if (reply.status <= 0) {
-                    $ui.showError(reply);
+            $ui.confirm('Are you sure you want to reject this bulk ledger entry?').then(result => {
+                if (!result.isConfirmed) {
                     return;
                 }
-                alert(reply.message || 'Rejected successfully.');
-                window.location.reload();
+
+                $_POST('/api/review/bulk-ledger-entry/reject', {
+                    id: recordId
+                }).then(reply => {
+                    if (reply.status <= 0) {
+                        $ui.showError(reply);
+                        return;
+                    }
+                    $ui.alert(reply.message || 'Rejected successfully.').then(() => {
+                        window.location.reload();
+                    });
+                });
             });
         };
 

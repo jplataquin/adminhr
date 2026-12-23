@@ -178,7 +178,7 @@
                                                 <a href="{{ route('alerts.edit', $alert->id) }}" class="btn btn-sm btn-outline-primary py-1 px-2">
                                                     <i class="bi bi-pencil"></i>
                                                 </a>
-                                                <form method="POST" action="{{ route('alerts.destroy', $alert->id) }}" onsubmit="return confirm('Are you sure you want to delete this alert?');" class="d-inline">
+                                                <form method="POST" action="{{ route('alerts.destroy', $alert->id) }}" data-confirm="Are you sure you want to delete this alert?" class="d-inline">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2">

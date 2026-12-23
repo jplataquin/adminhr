@@ -197,9 +197,11 @@
                 existingTitles: @json($existingTitles),
 
                 deleteRow(index) {
-                    if (confirm('Are you sure you want to delete this row?')) {
-                        this.alerts.splice(index, 1);
-                    }
+                    $ui.confirm('Are you sure you want to delete this row?').then(result => {
+                        if (result.isConfirmed) {
+                            this.alerts.splice(index, 1);
+                        }
+                    });
                 },
 
                 isDbDuplicate(title) {
@@ -244,12 +246,12 @@
                 onSubmit(e) {
                     if (this.hasErrors()) {
                         e.preventDefault();
-                        alert('Please resolve all validation and duplicate title errors before saving.');
+                        $ui.alert('Please resolve all validation and duplicate title errors before saving.', { type: 'warning' });
                         return false;
                     }
                     if (this.alerts.length === 0) {
                         e.preventDefault();
-                        alert('No alerts to save.');
+                        $ui.alert('No alerts to save.', { type: 'warning' });
                         return false;
                     }
                 }

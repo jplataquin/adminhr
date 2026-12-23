@@ -78,7 +78,7 @@
                                                     <form action="{{ route('admin.roles.destroy', $role) }}" method="POST" class="d-inline">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete role {{ $role->name }}?')">
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Are you sure you want to delete role {{ $role->name }}?">
                                                             Delete
                                                         </button>
                                                     </form>

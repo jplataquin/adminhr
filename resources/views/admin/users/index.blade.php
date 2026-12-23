@@ -67,7 +67,7 @@
                                                 </button>
                                                 <form action="{{ route('admin.users.reset-password', $user) }}" method="POST" class="d-inline">
                                                     @csrf
-                                                    <button type="submit" class="btn btn-sm btn-outline-warning" onclick="return confirm('Are you sure you want to reset the password for {{ $user->name }}?')">
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning" data-confirm="Are you sure you want to reset the password for {{ $user->name }}?">
                                                         Reset Password
                                                     </button>
                                                 </form>

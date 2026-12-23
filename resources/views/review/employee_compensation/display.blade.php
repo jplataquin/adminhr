@@ -182,40 +182,46 @@
         const recordId = {{ $compensation->id }};
 
         controls.onApproveClick = () => {
-            if (!confirm('Are you sure you want to approve this compensation package? It will become the active compensation and deactivate any previously active package.')) {
-                return;
-            }
-
-            $_POST('/api/review/employee-compensation/approve', {
-                id: recordId
-            }).then(reply => {
-                if (reply.status <= 0) {
-                    $ui.showError(reply);
+            $ui.confirm('Are you sure you want to approve this compensation package? It will become the active compensation and deactivate any previously active package.').then(result => {
+                if (!result.isConfirmed) {
                     return;
                 }
-                alert(reply.message || 'Compensation approved successfully.');
-                window.location.reload();
-            }).catch(err => {
-                alert('An error occurred during approval.');
+
+                $_POST('/api/review/employee-compensation/approve', {
+                    id: recordId
+                }).then(reply => {
+                    if (reply.status <= 0) {
+                        $ui.showError(reply);
+                        return;
+                    }
+                    $ui.alert(reply.message || 'Compensation approved successfully.').then(() => {
+                        window.location.reload();
+                    });
+                }).catch(err => {
+                    $ui.alert('An error occurred during approval.', { type: 'error' });
+                });
             });
         };
 
         controls.onRejectClick = () => {
-            if (!confirm('Are you sure you want to reject this compensation package?')) {
-                return;
-            }
-
-            $_POST('/api/review/employee-compensation/reject', {
-                id: recordId
-            }).then(reply => {
-                if (reply.status <= 0) {
-                    $ui.showError(reply);
+            $ui.confirm('Are you sure you want to reject this compensation package?').then(result => {
+                if (!result.isConfirmed) {
                     return;
                 }
-                alert(reply.message || 'Compensation rejected successfully.');
-                window.location.reload();
-            }).catch(err => {
-                alert('An error occurred during rejection.');
+
+                $_POST('/api/review/employee-compensation/reject', {
+                    id: recordId
+                }).then(reply => {
+                    if (reply.status <= 0) {
+                        $ui.showError(reply);
+                        return;
+                    }
+                    $ui.alert(reply.message || 'Compensation rejected successfully.').then(() => {
+                        window.location.reload();
+                    });
+                }).catch(err => {
+                    $ui.alert('An error occurred during rejection.', { type: 'error' });
+                });
             });
         };
 
