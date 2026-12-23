@@ -812,11 +812,17 @@ it('renders empty state on print page when no employees match filters', function
     $response->assertSee('No employees found matching the current applied filters.');
 });
 
-it('calculates and renders tenure in months on the employee print page for both fixed and ongoing employment', function () {
-    $empWithEndDate = createTestEmployee($this->user, [
-        'firstname' => 'EndedTenureEmp',
+it('calculates and renders tenure in years and months on the employee print page for both fixed and ongoing employment', function () {
+    $empWithEndDate12 = createTestEmployee($this->user, [
+        'firstname' => 'EndedTenureEmp12',
         'employment_start_date' => '2023-01-01',
         'employment_end_date' => '2024-01-01',
+    ]);
+
+    $empWithEndDate13 = createTestEmployee($this->user, [
+        'firstname' => 'EndedTenureEmp13',
+        'employment_start_date' => '2023-01-01',
+        'employment_end_date' => '2024-02-01',
     ]);
 
     $sixMonthsAgo = Carbon::now()->subMonths(6)->format('Y-m-d');
@@ -829,23 +835,39 @@ it('calculates and renders tenure in months on the employee print page for both 
     $response = $this->actingAs($this->user)->get('/employees/print');
 
     $response->assertOk();
-    $response->assertSee('Tenure (Months)');
-    $response->assertSee('12 months');
+    $response->assertSee('Tenure');
+    $response->assertSee('1 year');
+    $response->assertSee('1 year and 1 month');
     $response->assertSee('6 months');
 });
 
-it('correctly calculates tenure in months on the Employee model', function () {
+it('correctly calculates tenure in months and formats in years and months on the Employee model', function () {
     $employee = new Employee();
     expect($employee->getTenureMonths())->toBeNull();
+    expect($employee->getTenureFormatted())->toBeNull();
 
     $employee->employment_start_date = '2023-01-01';
     $employee->employment_end_date = '2023-07-01';
     expect($employee->getTenureMonths())->toBe(6);
     expect($employee->tenure_months)->toBe(6);
+    expect($employee->tenure_formatted)->toBe('6 months');
 
     $employee->employment_end_date = null;
     $asOf = Carbon::parse('2024-01-01');
     expect($employee->getTenureMonths($asOf))->toBe(12);
+    expect($employee->getTenureFormatted($asOf))->toBe('1 year');
+
+    // Test static formatTenure helper with various boundaries
+    expect(Employee::formatTenure(null))->toBeNull();
+    expect(Employee::formatTenure(0))->toBe('0 months');
+    expect(Employee::formatTenure(1))->toBe('1 month');
+    expect(Employee::formatTenure(6))->toBe('6 months');
+    expect(Employee::formatTenure(11))->toBe('11 months');
+    expect(Employee::formatTenure(12))->toBe('1 year');
+    expect(Employee::formatTenure(13))->toBe('1 year and 1 month');
+    expect(Employee::formatTenure(14))->toBe('1 year and 2 months');
+    expect(Employee::formatTenure(24))->toBe('2 years');
+    expect(Employee::formatTenure(25))->toBe('2 years and 1 month');
 });
 
 it('orders employees in alphabetical order by name within each department on print page', function () {

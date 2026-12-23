@@ -229,6 +229,42 @@ class Employee extends Model
         return $this->getTenureMonths();
     }
 
+    public function getTenureFormatted($asOf = null): ?string
+    {
+        $months = $this->getTenureMonths($asOf);
+
+        return static::formatTenure($months);
+    }
+
+    public function getTenureFormattedAttribute(): ?string
+    {
+        return $this->getTenureFormatted();
+    }
+
+    public static function formatTenure(?int $months): ?string
+    {
+        if ($months === null) {
+            return null;
+        }
+
+        if ($months < 12) {
+            return $months . ' ' . \Illuminate\Support\Str::plural('month', $months);
+        }
+
+        $years = intdiv($months, 12);
+        $remMonths = $months % 12;
+
+        $yearPart = $years . ' ' . \Illuminate\Support\Str::plural('year', $years);
+
+        if ($remMonths === 0) {
+            return $yearPart;
+        }
+
+        $monthPart = $remMonths . ' ' . \Illuminate\Support\Str::plural('month', $remMonths);
+
+        return $yearPart . ' and ' . $monthPart;
+    }
+
     public static function division_options($key = null){
         try {
             $opt = Division::pluck('name', 'id')->toArray();

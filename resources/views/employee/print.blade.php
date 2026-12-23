@@ -446,14 +446,14 @@
                                                         <th class="text-center" style="width: 100px;">Duty Status</th>
                                                         <th class="text-center" style="width: 95px;">Start Date</th>
                                                         <th class="text-center" style="width: 95px;">End Date</th>
-                                                        <th class="text-center" style="width: 105px;">Tenure (Months)</th>
+                                                        <th class="text-center" style="width: 130px;">Tenure</th>
                                                         <th style="width: 120px;">Contact No.</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     @foreach($deptEmployees as $idx => $emp)
                                                         @php
-                                                            $tenure = $emp->getTenureMonths($now);
+                                                            $tenure = $emp->getTenureFormatted($now);
                                                         @endphp
                                                         <tr>
                                                             <td class="text-center">{{ $idx + 1 }}</td>
@@ -471,11 +471,7 @@
                                                             <td class="text-center">{{ $emp->employment_start_date ?? '-' }}</td>
                                                             <td class="text-center">{{ $emp->employment_end_date ?? '-' }}</td>
                                                             <td class="text-center">
-                                                                @if($tenure !== null)
-                                                                    {{ $tenure }} {{ Str::plural('month', $tenure) }}
-                                                                @else
-                                                                    -
-                                                                @endif
+                                                                {{ $tenure ?? '-' }}
                                                             </td>
                                                             <td>{{ $emp->mobile_no ?: ($emp->emergency_contact_no ?: '-') }}</td>
                                                         </tr>

@@ -793,9 +793,9 @@ class EmployeeController extends Controller
 
             'Employment Start Date' => ['key'=>'employment_start_date','style'=>'min-width:200px;text-align:center'],
             'Employment End Date'   => ['key'=>'employment_end_date','style'=>'min-width:200px;text-align:center'],
-            'Tenure (Months)'       => ['key'=>function($data){
-                $tenure = $data->tenure_months;
-                return $tenure !== null ? $tenure . ' ' . \Illuminate\Support\Str::plural('month', $tenure) : '-';
+            'Tenure'                => ['key'=>function($data){
+                $tenure = $data->tenure_formatted;
+                return $tenure !== null ? $tenure : '-';
             },'style'=>'min-width:150px;text-align:center'],
             
             'Email'                     => ['key'=>'email','style'=>'min-width:250px;text-align:center'],
