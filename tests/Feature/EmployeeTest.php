@@ -848,6 +848,49 @@ it('correctly calculates tenure in months on the Employee model', function () {
     expect($employee->getTenureMonths($asOf))->toBe(12);
 });
 
+it('orders employees in alphabetical order by name within each department on print page', function () {
+    $division = Division::first() ?? Division::create(['name' => 'Test Division', 'code' => 'TESTDIV']);
+    $department = Department::first() ?? Department::create(['name' => 'Test Department', 'code' => 'TESTDEPT', 'division_id' => $division->id]);
+
+    // Create employees in non-alphabetical firstname order, where lastname ordering would differ
+    $empZ = createTestEmployee($this->user, [
+        'firstname'     => 'Zoe',
+        'lastname'      => 'Adams',
+        'division_id'   => $division->id,
+        'department_id' => $department->id,
+    ]);
+
+    $empA = createTestEmployee($this->user, [
+        'firstname'     => 'Alice',
+        'lastname'      => 'Zimmerman',
+        'division_id'   => $division->id,
+        'department_id' => $department->id,
+    ]);
+
+    $empB = createTestEmployee($this->user, [
+        'firstname'     => 'Bob',
+        'lastname'      => 'Miller',
+        'division_id'   => $division->id,
+        'department_id' => $department->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->get('/employees/print?department_id=' . $department->id);
+    $response->assertOk();
+
+    $content = $response->getContent();
+    $posAlice = strpos($content, 'Alice Zimmerman');
+    $posBob = strpos($content, 'Bob Miller');
+    $posZoe = strpos($content, 'Zoe Adams');
+
+    expect($posAlice)->not->toBeFalse();
+    expect($posBob)->not->toBeFalse();
+    expect($posZoe)->not->toBeFalse();
+
+    // Alice should appear before Bob, and Bob before Zoe
+    expect($posAlice)->toBeLessThan($posBob);
+    expect($posBob)->toBeLessThan($posZoe);
+});
+
 it('can soft delete an employee via POST /api/employee/delete', function () {
     $employee = createTestEmployee($this->user, [
         'firstname' => 'SoftDeleteTest',

@@ -965,7 +965,7 @@ class EmployeeController extends Controller
             $employeeQuery->where('department_id', '=', $department_id);
         }
 
-        $employees = $employeeQuery->orderBy('lastname', 'ASC')->orderBy('firstname', 'ASC')->get();
+        $employees = $employeeQuery->orderBy('firstname', 'ASC')->orderBy('lastname', 'ASC')->get();
 
         $divisions = [];
 
@@ -987,6 +987,16 @@ class EmployeeController extends Controller
         ksort($divisions);
         foreach ($divisions as $divName => &$deptGroups) {
             ksort($deptGroups);
+            foreach ($deptGroups as $deptName => &$deptEmployees) {
+                usort($deptEmployees, function ($a, $b) {
+                    $cmp = strcasecmp($a->full_name, $b->full_name);
+                    if ($cmp !== 0) {
+                        return $cmp;
+                    }
+                    return $a->id <=> $b->id;
+                });
+            }
+            unset($deptEmployees);
         }
         unset($deptGroups);
 
