@@ -34,6 +34,11 @@
                     </x-nav-link>
                 </li>
                 <li class="nav-item">
+                    <x-nav-link :href="route('payroll')" :active="request()->routeIs('payroll*')">
+                        Payroll
+                    </x-nav-link>
+                </li>
+                <li class="nav-item">
                     <x-nav-link :href="route('org-chart')" :active="request()->routeIs('org-chart*')">
                         {{ __('Org Chart') }}
                     </x-nav-link>

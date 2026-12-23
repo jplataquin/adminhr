@@ -70,6 +70,9 @@ Route::middleware('auth')->group(function () {
         Route::delete('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'destroy'])->name('employees.destroy');
     });
 
+    // Payroll
+    Route::get('/payroll', [App\Http\Controllers\PayrollController::class, 'list'])->name('payroll');
+
     // Organization Chart
     Route::get('/organization-chart', [App\Http\Controllers\OrgChartController::class, 'index'])->name('org-chart');
     Route::get('/api/organization-chart/data', [App\Http\Controllers\OrgChartController::class, 'data'])->name('org-chart.data');
