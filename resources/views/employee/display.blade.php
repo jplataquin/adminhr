@@ -3,7 +3,7 @@
 
         <div class="card-header bg-body py-3">
             <h3 class="h5 mb-0">
-                Employee Record
+                Employee Record{{ $employee->full_name ? ' - ' . $employee->full_name : '' }}
             </h3>
         </div>
 

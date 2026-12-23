@@ -200,12 +200,12 @@ class Employee extends Model
     public function getFullNameAttribute(): string
     {
         $parts = array_filter([
-            $this->prefix,
-            $this->firstname,
-            $this->middlename,
-            $this->lastname,
-            $this->suffix
-        ]);
+            trim((string) $this->prefix),
+            trim((string) $this->firstname),
+            trim((string) $this->middlename),
+            trim((string) $this->lastname),
+            trim((string) $this->suffix),
+        ], fn($part) => $part !== '');
 
         return implode(' ', $parts);
     }

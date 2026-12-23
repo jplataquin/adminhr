@@ -1018,6 +1018,58 @@ it('renders the requested tab as active when query param tab is provided', funct
     $responseInv->assertSee('<c-tab default tab-id="data" target="#employee_data_display_view" class="nav-link active">', false);
 });
 
+it('displays employee full name including prefix and suffix beside Employee Record on display page', function () {
+    $employee = createTestEmployee($this->user, [
+        'prefix'     => 'Engr.',
+        'firstname'  => 'John',
+        'middlename' => 'Will',
+        'lastname'   => 'Doe',
+        'suffix'     => 'III',
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/employee/{$employee->id}");
+    $response->assertOk();
+
+    $response->assertSee('Employee Record - Engr. John Will Doe III');
+});
+
+it('displays employee full name without prefix and suffix when not provided beside Employee Record', function () {
+    $employee = createTestEmployee($this->user, [
+        'prefix'     => null,
+        'firstname'  => 'Jane',
+        'middlename' => null,
+        'lastname'   => 'Smith',
+        'suffix'     => null,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/employee/{$employee->id}");
+    $response->assertOk();
+
+    $response->assertSee('Employee Record - Jane Smith');
+});
+
+it('correctly constructs full_name attribute with various name combinations and whitespace on Employee model', function () {
+    $employee = new Employee();
+    $employee->prefix = '  Engr. ';
+    $employee->firstname = ' John ';
+    $employee->middlename = ' Will ';
+    $employee->lastname = ' Doe ';
+    $employee->suffix = ' III ';
+
+    expect($employee->full_name)->toBe('Engr. John Will Doe III');
+
+    $employee->prefix = null;
+    $employee->suffix = null;
+    $employee->middlename = '';
+    expect($employee->full_name)->toBe('John Doe');
+
+    $employee->prefix = 'Dr.';
+    $employee->middlename = 'A.';
+    $employee->suffix = 'Jr.';
+    expect($employee->full_name)->toBe('Dr. John A. Doe Jr.');
+});
+
+
 
 
 
