@@ -567,3 +567,22 @@ test('review display page shows total compensation (Basic + Allowance) correctly
     expect($compNoAllowance->total_compensation)->toBe(28000.00);
     expect($compWithAllowance->total_compensation)->toBe(42500.00);
 });
+
+test('review employee compensation display page renders div sections with uniform container structure', function () {
+    $comp = EmployeeCompensation::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Monthly',
+        'basic' => 30000.00,
+        'allowance' => 5000.00,
+        'status' => 'PEND',
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/review/employee-compensation/{$comp->id}");
+    $response->assertOk();
+
+    // The metadata card should be enclosed in a standard bordered div rather than putting .row directly on it
+    $response->assertDontSee('<div class="row g-3 p-3 bg-body-tertiary rounded border mb-4">', false);
+    $response->assertSee('<div class="p-3 bg-body-tertiary rounded border mb-4">' . PHP_EOL . '                <div class="row g-3">', false);
+});
+

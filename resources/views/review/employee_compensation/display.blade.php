@@ -40,34 +40,36 @@
             </div>
 
             <!-- Metadata Card -->
-            <div class="row g-3 p-3 bg-body-tertiary rounded border mb-4">
-                <div class="col-md-3">
-                    <div class="text-muted small">Submitted By</div>
-                    <div class="fw-semibold">{{ $compensation->creator ? $compensation->creator->name : 'System' }}</div>
+            <div class="p-3 bg-body-tertiary rounded border mb-4">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="text-muted small">Submitted By</div>
+                        <div class="fw-semibold">{{ $compensation->creator ? $compensation->creator->name : 'System' }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-muted small">Submitted At</div>
+                        <div>{{ $compensation->created_at ? $compensation->created_at->format('M d, Y h:i A') : '-' }}</div>
+                    </div>
+                    @if($compensation->status === 'ACTV')
+                        <div class="col-md-3">
+                            <div class="text-muted small">Approved By</div>
+                            <div class="fw-semibold">{{ $compensation->approver ? $compensation->approver->name : '-' }}</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted small">Approved At</div>
+                            <div>{{ $compensation->approved_at ? $compensation->approved_at->format('M d, Y h:i A') : '-' }}</div>
+                        </div>
+                    @elseif($compensation->status === 'REJC')
+                        <div class="col-md-3">
+                            <div class="text-muted small">Rejected By</div>
+                            <div class="fw-semibold">{{ $compensation->rejecter ? $compensation->rejecter->name : '-' }}</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted small">Rejected At</div>
+                            <div>{{ $compensation->rejected_at ? $compensation->rejected_at->format('M d, Y h:i A') : '-' }}</div>
+                        </div>
+                    @endif
                 </div>
-                <div class="col-md-3">
-                    <div class="text-muted small">Submitted At</div>
-                    <div>{{ $compensation->created_at ? $compensation->created_at->format('M d, Y h:i A') : '-' }}</div>
-                </div>
-                @if($compensation->status === 'ACTV')
-                    <div class="col-md-3">
-                        <div class="text-muted small">Approved By</div>
-                        <div class="fw-semibold">{{ $compensation->approver ? $compensation->approver->name : '-' }}</div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="text-muted small">Approved At</div>
-                        <div>{{ $compensation->approved_at ? $compensation->approved_at->format('M d, Y h:i A') : '-' }}</div>
-                    </div>
-                @elseif($compensation->status === 'REJC')
-                    <div class="col-md-3">
-                        <div class="text-muted small">Rejected By</div>
-                        <div class="fw-semibold">{{ $compensation->rejecter ? $compensation->rejecter->name : '-' }}</div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="text-muted small">Rejected At</div>
-                        <div>{{ $compensation->rejected_at ? $compensation->rejected_at->format('M d, Y h:i A') : '-' }}</div>
-                    </div>
-                @endif
             </div>
 
             <!-- Details Section -->
