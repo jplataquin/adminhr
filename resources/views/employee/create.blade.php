@@ -74,12 +74,16 @@
                         </x-select-input>
                     </div>
 
-                    <div class="col-12">
+                    <div class="col-md-6">
                         <x-select-input label="Position" id="position_id">
                             @foreach($employee->position_options() as $val=>$text)
                                 <option value="{{$val}}">{{$text}}</option>
                             @endforeach
                         </x-select-input>
+                    </div>
+
+                    <div class="col-md-6">
+                        <x-text-input type="number" step="0.1" min="0" max="999.9" label="Yearly Leave Credits" id="yearly_leave_credits"></x-text-input>
                     </div>
                       
                     <div class="col-12">
@@ -247,6 +251,7 @@
                 division_id              : division_id.value,
                 department_id            : department_id.value,
                 position_id              : position_id.value,
+                yearly_leave_credits     : yearly_leave_credits.value,
                 sss                      : sss.value,
                 philhealth               : philhealth.value,
                 pagibig                  : pagibig.value,

@@ -18,6 +18,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/upload',[App\Http\Controllers\FileUploadController::class, 'upload']);
 
+    //Payroll
+    Route::post('/payroll/create', [App\Http\Controllers\PayrollController::class, '_create']);
+    Route::post('/payroll/{id}/update-filters', [App\Http\Controllers\PayrollController::class, 'updateFilters']);
+    Route::post('/payroll/{id}/generate-entries', [App\Http\Controllers\PayrollController::class, 'generateEntries']);
+    Route::post('/payroll/{id}/exclude-employee/{employee_id}', [App\Http\Controllers\PayrollController::class, 'excludeEmployee']);
+    Route::post('/payroll/{id}/include-employee/{employee_id}', [App\Http\Controllers\PayrollController::class, 'includeEmployee']);
+
     //Employees
     Route::middleware('permission:employees.create')->group(function () {
         Route::post('/employee/create', [App\Http\Controllers\EmployeeController::class, '_create']);

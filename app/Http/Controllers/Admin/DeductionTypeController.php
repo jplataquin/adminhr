@@ -36,6 +36,9 @@ class DeductionTypeController extends Controller
             'formula' => ['nullable', 'string', 'max:5000'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
+            'disable_employer_share' => ['nullable', 'boolean'],
+            'enable_exceed_employee' => ['nullable', 'boolean'],
+            'enable_exceed_employer' => ['nullable', 'boolean'],
         ]);
 
         $employeeFormula = $request->filled('employee_formula') 
@@ -48,7 +51,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employeeFormula)) {
             try {
-                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly']);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100]);
             } catch (\Throwable $e) {
                 $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
@@ -56,7 +59,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employerFormula)) {
             try {
-                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly']);
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100]);
             } catch (\Throwable $e) {
                 $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
             }
@@ -74,6 +77,9 @@ class DeductionTypeController extends Controller
             'employer_formula' => !empty($employerFormula) ? trim($employerFormula) : null,
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
+            'disable_employer_share' => $request->has('disable_employer_share') ? $request->boolean('disable_employer_share') : true,
+            'enable_exceed_employee' => $request->boolean('enable_exceed_employee'),
+            'enable_exceed_employer' => $request->boolean('enable_exceed_employer'),
         ]);
 
         return redirect()->route('admin.deduction-types.index')->with('success', 'Deduction Type created successfully.');
@@ -100,6 +106,9 @@ class DeductionTypeController extends Controller
             'formula' => ['nullable', 'string', 'max:5000'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
+            'disable_employer_share' => ['nullable', 'boolean'],
+            'enable_exceed_employee' => ['nullable', 'boolean'],
+            'enable_exceed_employer' => ['nullable', 'boolean'],
         ]);
 
         $employeeFormula = $request->filled('employee_formula') 
@@ -112,7 +121,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employeeFormula)) {
             try {
-                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly']);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100]);
             } catch (\Throwable $e) {
                 $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
@@ -120,7 +129,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employerFormula)) {
             try {
-                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly']);
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100]);
             } catch (\Throwable $e) {
                 $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
             }
@@ -138,6 +147,9 @@ class DeductionTypeController extends Controller
             'employer_formula' => !empty($employerFormula) ? trim($employerFormula) : null,
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->boolean('is_active'),
+            'disable_employer_share' => $request->boolean('disable_employer_share'),
+            'enable_exceed_employee' => $request->boolean('enable_exceed_employee'),
+            'enable_exceed_employer' => $request->boolean('enable_exceed_employer'),
         ]);
 
         return redirect()->route('admin.deduction-types.index')->with('success', 'Deduction Type updated successfully.');
@@ -179,12 +191,16 @@ class DeductionTypeController extends Controller
         }
 
         $rateType = $rateType ?: 'Monthly';
+        $netBasic = (float) $request->input('net_basic', $basic);
+        $netAllowance = (float) $request->input('net_allowance', $allowance);
         $engine = new \ScriptLite\Engine();
 
         $data = [
             'Basic' => $basic,
             'Allowance' => $allowance,
             'RateType' => $rateType,
+            'NetBasic' => $netBasic,
+            'NetAllowance' => $netAllowance,
         ];
 
         $response = [

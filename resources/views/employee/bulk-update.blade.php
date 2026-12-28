@@ -134,6 +134,7 @@
                                 <th style="min-width: 200px;">Division *</th>
                                 <th style="min-width: 200px;">Department</th>
                                 <th style="min-width: 200px;">Position *</th>
+                                <th style="min-width: 160px;">Yearly Leave Credits</th>
                                 <th style="min-width: 140px;">SSS</th>
                                 <th style="min-width: 140px;">PhilHealth</th>
                                 <th style="min-width: 140px;">Pag-IBIG</th>
@@ -400,6 +401,9 @@
                                             </div>
                                     </td>
                                     <td>
+                                        <input type="number" step="0.1" min="0" max="999.9" class="form-control form-control-sm" x-model="emp.yearly_leave_credits" :class="emp.errors?.yearly_leave_credits ? 'is-invalid' : ''" :title="emp.errors?.yearly_leave_credits?.join(' ')">
+                                    </td>
+                                    <td>
                                         <input type="text" class="form-control form-control-sm" x-model="emp.sss" :class="emp.errors?.sss ? 'is-invalid' : ''" :title="emp.errors?.sss?.join(' ')">
                                     </td>
                                     <td>
@@ -546,6 +550,7 @@
                             division_id: emp.division_id,
                             department_id: emp.department_id || null,
                             position_id: emp.position_id,
+                            yearly_leave_credits: emp.yearly_leave_credits !== '' && emp.yearly_leave_credits !== null ? emp.yearly_leave_credits : null,
                             sss: emp.sss || null,
                             philhealth: emp.philhealth || null,
                             pagibig: emp.pagibig || null,

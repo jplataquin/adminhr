@@ -72,6 +72,8 @@ Route::middleware('auth')->group(function () {
 
     // Payroll
     Route::get('/payroll', [App\Http\Controllers\PayrollController::class, 'list'])->name('payroll');
+    Route::get('/payroll/{id}', [App\Http\Controllers\PayrollController::class, 'display'])->name('payroll.display');
+    Route::get('/payroll/{id}/print', [App\Http\Controllers\PayrollController::class, 'print'])->name('payroll.print');
 
     // Organization Chart
     Route::get('/organization-chart', [App\Http\Controllers\OrgChartController::class, 'index'])->name('org-chart');
@@ -304,6 +306,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::resource('/master-data/account-type-categories', App\Http\Controllers\Admin\AccountTypeCategoryController::class)->except(['show']);
     Route::post('/master-data/deduction-types/test-formula', [App\Http\Controllers\Admin\DeductionTypeController::class, 'testFormula'])->name('deduction-types.test-formula');
     Route::resource('/master-data/deduction-types', App\Http\Controllers\Admin\DeductionTypeController::class)->except(['show']);
+    Route::resource('/system-registry', App\Http\Controllers\Admin\SystemRegistryController::class)->except(['show']);
     Route::resource('/tokens', App\Http\Controllers\Admin\TokenController::class)->only(['index', 'create', 'store', 'destroy']);
 });
 

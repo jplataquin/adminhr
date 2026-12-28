@@ -913,6 +913,117 @@ it('orders employees in alphabetical order by name within each department on pri
     expect($posBob)->toBeLessThan($posZoe);
 });
 
+it('formats employee names as Lname, Fname Mname and Fname Mname Lname with trim and optional parts', function () {
+    $emp1 = new Employee([
+        'prefix'     => 'Dr.',
+        'firstname'  => 'Juan',
+        'middlename' => 'Santos',
+        'lastname'   => 'Dela Cruz',
+        'suffix'     => 'Jr.',
+    ]);
+    expect($emp1->formatNameLnameFirst())->toBe('Dr. Dela Cruz, Juan Santos Jr.');
+    expect($emp1->formatNameFnameFirst())->toBe('Dr. Juan Santos Dela Cruz Jr.');
+
+    $emp2 = new Employee([
+        'prefix'     => null,
+        'firstname'  => 'Maria',
+        'middlename' => null,
+        'lastname'   => 'Reyes',
+        'suffix'     => null,
+    ]);
+    expect($emp2->formatNameLnameFirst())->toBe('Reyes, Maria');
+    expect($emp2->formatNameFnameFirst())->toBe('Maria Reyes');
+
+    $emp3 = new Employee([
+        'prefix'     => 'Engr. ',
+        'firstname'  => '  Carlo ',
+        'middlename' => ' ',
+        'lastname'   => ' Bautista  ',
+        'suffix'     => ' III ',
+    ]);
+    expect($emp3->formatNameLnameFirst())->toBe('Engr. Bautista, Carlo III');
+    expect($emp3->formatNameFnameFirst())->toBe('Engr. Carlo Bautista III');
+});
+
+it('renders inline name format radio buttons with correct labels on print display page', function () {
+    $response = $this->actingAs($this->user)->get('/employees/print');
+    $response->assertOk();
+
+    // Check radio buttons and labels
+    $response->assertSee('Lname, Fname Mname');
+    $response->assertSee('Fname Mname Lname');
+    $response->assertSee('id="nameFormatLname"', false);
+    $response->assertSee('id="nameFormatFname"', false);
+    $response->assertSee('value="lname_first"', false);
+    $response->assertSee('value="fname_first"', false);
+});
+
+it('orders and formats employees ignoring prefix and suffix for both name format options on print page', function () {
+    $division = Division::first() ?? Division::create(['name' => 'Sort Test Division', 'code' => 'SORTDIV']);
+    $department = Department::first() ?? Department::create(['name' => 'Sort Test Department', 'code' => 'SORTDEPT', 'division_id' => $division->id]);
+
+    // 1. Dr. Aaron Smith (has prefix Dr.) -> in fname: Aaron Smith, in lname: Smith, Aaron
+    $emp1 = createTestEmployee($this->user, [
+        'prefix'        => 'Dr.',
+        'firstname'     => 'Aaron',
+        'middlename'    => '',
+        'lastname'      => 'Smith',
+        'suffix'        => '',
+        'division_id'   => $division->id,
+        'department_id' => $department->id,
+    ]);
+
+    // 2. Adam Brown Jr. (has suffix Jr.) -> in fname: Adam Brown, in lname: Brown, Adam
+    $emp2 = createTestEmployee($this->user, [
+        'prefix'        => '',
+        'firstname'     => 'Adam',
+        'middlename'    => '',
+        'lastname'      => 'Brown',
+        'suffix'        => 'Jr.',
+        'division_id'   => $division->id,
+        'department_id' => $department->id,
+    ]);
+
+    // 3. Atty. Aaron Taylor (has prefix Atty.) -> in fname: Aaron Taylor, in lname: Taylor, Aaron
+    $emp3 = createTestEmployee($this->user, [
+        'prefix'        => 'Atty.',
+        'firstname'     => 'Aaron',
+        'middlename'    => '',
+        'lastname'      => 'Taylor',
+        'suffix'        => '',
+        'division_id'   => $division->id,
+        'department_id' => $department->id,
+    ]);
+
+    // When name_format=fname_first:
+    // Ignoring prefix & suffix:
+    // "Aaron Smith" (emp1) < "Aaron Taylor" (emp3) < "Adam Brown" (emp2)
+    $respFname = $this->actingAs($this->user)->get('/employees/print?department_id=' . $department->id . '&name_format=fname_first');
+    $respFname->assertOk();
+    $contentFname = $respFname->getContent();
+
+    expect(strpos($contentFname, 'Dr. Aaron Smith'))->not->toBeFalse();
+    expect(strpos($contentFname, 'Atty. Aaron Taylor'))->not->toBeFalse();
+    expect(strpos($contentFname, 'Adam Brown Jr.'))->not->toBeFalse();
+
+    expect(strpos($contentFname, 'Dr. Aaron Smith'))->toBeLessThan(strpos($contentFname, 'Atty. Aaron Taylor'));
+    expect(strpos($contentFname, 'Atty. Aaron Taylor'))->toBeLessThan(strpos($contentFname, 'Adam Brown Jr.'));
+
+    // When name_format=lname_first:
+    // Ignoring prefix & suffix:
+    // "Brown, Adam" (emp2) < "Smith, Aaron" (emp1) < "Taylor, Aaron" (emp3)
+    $respLname = $this->actingAs($this->user)->get('/employees/print?department_id=' . $department->id . '&name_format=lname_first');
+    $respLname->assertOk();
+    $contentLname = $respLname->getContent();
+
+    expect(strpos($contentLname, 'Brown, Adam Jr.'))->not->toBeFalse();
+    expect(strpos($contentLname, 'Dr. Smith, Aaron'))->not->toBeFalse();
+    expect(strpos($contentLname, 'Atty. Taylor, Aaron'))->not->toBeFalse();
+
+    expect(strpos($contentLname, 'Brown, Adam Jr.'))->toBeLessThan(strpos($contentLname, 'Dr. Smith, Aaron'));
+    expect(strpos($contentLname, 'Dr. Smith, Aaron'))->toBeLessThan(strpos($contentLname, 'Atty. Taylor, Aaron'));
+});
+
 it('can soft delete an employee via POST /api/employee/delete', function () {
     $employee = createTestEmployee($this->user, [
         'firstname' => 'SoftDeleteTest',
@@ -1133,6 +1244,176 @@ it('correctly constructs full_name attribute with various name combinations and 
     $employee->suffix = 'Jr.';
     expect($employee->full_name)->toBe('Dr. John A. Doe Jr.');
 });
+
+it('renders yearly leave credits field after position in employee record display', function () {
+    $employee = createTestEmployee($this->user, [
+        'yearly_leave_credits' => 1.5,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/employee/{$employee->id}");
+    $response->assertOk();
+
+    $response->assertSee('Yearly Leave Credits');
+    $response->assertSee('id="yearly_leave_credits"', false);
+    $response->assertSee('value="1.5"', false);
+
+    // Verify position field comes before yearly_leave_credits
+    $content = $response->getContent();
+    $positionPos = strpos($content, 'id="position_id"');
+    $creditsPos = strpos($content, 'id="yearly_leave_credits"');
+    expect($positionPos)->not->toBeFalse();
+    expect($creditsPos)->not->toBeFalse();
+    expect($creditsPos)->toBeGreaterThan($positionPos);
+});
+
+it('can create an employee with integer and decimal yearly leave credits', function () {
+    $division = Division::first();
+    $department = Department::first();
+    $position = Position::first();
+
+    // 1. With integer credits (e.g. 1)
+    Storage::disk('local')->put('temp_uploads/photo1.jpg', 'fake content');
+    $response1 = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => 'photo1.jpg',
+        'firstname' => 'Leave',
+        'lastname' => 'One',
+        'birthdate' => '1990-01-01',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 St',
+        'permanent_address' => '123 St',
+        'educational_attainment' => 'BD',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'yearly_leave_credits' => 1,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-01-01',
+    ]);
+    $response1->assertOk()->assertJson(['status' => 1]);
+    $this->assertDatabaseHas('employees', [
+        'firstname' => 'Leave',
+        'lastname' => 'One',
+        'yearly_leave_credits' => 1.0,
+    ]);
+
+    // 2. With one decimal place credits (e.g. 1.5)
+    Storage::disk('local')->put('temp_uploads/photo2.jpg', 'fake content');
+    $response2 = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => 'photo2.jpg',
+        'firstname' => 'Leave',
+        'lastname' => 'PointFive',
+        'birthdate' => '1990-01-01',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 St',
+        'permanent_address' => '123 St',
+        'educational_attainment' => 'BD',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'yearly_leave_credits' => 1.5,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-01-01',
+    ]);
+    $response2->assertOk()->assertJson(['status' => 1]);
+    $this->assertDatabaseHas('employees', [
+        'firstname' => 'Leave',
+        'lastname' => 'PointFive',
+        'yearly_leave_credits' => 1.5,
+    ]);
+});
+
+it('can update an employee yearly leave credits', function () {
+    $employee = createTestEmployee($this->user, [
+        'yearly_leave_credits' => 1,
+    ]);
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/update', [
+        'id' => $employee->id,
+        'photo' => $employee->photo,
+        'firstname' => $employee->firstname,
+        'lastname' => $employee->lastname,
+        'birthdate' => $employee->birthdate,
+        'gender' => $employee->gender,
+        'marital_status' => $employee->marital_status,
+        'current_address' => $employee->current_address,
+        'permanent_address' => $employee->permanent_address,
+        'educational_attainment' => $employee->educational_attainment,
+        'division_id' => $employee->division_id,
+        'department_id' => $employee->department_id,
+        'position_id' => $employee->position_id,
+        'yearly_leave_credits' => 1.5,
+        'employment_status' => $employee->employment_status,
+        'duty_status' => $employee->duty_status,
+        'employment_start_date' => $employee->employment_start_date,
+    ]);
+
+    $response->assertOk()->assertJson(['status' => 1]);
+    $employee->refresh();
+    expect($employee->yearly_leave_credits)->toBe(1.5);
+});
+
+it('rejects yearly leave credits with more than one decimal place or negative value', function () {
+    $division = Division::first();
+    $department = Department::first();
+    $position = Position::first();
+
+    // 1. More than one decimal place (e.g. 1.55)
+    Storage::disk('local')->put('temp_uploads/photo_inv1.jpg', 'fake content');
+    $response1 = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => 'photo_inv1.jpg',
+        'firstname' => 'Invalid',
+        'lastname' => 'Decimals',
+        'birthdate' => '1990-01-01',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 St',
+        'permanent_address' => '123 St',
+        'educational_attainment' => 'BD',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'yearly_leave_credits' => 1.55,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-01-01',
+    ]);
+    $response1->assertOk()->assertJson([
+        'status' => -2,
+        'message' => 'Failed Validation',
+    ]);
+    expect($response1->json('data.yearly_leave_credits'))->not->toBeEmpty();
+
+    // 2. Negative value (e.g. -1)
+    Storage::disk('local')->put('temp_uploads/photo_inv2.jpg', 'fake content');
+    $response2 = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => 'photo_inv2.jpg',
+        'firstname' => 'Negative',
+        'lastname' => 'Credits',
+        'birthdate' => '1990-01-01',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 St',
+        'permanent_address' => '123 St',
+        'educational_attainment' => 'BD',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'yearly_leave_credits' => -1,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-01-01',
+    ]);
+    $response2->assertOk()->assertJson([
+        'status' => -2,
+        'message' => 'Failed Validation',
+    ]);
+    expect($response2->json('data.yearly_leave_credits'))->not->toBeEmpty();
+});
+
 
 
 

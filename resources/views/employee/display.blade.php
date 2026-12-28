@@ -225,8 +225,18 @@
                                     <td>
                                         <span class="fw-semibold">{{ $deduction->type }}</span>
                                     </td>
-                                    <td class="text-end fw-semibold text-danger">₱ {{ number_format($deduction->amount_employee, 2) }}</td>
-                                    <td class="text-end fw-semibold text-primary">₱ {{ number_format($deduction->amount_employer, 2) }}</td>
+                                    <td class="text-end fw-semibold text-danger">
+                                        ₱ {{ number_format($deduction->amount_employee, 2) }}
+                                        @if($deduction->auto_calculate_employee_share)
+                                            <span class="badge bg-secondary ms-1 small" title="Auto calculated in payroll">Auto</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end fw-semibold text-primary">
+                                        ₱ {{ number_format($deduction->amount_employer, 2) }}
+                                        @if($deduction->auto_calculate_employer_share)
+                                            <span class="badge bg-secondary ms-1 small" title="Auto calculated in payroll">Auto</span>
+                                        @endif
+                                    </td>
                                     <td class="text-end fw-bold">₱ {{ number_format($deduction->total_amount, 2) }}</td>
                                     <td><span class="badge {{ $statusBadgeClass }}">{{ $deduction->status }}</span></td>
                                     <td class="small text-muted">{{ $deduction->description ?: '-' }}</td>
@@ -241,6 +251,8 @@
                                             data-deduction-type-id="{{ $deduction->deduction_type_id }}"
                                             data-amount-employee="{{ $deduction->amount_employee }}"
                                             data-amount-employer="{{ $deduction->amount_employer }}"
+                                            data-auto-calculate-employee-share="{{ $deduction->auto_calculate_employee_share ? '1' : '0' }}"
+                                            data-auto-calculate-employer-share="{{ $deduction->auto_calculate_employer_share ? '1' : '0' }}"
                                             data-status="{{ $deduction->status }}"
                                             data-description="{{ $deduction->description }}">
                                             <i class="bi bi-pencil"></i> Edit
@@ -726,6 +738,29 @@
             };
         }
 
+        function handleEmployerShareToggle(selectEl, erInputId, erAutoCalcId) {
+            const opt = selectEl.options[selectEl.selectedIndex];
+            const disableEr = opt ? opt.getAttribute('data-disable-employer-share') === '1' : false;
+            const erInput = document.getElementById(erInputId);
+            const erAutoCalc = document.getElementById(erAutoCalcId);
+            if (erInput) {
+                if (disableEr) {
+                    erInput.value = '0.00';
+                    erInput.disabled = true;
+                } else {
+                    erInput.disabled = false;
+                }
+            }
+            if (erAutoCalc) {
+                if (disableEr) {
+                    erAutoCalc.checked = false;
+                    erAutoCalc.disabled = true;
+                } else {
+                    erAutoCalc.disabled = false;
+                }
+            }
+        }
+
         // Deduction Type Dropdown Handler (Auto-fill Amounts from Selected Master Data Type)
         const deductionTypeIdSelect = document.getElementById('deduction_type_id');
         if (deductionTypeIdSelect) {
@@ -743,6 +778,7 @@
                         if (erShareInput) erShareInput.value = parseFloat(amountEr).toFixed(2);
                     }
                 }
+                handleEmployerShareToggle(this, 'deduction_amount_employer', 'deduction_auto_calculate_employer_share');
             });
         }
 
@@ -761,7 +797,9 @@
                     deduction_type_id: deductionTypeId || null,
                     type: deductionType,
                     amount_employee: document.getElementById('deduction_amount_employee').value || 0,
+                    auto_calculate_employee_share: document.getElementById('deduction_auto_calculate_employee_share').checked ? 1 : 0,
                     amount_employer: document.getElementById('deduction_amount_employer').value || 0,
+                    auto_calculate_employer_share: document.getElementById('deduction_auto_calculate_employer_share').checked ? 1 : 0,
                     status: document.getElementById('deduction_status').value,
                     description: document.getElementById('deduction_description').value || null,
                 };
@@ -798,6 +836,8 @@
                 const deductionTypeId = this.getAttribute('data-deduction-type-id');
                 const amountEmployee = this.getAttribute('data-amount-employee');
                 const amountEmployer = this.getAttribute('data-amount-employer');
+                const autoCalcEe = this.getAttribute('data-auto-calculate-employee-share') === '1';
+                const autoCalcEr = this.getAttribute('data-auto-calculate-employer-share') === '1';
                 const status = this.getAttribute('data-status');
                 const description = this.getAttribute('data-description');
 
@@ -805,12 +845,15 @@
                 document.getElementById('edit_deduction_type').value = type;
                 document.getElementById('edit_deduction_amount_employee').value = amountEmployee || '';
                 document.getElementById('edit_deduction_amount_employer').value = amountEmployer || '';
+                document.getElementById('edit_deduction_auto_calculate_employee_share').checked = autoCalcEe;
+                document.getElementById('edit_deduction_auto_calculate_employer_share').checked = autoCalcEr;
                 document.getElementById('edit_deduction_status').value = status;
                 document.getElementById('edit_deduction_description').value = description || '';
 
                 const editTypeIdSelect = document.getElementById('edit_deduction_type_id');
                 if (editTypeIdSelect) {
                     editTypeIdSelect.value = deductionTypeId || '';
+                    handleEmployerShareToggle(editTypeIdSelect, 'edit_deduction_amount_employer', 'edit_deduction_auto_calculate_employer_share');
                 }
 
                 const editModalEl = document.getElementById('editDeductionModal');
@@ -829,6 +872,7 @@
                     const name = opt.getAttribute('data-name') || opt.text;
                     document.getElementById('edit_deduction_type').value = name;
                 }
+                handleEmployerShareToggle(this, 'edit_deduction_amount_employer', 'edit_deduction_auto_calculate_employer_share');
             });
         }
 
@@ -843,7 +887,9 @@
                     deduction_type_id: document.getElementById('edit_deduction_type_id').value || null,
                     type: document.getElementById('edit_deduction_type').value.trim(),
                     amount_employee: document.getElementById('edit_deduction_amount_employee').value || 0,
+                    auto_calculate_employee_share: document.getElementById('edit_deduction_auto_calculate_employee_share').checked ? 1 : 0,
                     amount_employer: document.getElementById('edit_deduction_amount_employer').value || 0,
+                    auto_calculate_employer_share: document.getElementById('edit_deduction_auto_calculate_employer_share').checked ? 1 : 0,
                     status: document.getElementById('edit_deduction_status').value,
                     description: document.getElementById('edit_deduction_description').value || null,
                 };
@@ -1120,6 +1166,7 @@
                                     @foreach($activeDeductionTypes as $dt)
                                         <option value="{{ $dt->id }}" 
                                             data-name="{{ $dt->name }}"
+                                            data-disable-employer-share="{{ $dt->disable_employer_share ? '1' : '0' }}"
                                             @if(isset($dt->calculated_employee_amount)) data-amount-employee="{{ number_format($dt->calculated_employee_amount, 2, '.', '') }}" @endif
                                             @if(isset($dt->calculated_employer_amount)) data-amount-employer="{{ number_format($dt->calculated_employer_amount, 2, '.', '') }}" @endif>
                                             {{ $dt->name }}
@@ -1131,11 +1178,23 @@
                             <div class="col-12">
                                 <label for="deduction_amount_employee" class="form-label small fw-bold">Employee Share (₱) <span class="text-danger">*</span></label>
                                 <input type="number" id="deduction_amount_employee" name="amount_employee" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" id="deduction_auto_calculate_employee_share" name="auto_calculate_employee_share" value="1">
+                                    <label class="form-check-label small text-muted" for="deduction_auto_calculate_employee_share">
+                                        Auto calculate in payroll
+                                    </label>
+                                </div>
                             </div>
 
                             <div class="col-12">
                                 <label for="deduction_amount_employer" class="form-label small fw-bold">Employer Share (₱)</label>
                                 <input type="number" id="deduction_amount_employer" name="amount_employer" class="form-control" step="0.01" min="0" placeholder="0.00" value="0.00">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" id="deduction_auto_calculate_employer_share" name="auto_calculate_employer_share" value="1">
+                                    <label class="form-check-label small text-muted" for="deduction_auto_calculate_employer_share">
+                                        Auto calculate in payroll
+                                    </label>
+                                </div>
                             </div>
 
                             <div class="col-12">
@@ -1179,7 +1238,7 @@
                                 <select id="edit_deduction_type_id" name="deduction_type_id" class="form-select" required>
                                     <option value="" disabled>-- Select Deduction Type --</option>
                                     @foreach($activeDeductionTypes as $dt)
-                                        <option value="{{ $dt->id }}" data-name="{{ $dt->name }}">{{ $dt->name }}</option>
+                                        <option value="{{ $dt->id }}" data-name="{{ $dt->name }}" data-disable-employer-share="{{ $dt->disable_employer_share ? '1' : '0' }}">{{ $dt->name }}</option>
                                     @endforeach
                                 </select>
                                 <input type="hidden" id="edit_deduction_type" name="type">
@@ -1188,11 +1247,23 @@
                             <div class="col-12">
                                 <label for="edit_deduction_amount_employee" class="form-label small fw-bold">Employee Share (₱) <span class="text-danger">*</span></label>
                                 <input type="number" id="edit_deduction_amount_employee" name="amount_employee" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" id="edit_deduction_auto_calculate_employee_share" name="auto_calculate_employee_share" value="1">
+                                    <label class="form-check-label small text-muted" for="edit_deduction_auto_calculate_employee_share">
+                                        Auto calculate in payroll
+                                    </label>
+                                </div>
                             </div>
 
                             <div class="col-12">
                                 <label for="edit_deduction_amount_employer" class="form-label small fw-bold">Employer Share (₱)</label>
                                 <input type="number" id="edit_deduction_amount_employer" name="amount_employer" class="form-control" step="0.01" min="0" placeholder="0.00">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" id="edit_deduction_auto_calculate_employer_share" name="auto_calculate_employer_share" value="1">
+                                    <label class="form-check-label small text-muted" for="edit_deduction_auto_calculate_employer_share">
+                                        Auto calculate in payroll
+                                    </label>
+                                </div>
                             </div>
 
                             <div class="col-12">

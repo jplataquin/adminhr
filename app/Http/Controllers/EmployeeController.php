@@ -269,6 +269,13 @@ class EmployeeController extends Controller
                 'required',
                 'exists:positions,id'
             ],
+            'yearly_leave_credits'      => [
+                'nullable',
+                'numeric',
+                'decimal:0,1',
+                'min:0',
+                'max:999.9',
+            ],
             'sss'                       => ['max:255'],
             'philhealth'                => ['max:255'],
             'pagibig'                   => ['max:255'],
@@ -388,6 +395,13 @@ class EmployeeController extends Controller
                 'required',
                 'exists:positions,id'
             ],
+            'yearly_leave_credits'      => [
+                'nullable',
+                'numeric',
+                'decimal:0,1',
+                'min:0',
+                'max:999.9',
+            ],
             'sss'                       => ['max:255'],
             'philhealth'                => ['max:255'],
             'pagibig'                   => ['max:255'],
@@ -453,6 +467,7 @@ class EmployeeController extends Controller
         $division_id                    = $request->input('division_id');
         $department_id                  = $request->input('department_id') ?: null;
         $position_id                    = $request->input('position_id');
+        $yearly_leave_credits           = $request->input('yearly_leave_credits');
         $sss                            = $request->input('sss');
         $philhealth                     = $request->input('philhealth');
         $pagibig                        = $request->input('pagibig');
@@ -516,6 +531,7 @@ class EmployeeController extends Controller
         $employee->division_id              = $division_id;
         $employee->department_id            = $department_id;
         $employee->position_id              = $position_id;
+        $employee->yearly_leave_credits     = ($yearly_leave_credits !== null && $yearly_leave_credits !== '') ? $yearly_leave_credits : null;
         $employee->sss                      = $sss;
         $employee->philhealth               = $philhealth;
         $employee->pagibig                  = $pagibig;
@@ -577,6 +593,7 @@ class EmployeeController extends Controller
         $division_id                    = $request->input('division_id');
         $department_id                  = $request->input('department_id') ?: null;
         $position_id                    = $request->input('position_id');
+        $yearly_leave_credits           = $request->input('yearly_leave_credits');
         $sss                            = $request->input('sss');
         $philhealth                     = $request->input('philhealth');
         $pagibig                        = $request->input('pagibig');
@@ -650,6 +667,7 @@ class EmployeeController extends Controller
         $employee->division_id              = $division_id;
         $employee->department_id            = $department_id;
         $employee->position_id              = $position_id;
+        $employee->yearly_leave_credits     = ($yearly_leave_credits !== null && $yearly_leave_credits !== '') ? $yearly_leave_credits : null;
         $employee->sss                      = $sss;
         $employee->philhealth               = $philhealth;
         $employee->pagibig                  = $pagibig;
@@ -779,6 +797,10 @@ class EmployeeController extends Controller
             'Position'              => ['key'=>function($data){
                 return optional($data->position)->name ?? '';
             },'style'=>'text-align:center;min-width:200px'],
+
+            'Yearly Leave Credits'  => ['key'=>function($data){
+                return $data->yearly_leave_credits !== null ? (float) $data->yearly_leave_credits : '';
+            },'style'=>'text-align:center;min-width:150px'],
 
             'Employment Status'     => ['key'=>function($data) use ($employment_status_options){
                 $key = $data->employment_status;
@@ -937,6 +959,15 @@ class EmployeeController extends Controller
         $status        = $request->input('employment_status') ?: ($request->input('status') ?? '');
         $division_id   = $request->input('division_id') ?? '';
         $department_id = $request->input('department_id') ?? '';
+        $name_format   = $request->input('name_format');
+        if (!in_array($name_format, ['lname_first', 'fname_first', 'lname', 'fname'], true)) {
+            $name_format = 'fname_first';
+        }
+        if ($name_format === 'lname') {
+            $name_format = 'lname_first';
+        } elseif ($name_format === 'fname') {
+            $name_format = 'fname_first';
+        }
 
         $employeeQuery = Employee::query()->with(['division', 'department', 'position']);
 
@@ -965,7 +996,13 @@ class EmployeeController extends Controller
             $employeeQuery->where('department_id', '=', $department_id);
         }
 
-        $employees = $employeeQuery->orderBy('firstname', 'ASC')->orderBy('lastname', 'ASC')->get();
+        if ($name_format === 'lname_first') {
+            $employeeQuery->orderBy('lastname', 'ASC')->orderBy('firstname', 'ASC');
+        } else {
+            $employeeQuery->orderBy('firstname', 'ASC')->orderBy('lastname', 'ASC');
+        }
+
+        $employees = $employeeQuery->get();
 
         $divisions = [];
 
@@ -988,8 +1025,41 @@ class EmployeeController extends Controller
         foreach ($divisions as $divName => &$deptGroups) {
             ksort($deptGroups);
             foreach ($deptGroups as $deptName => &$deptEmployees) {
-                usort($deptEmployees, function ($a, $b) {
-                    $cmp = strcasecmp($a->full_name, $b->full_name);
+                usort($deptEmployees, function ($a, $b) use ($name_format) {
+                    if ($name_format === 'lname_first') {
+                        $cmp = strcasecmp(trim((string) $a->lastname), trim((string) $b->lastname));
+                        if ($cmp !== 0) {
+                            return $cmp;
+                        }
+                        $cmp = strcasecmp(trim((string) $a->firstname), trim((string) $b->firstname));
+                        if ($cmp !== 0) {
+                            return $cmp;
+                        }
+                        $cmp = strcasecmp(trim((string) $a->middlename), trim((string) $b->middlename));
+                        if ($cmp !== 0) {
+                            return $cmp;
+                        }
+                    } else {
+                        $cmp = strcasecmp(trim((string) $a->firstname), trim((string) $b->firstname));
+                        if ($cmp !== 0) {
+                            return $cmp;
+                        }
+                        $cmp = strcasecmp(trim((string) $a->middlename), trim((string) $b->middlename));
+                        if ($cmp !== 0) {
+                            return $cmp;
+                        }
+                        $cmp = strcasecmp(trim((string) $a->lastname), trim((string) $b->lastname));
+                        if ($cmp !== 0) {
+                            return $cmp;
+                        }
+                    }
+
+                    // Tie-breakers: suffix, prefix, and id
+                    $cmp = strcasecmp(trim((string) $a->suffix), trim((string) $b->suffix));
+                    if ($cmp !== 0) {
+                        return $cmp;
+                    }
+                    $cmp = strcasecmp(trim((string) $a->prefix), trim((string) $b->prefix));
                     if ($cmp !== 0) {
                         return $cmp;
                     }
@@ -1026,6 +1096,7 @@ class EmployeeController extends Controller
             'appliedFilters'            => $appliedFilters,
             'employment_status_options' => $employment_status_options,
             'duty_status_options'       => $duty_status_options,
+            'name_format'               => $name_format,
             'now'                       => Carbon::now()
         ]);
     }
@@ -1150,6 +1221,9 @@ class EmployeeController extends Controller
                 $employee->division_id              = $row['division_id'];
                 $employee->department_id            = $row['department_id'];
                 $employee->position_id              = $row['position_id'];
+                if (array_key_exists('yearly_leave_credits', $row)) {
+                    $employee->yearly_leave_credits = ($row['yearly_leave_credits'] !== null && $row['yearly_leave_credits'] !== '') ? $row['yearly_leave_credits'] : null;
+                }
                 $employee->sss                      = $row['sss'];
                 $employee->philhealth               = $row['philhealth'];
                 $employee->pagibig                  = $row['pagibig'];
@@ -1223,6 +1297,7 @@ class EmployeeController extends Controller
             'division_id' => 'required|exists:divisions,id',
             'department_id' => 'nullable|exists:departments,id',
             'position_id' => 'required|exists:positions,id',
+            'yearly_leave_credits' => ['nullable', 'numeric', 'decimal:0,1', 'min:0', 'max:999.9'],
             'sss' => 'nullable|max:255',
             'philhealth' => 'nullable|max:255',
             'pagibig' => 'nullable|max:255',

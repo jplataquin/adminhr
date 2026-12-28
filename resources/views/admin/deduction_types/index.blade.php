@@ -49,6 +49,7 @@
                                     <th class="text-center" style="width: 100px;">Priority</th>
                                     <th>Description</th>
                                     <th>Status</th>
+                                    <th>Employer Share</th>
                                     <th>Created At</th>
                                     <th class="text-end px-4" style="width: 200px;">Actions</th>
                                 </tr>
@@ -78,6 +79,13 @@
                                                 <span class="badge bg-success">Active</span>
                                             @else
                                                 <span class="badge bg-secondary">Inactive</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if($type->disable_employer_share)
+                                                <span class="badge bg-secondary-subtle text-secondary border">Disabled</span>
+                                            @else
+                                                <span class="badge bg-success-subtle text-success border">Enabled</span>
                                             @endif
                                         </td>
                                         <td class="small text-muted">

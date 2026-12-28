@@ -20,6 +20,8 @@ class EmployeeDeductionController extends Controller
             'amount_employee' => 'nullable|numeric|min:0',
             'amount_employer' => 'nullable|numeric|min:0',
             'amount' => 'nullable|numeric|min:0',
+            'auto_calculate_employee_share' => 'nullable|boolean',
+            'auto_calculate_employer_share' => 'nullable|boolean',
             'status' => 'nullable|string|in:Active,Inactive,Pending,ACTV,INAC,PEND',
             'description' => 'nullable|string|max:1000',
         ]);
@@ -79,7 +81,9 @@ class EmployeeDeductionController extends Controller
         $deduction->deduction_type_id = $deductionTypeId;
         $deduction->type = $type;
         $deduction->amount_employee = $amountEmployee;
+        $deduction->auto_calculate_employee_share = $request->boolean('auto_calculate_employee_share');
         $deduction->amount_employer = $amountEmployer;
+        $deduction->auto_calculate_employer_share = $request->boolean('auto_calculate_employer_share');
         $deduction->status = $status;
         $deduction->description = $request->input('description');
         $deduction->created_by = Auth::id();
@@ -101,6 +105,8 @@ class EmployeeDeductionController extends Controller
             'amount_employee' => 'nullable|numeric|min:0',
             'amount_employer' => 'nullable|numeric|min:0',
             'amount' => 'nullable|numeric|min:0',
+            'auto_calculate_employee_share' => 'nullable|boolean',
+            'auto_calculate_employer_share' => 'nullable|boolean',
             'status' => 'required|string|in:Active,Inactive,Pending,ACTV,INAC,PEND',
             'description' => 'nullable|string|max:1000',
         ]);
@@ -145,6 +151,14 @@ class EmployeeDeductionController extends Controller
 
         if ($request->has('amount_employer')) {
             $deduction->amount_employer = $request->input('amount_employer') ?? 0.00;
+        }
+
+        if ($request->has('auto_calculate_employee_share')) {
+            $deduction->auto_calculate_employee_share = $request->boolean('auto_calculate_employee_share');
+        }
+
+        if ($request->has('auto_calculate_employer_share')) {
+            $deduction->auto_calculate_employer_share = $request->boolean('auto_calculate_employer_share');
         }
 
         $deduction->status = $status;

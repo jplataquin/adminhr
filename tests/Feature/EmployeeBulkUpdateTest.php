@@ -527,3 +527,66 @@ it('accepts bulk update when employment end date is equal to or after employment
     expect($employee->employment_end_date)->toBe('2023-06-01');
 });
 
+it('commits bulk updates with yearly leave credits', function () {
+    $division = Division::first();
+    $department = Department::first();
+    $position = Position::first();
+
+    $employee = createEmployee($this->user, [
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'yearly_leave_credits' => 1,
+    ]);
+
+    $payload = [
+        'rows' => [
+            [
+                'id' => $employee->id,
+                'prefix' => null,
+                'firstname' => 'UpdatedFirst',
+                'middlename' => null,
+                'lastname' => 'UpdatedLast',
+                'suffix' => null,
+                'birthdate' => '1990-01-01',
+                'gender' => 'M',
+                'marital_status' => 'SING',
+                'religion' => null,
+                'mobile_no' => null,
+                'email' => null,
+                'current_address' => '123 St',
+                'permanent_address' => '123 St',
+                'employment_start_date' => '2023-01-01',
+                'employment_end_date' => null,
+                'employment_status' => 'REGU',
+                'duty_status' => 'ONDU',
+                'division_id' => $division->id,
+                'department_id' => $department->id,
+                'position_id' => $position->id,
+                'yearly_leave_credits' => 1.5,
+                'sss' => null,
+                'philhealth' => null,
+                'pagibig' => null,
+                'tin' => null,
+                'passport_no' => null,
+                'drivers_license_no' => null,
+                'educational_attainment' => 'BD',
+                'school_university' => null,
+                'degree' => null,
+                'bank_name' => null,
+                'bank_account_no' => null,
+                'emergency_contact_person' => null,
+                'emergency_contact_no' => null,
+            ]
+        ]
+    ];
+
+    $response = $this->actingAs($this->user)->postJson('/employees/bulk-update/commit', $payload);
+
+    $response->assertStatus(200);
+    $response->assertJsonPath('status', 1);
+
+    $employee->refresh();
+    expect($employee->yearly_leave_credits)->toBe(1.5);
+});
+

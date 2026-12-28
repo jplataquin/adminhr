@@ -72,14 +72,14 @@
                                         <label for="employee_formula" class="form-label small font-weight-bold">Employee Formula (ScriptLite)</label>
                                         <textarea class="form-control font-monospace @error('employee_formula') is-invalid @enderror" id="employee_formula" name="employee_formula" rows="3" placeholder="e.g. Basic * 0.05 / 2">{{ old('employee_formula', $deductionType->employee_formula) }}</textarea>
                                         <div class="form-text small text-muted">
-                                            Calculates employee share. Variables: <code>Basic</code>, <code>Allowance</code>, <code>RateType</code>.
+                                            Calculates employee share. Variables: <code>Basic</code>, <code>Allowance</code>, <code>RateType</code>, <code>NetBasic</code>, <code>NetAllowance</code>.
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="employer_formula" class="form-label small font-weight-bold">Employer Formula (ScriptLite)</label>
                                         <textarea class="form-control font-monospace @error('employer_formula') is-invalid @enderror" id="employer_formula" name="employer_formula" rows="3" placeholder="e.g. Basic * 0.095 / 2">{{ old('employer_formula', $deductionType->employer_formula) }}</textarea>
                                         <div class="form-text small text-muted">
-                                            Calculates employer counterpart. Variables: <code>Basic</code>, <code>Allowance</code>, <code>RateType</code>.
+                                            Calculates employer counterpart. Variables: <code>Basic</code>, <code>Allowance</code>, <code>RateType</code>, <code>NetBasic</code>, <code>NetAllowance</code>.
                                         </div>
                                     </div>
                                 </div>
@@ -87,6 +87,30 @@
                                 <div class="mb-3">
                                     <label for="description" class="form-label small font-weight-bold">Description</label>
                                     <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="3" placeholder="Optional details regarding this deduction type...">{{ old('description', $deductionType->description) }}</textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="disable_employer_share" name="disable_employer_share" value="1" {{ old('disable_employer_share', $deductionType->disable_employer_share ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                        <label class="form-check-label small font-weight-bold" for="disable_employer_share">Disable Employer Share</label>
+                                        <div class="form-text small text-muted">When enabled, this deduction type will not have an employer counterpart share.</div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_exceed_employee" name="enable_exceed_employee" value="1" {{ old('enable_exceed_employee', $deductionType->enable_exceed_employee ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                        <label class="form-check-label small font-weight-bold" for="enable_exceed_employee">Enable Exceed (Employee Share)</label>
+                                        <div class="form-text small text-muted">When enabled, the employee deduction amount can be increased (but not decreased below original value) during payroll calculation.</div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_exceed_employer" name="enable_exceed_employer" value="1" {{ old('enable_exceed_employer', $deductionType->enable_exceed_employer ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                        <label class="form-check-label small font-weight-bold" for="enable_exceed_employer">Enable Exceed (Employer Share)</label>
+                                        <div class="form-text small text-muted">When enabled, the employer counterpart deduction amount can be increased (but not decreased below original value) during payroll calculation.</div>
+                                    </div>
                                 </div>
 
                                 <div class="mb-4">

@@ -28,6 +28,8 @@
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 12px;
                 max-width: 1200px;
                 margin: 0 auto 16px auto;
                 padding: 12px 18px;
@@ -35,6 +37,33 @@
                 border: 1px solid #dee2e6;
                 border-radius: 6px;
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            }
+
+            .name-format-group {
+                display: inline-flex;
+                align-items: center;
+                gap: 14px;
+                font-size: 12px;
+            }
+
+            .name-format-title {
+                font-weight: 600;
+                color: #495057;
+            }
+
+            .radio-label {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                cursor: pointer;
+                font-size: 12px;
+                color: #212529;
+                user-select: none;
+            }
+
+            .radio-label input[type="radio"] {
+                cursor: pointer;
+                margin: 0;
             }
 
             .toolbar-actions {
@@ -372,6 +401,17 @@
                 <div>
                     <strong>Print Preview</strong> &mdash; {{ $totalCount }} {{ Str::plural('employee', $totalCount) }}
                 </div>
+                <div class="name-format-group">
+                    <span class="name-format-title">Name Format:</span>
+                    <label class="radio-label">
+                        <input type="radio" name="name_format" value="lname_first" id="nameFormatLname" {{ ($name_format ?? 'fname_first') === 'lname_first' ? 'checked' : '' }}>
+                        Lname, Fname Mname
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="name_format" value="fname_first" id="nameFormatFname" {{ ($name_format ?? 'fname_first') !== 'lname_first' ? 'checked' : '' }}>
+                        Fname Mname Lname
+                    </label>
+                </div>
                 <div class="toolbar-actions">
                     <button type="button" class="btn btn-primary" onclick="window.print()">
                         <i class="bi bi-printer"></i> Print
@@ -442,6 +482,7 @@
                                                         <th class="text-center" style="width: 75px;">ID</th>
                                                         <th>Name</th>
                                                         <th>Position</th>
+                                                        <th class="text-center" style="width: 100px;">Leave Credits</th>
                                                         <th class="text-center" style="width: 125px;">Employment Status</th>
                                                         <th class="text-center" style="width: 100px;">Duty Status</th>
                                                         <th class="text-center" style="width: 95px;">Start Date</th>
@@ -454,12 +495,21 @@
                                                     @foreach($deptEmployees as $idx => $emp)
                                                         @php
                                                             $tenure = $emp->getTenureFormatted($now);
+                                                            $displayName = (($name_format ?? 'fname_first') === 'lname_first')
+                                                                ? $emp->formatNameLnameFirst()
+                                                                : $emp->formatNameFnameFirst();
                                                         @endphp
-                                                        <tr>
-                                                            <td class="text-center">{{ $idx + 1 }}</td>
+                                                        <tr data-emp-id="{{ $emp->id }}"
+                                                            data-prefix="{{ $emp->prefix }}"
+                                                            data-firstname="{{ $emp->firstname }}"
+                                                            data-middlename="{{ $emp->middlename }}"
+                                                            data-lastname="{{ $emp->lastname }}"
+                                                            data-suffix="{{ $emp->suffix }}">
+                                                            <td class="text-center row-idx">{{ $idx + 1 }}</td>
                                                             <td class="text-center font-mono">{{ str_pad($emp->id, 6, '0', STR_PAD_LEFT) }}</td>
-                                                            <td class="font-bold">{{ $emp->full_name }}</td>
+                                                            <td class="font-bold emp-name-cell">{{ $displayName }}</td>
                                                             <td>{{ $emp->position?->name ?? '-' }}</td>
+                                                            <td class="text-center">{{ $emp->yearly_leave_credits !== null ? (float) $emp->yearly_leave_credits : '-' }}</td>
                                                             <td class="text-center">
                                                                 <span class="badge badge-status">
                                                                     {{ $employment_status_options[$emp->employment_status] ?? $emp->employment_status }}
@@ -492,5 +542,141 @@
                 <div>Page generated on {{ $now->format('F d, Y h:i A') }}</div>
             </div>
         </div>
+
+        <script>
+            (function() {
+                const radioLname = document.getElementById('nameFormatLname');
+                const radioFname = document.getElementById('nameFormatFname');
+
+                function formatLnameFirst(prefix, firstname, middlename, lastname, suffix) {
+                    prefix = (prefix || '').trim();
+                    lastname = (lastname || '').trim();
+                    firstname = (firstname || '').trim();
+                    middlename = (middlename || '').trim();
+                    suffix = (suffix || '').trim();
+
+                    if (lastname) {
+                        const lastPart = [prefix, lastname].filter(Boolean).join(' ').trim();
+                        const firstPart = [firstname, middlename, suffix].filter(Boolean).join(' ').trim();
+                        if (firstPart) {
+                            return `${lastPart}, ${firstPart}`;
+                        }
+                        return lastPart;
+                    }
+                    return [prefix, firstname, middlename, suffix].filter(Boolean).join(' ').trim();
+                }
+
+                function formatFnameFirst(prefix, firstname, middlename, lastname, suffix) {
+                    prefix = (prefix || '').trim();
+                    firstname = (firstname || '').trim();
+                    middlename = (middlename || '').trim();
+                    lastname = (lastname || '').trim();
+                    suffix = (suffix || '').trim();
+
+                    return [prefix, firstname, middlename, lastname, suffix].filter(Boolean).join(' ').trim();
+                }
+
+                function updateNameFormat(format) {
+                    const isLname = (format === 'lname_first');
+
+                    const tables = document.querySelectorAll('.table-wrapper table');
+                    tables.forEach(table => {
+                        const tbody = table.querySelector('tbody');
+                        if (!tbody) return;
+
+                        const rows = Array.from(tbody.querySelectorAll('tr[data-emp-id]'));
+                        if (rows.length === 0) return;
+
+                        rows.forEach(row => {
+                            const prefix = row.getAttribute('data-prefix') || '';
+                            const firstname = row.getAttribute('data-firstname') || '';
+                            const middlename = row.getAttribute('data-middlename') || '';
+                            const lastname = row.getAttribute('data-lastname') || '';
+                            const suffix = row.getAttribute('data-suffix') || '';
+
+                            const formattedName = isLname
+                                ? formatLnameFirst(prefix, firstname, middlename, lastname, suffix)
+                                : formatFnameFirst(prefix, firstname, middlename, lastname, suffix);
+
+                            const nameCell = row.querySelector('.emp-name-cell');
+                            if (nameCell) {
+                                nameCell.textContent = formattedName;
+                            }
+                        });
+
+                        rows.sort((a, b) => {
+                            const aFirst = (a.getAttribute('data-firstname') || '').trim();
+                            const bFirst = (b.getAttribute('data-firstname') || '').trim();
+                            const aMid = (a.getAttribute('data-middlename') || '').trim();
+                            const bMid = (b.getAttribute('data-middlename') || '').trim();
+                            const aLast = (a.getAttribute('data-lastname') || '').trim();
+                            const bLast = (b.getAttribute('data-lastname') || '').trim();
+
+                            if (isLname) {
+                                // Ignore prefix and suffix in ordering
+                                let cmp = aLast.localeCompare(bLast, undefined, { sensitivity: 'base' });
+                                if (cmp !== 0) return cmp;
+                                cmp = aFirst.localeCompare(bFirst, undefined, { sensitivity: 'base' });
+                                if (cmp !== 0) return cmp;
+                                cmp = aMid.localeCompare(bMid, undefined, { sensitivity: 'base' });
+                                if (cmp !== 0) return cmp;
+                            } else {
+                                // Ignore prefix and suffix in ordering
+                                let cmp = aFirst.localeCompare(bFirst, undefined, { sensitivity: 'base' });
+                                if (cmp !== 0) return cmp;
+                                cmp = aMid.localeCompare(bMid, undefined, { sensitivity: 'base' });
+                                if (cmp !== 0) return cmp;
+                                cmp = aLast.localeCompare(bLast, undefined, { sensitivity: 'base' });
+                                if (cmp !== 0) return cmp;
+                            }
+
+                            // Tie-breakers
+                            const aSuffix = (a.getAttribute('data-suffix') || '').trim();
+                            const bSuffix = (b.getAttribute('data-suffix') || '').trim();
+                            let cmp = aSuffix.localeCompare(bSuffix, undefined, { sensitivity: 'base' });
+                            if (cmp !== 0) return cmp;
+
+                            const aPrefix = (a.getAttribute('data-prefix') || '').trim();
+                            const bPrefix = (b.getAttribute('data-prefix') || '').trim();
+                            cmp = aPrefix.localeCompare(bPrefix, undefined, { sensitivity: 'base' });
+                            if (cmp !== 0) return cmp;
+
+                            const aId = parseInt(a.getAttribute('data-emp-id') || '0', 10);
+                            const bId = parseInt(b.getAttribute('data-emp-id') || '0', 10);
+                            return aId - bId;
+                        });
+
+                        rows.forEach((row, idx) => {
+                            const idxCell = row.querySelector('.row-idx');
+                            if (idxCell) {
+                                idxCell.textContent = (idx + 1).toString();
+                            }
+                            tbody.appendChild(row);
+                        });
+                    });
+
+                    try {
+                        const url = new URL(window.location.href);
+                        url.searchParams.set('name_format', format);
+                        window.history.replaceState({}, '', url.toString());
+                    } catch (e) {
+                        // Safe fallback
+                    }
+                }
+
+                if (radioLname && radioFname) {
+                    radioLname.addEventListener('change', function() {
+                        if (this.checked) {
+                            updateNameFormat('lname_first');
+                        }
+                    });
+                    radioFname.addEventListener('change', function() {
+                        if (this.checked) {
+                            updateNameFormat('fname_first');
+                        }
+                    });
+                }
+            })();
+        </script>
     </body>
 </html>

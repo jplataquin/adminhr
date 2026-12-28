@@ -82,6 +82,21 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3 text-warning">
+                                <i class="bi bi-sliders2 fs-1"></i>
+                            </div>
+                            <h5 class="card-title mb-3">System Registry</h5>
+                            <p class="card-text text-muted small">Configure global system parameters, defaults, and calculations (e.g., days in a work month, default leaves).</p>
+                            <a href="{{ route('admin.system-registry.index') }}" class="btn btn-primary w-100 mt-3">
+                                Manage Registry
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

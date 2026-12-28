@@ -24,7 +24,9 @@ class EmployeeDeduction extends Model
         'type',
         'status',
         'amount_employee',
+        'auto_calculate_employee_share',
         'amount_employer',
+        'auto_calculate_employer_share',
         'description',
         'created_by',
         'updated_by',
@@ -34,12 +36,16 @@ class EmployeeDeduction extends Model
     protected $casts = [
         'amount_employee' => 'decimal:2',
         'amount_employer' => 'decimal:2',
+        'auto_calculate_employee_share' => 'boolean',
+        'auto_calculate_employer_share' => 'boolean',
     ];
 
     protected $attributes = [
         'status' => self::STATUS_ACTIVE,
         'amount_employee' => 0.00,
         'amount_employer' => 0.00,
+        'auto_calculate_employee_share' => false,
+        'auto_calculate_employer_share' => false,
     ];
 
     public function getTotalAmountAttribute(): float

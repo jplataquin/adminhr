@@ -335,3 +335,117 @@ test('options in employee deduction pull strictly from active list of master dat
         ],
     ]);
 });
+
+test('can create and update employee deduction with auto calculate flags via API', function () {
+    $deductionType = DeductionType::firstOrCreate(
+        ['name' => 'PhilHealth'],
+        ['description' => 'PhilHealth Statutory', 'is_active' => true]
+    );
+
+    // Create with auto calculate flags
+    $createResponse = $this->actingAs($this->user)->postJson('/api/employee/deduction/create', [
+        'employee_id' => $this->employee->id,
+        'deduction_type_id' => $deductionType->id,
+        'type' => 'PhilHealth',
+        'amount_employee' => 500.00,
+        'auto_calculate_employee_share' => true,
+        'amount_employer' => 500.00,
+        'auto_calculate_employer_share' => true,
+        'status' => 'Active',
+    ]);
+
+    $createResponse->assertOk();
+    $createResponse->assertJson([
+        'status' => 1,
+        'message' => 'Deduction added successfully.',
+    ]);
+
+    $deduction = EmployeeDeduction::where('employee_id', $this->employee->id)
+        ->where('type', 'PhilHealth')
+        ->first();
+
+    expect($deduction)->not->toBeNull()
+        ->and($deduction->auto_calculate_employee_share)->toBeTrue()
+        ->and($deduction->auto_calculate_employer_share)->toBeTrue();
+
+    // Update auto calculate flags
+    $updateResponse = $this->actingAs($this->user)->postJson('/api/employee/deduction/update', [
+        'id' => $deduction->id,
+        'amount_employee' => 600.00,
+        'auto_calculate_employee_share' => false,
+        'amount_employer' => 600.00,
+        'auto_calculate_employer_share' => true,
+        'status' => 'Active',
+    ]);
+
+    $updateResponse->assertOk();
+    $updateResponse->assertJson([
+        'status' => 1,
+        'message' => 'Deduction updated successfully.',
+    ]);
+
+    $deduction->refresh();
+    expect($deduction->auto_calculate_employee_share)->toBeFalse()
+        ->and($deduction->auto_calculate_employer_share)->toBeTrue();
+});
+
+test('renders auto calculate checkboxes in employee deduction modals and auto badge in display table', function () {
+    $deductionType = DeductionType::firstOrCreate(
+        ['name' => 'SSS Contribution'],
+        ['description' => 'Social Security System', 'is_active' => true]
+    );
+
+    $deduction = EmployeeDeduction::create([
+        'employee_id' => $this->employee->id,
+        'deduction_type_id' => $deductionType->id,
+        'type' => 'SSS Contribution',
+        'amount_employee' => 900.00,
+        'auto_calculate_employee_share' => true,
+        'amount_employer' => 1800.00,
+        'auto_calculate_employer_share' => false,
+        'status' => EmployeeDeduction::STATUS_ACTIVE,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
+    $response->assertOk();
+
+    // Verify modal checkboxes exist
+    $response->assertSee('name="auto_calculate_employee_share"', false);
+    $response->assertSee('name="auto_calculate_employer_share"', false);
+
+    // Verify data attributes on edit button
+    $response->assertSee('data-auto-calculate-employee-share="1"', false);
+    $response->assertSee('data-auto-calculate-employer-share="0"', false);
+
+    // Verify Auto badge is shown in table
+    $response->assertSee('Auto');
+});
+
+test('employee deduction seeder attaches all deduction types to all employees with SSS auto-calculate and others fixed', function () {
+    $this->seed(\Database\Seeders\EmployeeDeductionSeeder::class);
+
+    $deductionTypesCount = DeductionType::active()->count();
+    expect($deductionTypesCount)->toBeGreaterThanOrEqual(6);
+
+    $employees = Employee::all();
+    expect($employees)->not->toBeEmpty();
+
+    foreach ($employees as $employee) {
+        $deductions = EmployeeDeduction::where('employee_id', $employee->id)->get();
+        expect($deductions->count())->toBeGreaterThanOrEqual($deductionTypesCount);
+
+        // Verify SSS deduction is auto-calculated
+        $sssDeduction = $deductions->first(fn ($d) => stripos($d->type, 'SSS') !== false && stripos($d->type, 'Loan') === false);
+        expect($sssDeduction)->not->toBeNull()
+            ->and($sssDeduction->auto_calculate_employee_share)->toBeTrue()
+            ->and($sssDeduction->auto_calculate_employer_share)->toBeTrue();
+
+        // Verify non-SSS deductions (like PhilHealth) have auto-calculate as false and positive amounts
+        $philhealth = $deductions->firstWhere('type', 'PhilHealth');
+        if ($philhealth) {
+            expect($philhealth->auto_calculate_employee_share)->toBeFalse()
+                ->and($philhealth->auto_calculate_employer_share)->toBeFalse()
+                ->and((float) $philhealth->amount_employee)->toBeGreaterThan(0);
+        }
+    }
+});

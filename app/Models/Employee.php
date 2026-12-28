@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\User;
@@ -12,9 +13,18 @@ use Carbon\Carbon;
 
 class Employee extends Model
 {
-    use SoftDeletes;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'employees';
+
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'yearly_leave_credits' => 'float',
+        ];
+    }
 
     protected static function booted()
     {
@@ -197,6 +207,15 @@ class Employee extends Model
         return $this->hasMany(Employee::class, 'supervisor_employee_id');
     }
 
+    public function getYearlyLeaveCreditsFormattedAttribute(): ?string
+    {
+        if ($this->yearly_leave_credits === null) {
+            return null;
+        }
+
+        return (string) (float) $this->yearly_leave_credits;
+    }
+
     public function getFullNameAttribute(): string
     {
         $parts = array_filter([
@@ -208,6 +227,48 @@ class Employee extends Model
         ], fn($part) => $part !== '');
 
         return implode(' ', $parts);
+    }
+
+    public function formatNameLnameFirst(): string
+    {
+        $prefix = trim((string) $this->prefix);
+        $firstname = trim((string) $this->firstname);
+        $middlename = trim((string) $this->middlename);
+        $lastname = trim((string) $this->lastname);
+        $suffix = trim((string) $this->suffix);
+
+        if ($lastname !== '') {
+            $lastPart = trim(implode(' ', array_filter([$prefix, $lastname], fn($v) => $v !== '')));
+            $firstPart = trim(implode(' ', array_filter([$firstname, $middlename, $suffix], fn($v) => $v !== '')));
+
+            if ($firstPart !== '') {
+                return "{$lastPart}, {$firstPart}";
+            }
+
+            return $lastPart;
+        }
+
+        return trim(implode(' ', array_filter([
+            $prefix,
+            $firstname,
+            $middlename,
+            $suffix,
+        ], fn($v) => $v !== '')));
+    }
+
+    public function formatNameFnameFirst(): string
+    {
+        return $this->full_name;
+    }
+
+    public function getNameLnameFirstAttribute(): string
+    {
+        return $this->formatNameLnameFirst();
+    }
+
+    public function getNameFnameFirstAttribute(): string
+    {
+        return $this->formatNameFnameFirst();
     }
 
     public function getTenureMonths($asOf = null): ?int

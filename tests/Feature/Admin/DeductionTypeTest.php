@@ -424,3 +424,149 @@ test('test-formula endpoint evaluates RateType from request or employee context'
         'employer_result' => 624.00,
     ]);
 });
+
+test('creates deduction type with disable_employer_share defaulting to true', function () {
+    $response = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
+        'name' => 'Default Employer Share Test',
+        'type' => 'Internal',
+        'priority' => 10,
+    ]);
+
+    $response->assertRedirect(route('admin.deduction-types.index'));
+    $this->assertDatabaseHas('deduction_types', [
+        'name' => 'Default Employer Share Test',
+        'disable_employer_share' => true,
+    ]);
+});
+
+test('creates deduction type with disable_employer_share explicitly set to false', function () {
+    $response = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
+        'name' => 'Enabled Employer Share Test',
+        'type' => 'Statutory',
+        'priority' => 11,
+        'disable_employer_share' => '0',
+    ]);
+
+    $response->assertRedirect(route('admin.deduction-types.index'));
+    $this->assertDatabaseHas('deduction_types', [
+        'name' => 'Enabled Employer Share Test',
+        'disable_employer_share' => false,
+    ]);
+});
+
+test('updates deduction type disable_employer_share flag', function () {
+    $type = DeductionType::create([
+        'name' => 'Toggle Employer Share Test',
+        'type' => 'Statutory',
+        'priority' => 12,
+        'disable_employer_share' => true,
+    ]);
+
+    $response = $this->actingAs($this->admin)->put(route('admin.deduction-types.update', $type->id), [
+        'name' => 'Toggle Employer Share Test',
+        'type' => 'Statutory',
+        'priority' => 12,
+        'disable_employer_share' => '0',
+    ]);
+
+    $response->assertRedirect(route('admin.deduction-types.index'));
+    $this->assertDatabaseHas('deduction_types', [
+        'id' => $type->id,
+        'disable_employer_share' => false,
+    ]);
+});
+
+test('renders disable_employer_share switch in create and edit views', function () {
+    $createResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.create'));
+    $createResponse->assertOk();
+    $createResponse->assertSee('name="disable_employer_share"', false);
+
+    $type = DeductionType::create([
+        'name' => 'View Test Deduction',
+        'type' => 'Statutory',
+        'priority' => 13,
+        'disable_employer_share' => true,
+    ]);
+
+    $editResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.edit', $type->id));
+    $editResponse->assertOk();
+    $editResponse->assertSee('name="disable_employer_share"', false);
+});
+
+test('evaluates formulas using NetBasic and NetAllowance in ScriptLite engine', function () {
+    $type = DeductionType::create([
+        'name' => 'Net Pay Deduction Test',
+        'type' => 'Statutory',
+        'priority' => 15,
+        'employee_formula' => 'NetBasic * 0.05',
+        'employer_formula' => '(NetBasic + NetAllowance) * 0.08',
+        'is_active' => true,
+    ]);
+
+    // When NetBasic = 15000 and NetAllowance = 1500 (even if basic is 30000 and allowance is 3000)
+    $eeAmount = $type->evaluateEmployeeFormula(30000.00, 3000.00, 'Monthly', null, 15000.00, 1500.00);
+    $erAmount = $type->evaluateEmployerFormula(30000.00, 3000.00, 'Monthly', null, 15000.00, 1500.00);
+
+    // NetBasic (15000) * 0.05 = 750.00
+    // (NetBasic 15000 + NetAllowance 1500) * 0.08 = 16500 * 0.08 = 1320.00
+    expect($eeAmount)->toBe(750.00)
+        ->and($erAmount)->toBe(1320.00);
+
+    // Fallback: when netBasic is omitted, it defaults to basic and allowance
+    $eeFallback = $type->evaluateEmployeeFormula(20000.00, 2000.00);
+    $erFallback = $type->evaluateEmployerFormula(20000.00, 2000.00);
+    expect($eeFallback)->toBe(1000.00)
+        ->and($erFallback)->toBe(1760.00);
+});
+
+test('test-formula endpoint evaluates formulas using NetBasic and NetAllowance', function () {
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => 'NetBasic * 0.04',
+        'employer_formula' => 'NetAllowance * 0.10',
+        'basic' => 30000.00,
+        'allowance' => 3000.00,
+        'net_basic' => 15000.00,
+        'net_allowance' => 1500.00,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employee_result' => 600.00,
+        'employer_result' => 150.00,
+    ]);
+});
+
+test('admin can create and update deduction type with enable_exceed flags', function () {
+    $createResponse = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
+        'name' => 'Exceed Test Deduction',
+        'type' => 'Internal',
+        'priority' => 1,
+        'enable_exceed_employee' => '1',
+        'enable_exceed_employer' => '1',
+    ]);
+
+    $createResponse->assertRedirect(route('admin.deduction-types.index'));
+    $this->assertDatabaseHas('deduction_types', [
+        'name' => 'Exceed Test Deduction',
+        'enable_exceed_employee' => true,
+        'enable_exceed_employer' => true,
+    ]);
+
+    $type = DeductionType::where('name', 'Exceed Test Deduction')->first();
+
+    $updateResponse = $this->actingAs($this->admin)->put(route('admin.deduction-types.update', $type->id), [
+        'name' => 'Exceed Test Deduction Updated',
+        'type' => 'Internal',
+        'priority' => 2,
+        'enable_exceed_employee' => '0',
+        'enable_exceed_employer' => '1',
+    ]);
+
+    $updateResponse->assertRedirect(route('admin.deduction-types.index'));
+    $this->assertDatabaseHas('deduction_types', [
+        'id' => $type->id,
+        'enable_exceed_employee' => false,
+        'enable_exceed_employer' => true,
+    ]);
+});

@@ -25,17 +25,26 @@ class DeductionType extends Model
         'employer_formula',
         'description',
         'is_active',
+        'disable_employer_share',
+        'enable_exceed_employee',
+        'enable_exceed_employer',
     ];
 
     protected $casts = [
         'priority' => 'integer',
         'is_active' => 'boolean',
+        'disable_employer_share' => 'boolean',
+        'enable_exceed_employee' => 'boolean',
+        'enable_exceed_employer' => 'boolean',
     ];
 
     protected $attributes = [
         'type' => self::TYPE_STATUTORY,
         'priority' => 0,
         'is_active' => true,
+        'disable_employer_share' => true,
+        'enable_exceed_employee' => false,
+        'enable_exceed_employer' => false,
     ];
 
     public function getFormulaAttribute(): ?string
@@ -83,7 +92,9 @@ class DeductionType extends Model
         float $basic = 0.0,
         float $allowance = 0.0,
         string|Employee|EmployeeCompensation|\ScriptLite\Engine|null $rateType = 'Monthly',
-        ?\ScriptLite\Engine $engine = null
+        ?\ScriptLite\Engine $engine = null,
+        ?float $netBasic = null,
+        ?float $netAllowance = null
     ): float {
         if (empty($this->employee_formula)) {
             return 0.0;
@@ -108,11 +119,16 @@ class DeductionType extends Model
             $actualRateType = $rateType;
         }
 
+        $resolvedNetBasic = $netBasic !== null ? $netBasic : $basic;
+        $resolvedNetAllowance = $netAllowance !== null ? $netAllowance : $allowance;
+
         $engine = $engine ?? new \ScriptLite\Engine();
         $result = $engine->eval($this->employee_formula, [
             'Basic' => $basic,
             'Allowance' => $allowance,
             'RateType' => $actualRateType,
+            'NetBasic' => $resolvedNetBasic,
+            'NetAllowance' => $resolvedNetAllowance,
         ]);
 
         return is_numeric($result) ? (float) $result : 0.0;
@@ -122,7 +138,9 @@ class DeductionType extends Model
         float $basic = 0.0,
         float $allowance = 0.0,
         string|Employee|EmployeeCompensation|\ScriptLite\Engine|null $rateType = 'Monthly',
-        ?\ScriptLite\Engine $engine = null
+        ?\ScriptLite\Engine $engine = null,
+        ?float $netBasic = null,
+        ?float $netAllowance = null
     ): float {
         if (empty($this->employer_formula)) {
             return 0.0;
@@ -147,11 +165,16 @@ class DeductionType extends Model
             $actualRateType = $rateType;
         }
 
+        $resolvedNetBasic = $netBasic !== null ? $netBasic : $basic;
+        $resolvedNetAllowance = $netAllowance !== null ? $netAllowance : $allowance;
+
         $engine = $engine ?? new \ScriptLite\Engine();
         $result = $engine->eval($this->employer_formula, [
             'Basic' => $basic,
             'Allowance' => $allowance,
             'RateType' => $actualRateType,
+            'NetBasic' => $resolvedNetBasic,
+            'NetAllowance' => $resolvedNetAllowance,
         ]);
 
         return is_numeric($result) ? (float) $result : 0.0;
@@ -161,9 +184,11 @@ class DeductionType extends Model
         float $basic = 0.0,
         float $allowance = 0.0,
         string|Employee|EmployeeCompensation|\ScriptLite\Engine|null $rateType = 'Monthly',
-        ?\ScriptLite\Engine $engine = null
+        ?\ScriptLite\Engine $engine = null,
+        ?float $netBasic = null,
+        ?float $netAllowance = null
     ): float {
-        return $this->evaluateEmployeeFormula($basic, $allowance, $rateType, $engine);
+        return $this->evaluateEmployeeFormula($basic, $allowance, $rateType, $engine, $netBasic, $netAllowance);
     }
 
     public function evaluateForEmployee(Employee $employee, ?\ScriptLite\Engine $engine = null): array
