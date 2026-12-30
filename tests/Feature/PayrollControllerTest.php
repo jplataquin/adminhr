@@ -54,7 +54,7 @@ it('can create a payroll record via api endpoint', function () {
     ]);
 
     $this->assertDatabaseHas('payroll_records', [
-        'rate_type' => 'monthly',
+        'employee_rate_type' => 'monthly',
         'pay_type' => 'Regular',
         'status' => 'DRAFT',
         'created_by' => $this->user->id,
@@ -564,7 +564,7 @@ it('allows creating a payroll record with valid optional employment_status and r
     ]);
     $response1->assertOk()->assertJson(['status' => 1]);
     $this->assertDatabaseHas('payroll_records', [
-        'rate_type' => 'monthly',
+        'employee_rate_type' => 'monthly',
         'employment_status' => 'Regular',
     ]);
 
@@ -2920,7 +2920,7 @@ it('allows updating payroll record filters while in DRAFT status', function () {
 
     $this->assertDatabaseHas('payroll_records', [
         'id' => $record->id,
-        'rate_type' => 'monthly',
+        'employee_rate_type' => 'monthly',
         'pay_type' => '13th Month',
         'employment_status' => 'Probationary',
     ]);
@@ -3386,6 +3386,37 @@ it('computes entries based on Monthly calculation type without regular days colu
         'days' => '0.00',
         'net_basic' => '50000.00',
         'net_allowance' => '5000.00',
+    ]);
+});
+
+it('displays Employee Rate Type and dedicated Calculation Type field in the Record Information UI', function () {
+    $record = PayrollRecord::create([
+        'date_from' => '2026-10-01',
+        'date_to' => '2026-10-15',
+        'employee_rate_type' => 'monthly',
+        'calculation_type' => 'Bimonthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_DRAFT,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/payroll/{$record->id}");
+    $response->assertOk();
+    $response->assertSee('Employee Rate Type');
+    $response->assertSee('Calculation Type');
+    $response->assertSee('Bimonthly');
+
+    // Also test creation with employee_rate_type directly
+    $createResponse = $this->actingAs($this->user)->postJson('/api/payroll/create', [
+        'date_from' => '2026-10-16',
+        'date_to' => '2026-10-31',
+        'employee_rate_type' => 'monthly',
+        'calculation_type' => 'Monthly',
+        'pay_type' => 'Regular',
+    ]);
+    $createResponse->assertOk();
+    $this->assertDatabaseHas('payroll_records', [
+        'employee_rate_type' => 'monthly',
+        'calculation_type' => 'Monthly',
     ]);
 });
 

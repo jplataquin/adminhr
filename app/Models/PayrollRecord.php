@@ -139,6 +139,7 @@ class PayrollRecord extends Model
     protected $fillable = [
         'date_from',
         'date_to',
+        'employee_rate_type',
         'rate_type',
         'calculation_type',
         'pay_type',
@@ -149,6 +150,22 @@ class PayrollRecord extends Model
         'approved_by',
         'approved_at',
     ];
+
+    /**
+     * Backward-compatible accessor for rate_type.
+     */
+    public function getRateTypeAttribute(): ?string
+    {
+        return $this->attributes['employee_rate_type'] ?? null;
+    }
+
+    /**
+     * Backward-compatible mutator for rate_type.
+     */
+    public function setRateTypeAttribute(?string $value): void
+    {
+        $this->attributes['employee_rate_type'] = $value;
+    }
 
     /**
      * Get the attributes that should be cast.

@@ -290,7 +290,10 @@
         <h1>Payroll Sheet - {{ $record->pay_type }} @if(!$hasEntries) (Draft Preview) @endif</h1>
         <div class="header-meta">
             <span><strong>Period:</strong> {{ $record->date_from->format('M d, Y') }} - {{ $record->date_to->format('M d, Y') }}</span>
-            <span><strong>Rate Type:</strong> {{ ucfirst($record->rate_type) }}@if(strtolower($record->rate_type) === 'monthly' && $record->calculation_type) ({{ $record->calculation_type }})@endif</span>
+            <span><strong>Employee Rate Type:</strong> {{ ucfirst($record->employee_rate_type) }}</span>
+            @if(strtolower($record->employee_rate_type) === 'monthly' && $record->calculation_type)
+                <span><strong>Calculation Type:</strong> {{ $record->calculation_type }}</span>
+            @endif
             <span><strong>Status:</strong> {{ strtoupper($record->status) }}</span>
             <span><strong>Employment Status:</strong> {{ $record->employment_status ?? 'All Statuses' }}</span>
             <span><strong>Record ID:</strong> #{{ $record->id }}</span>

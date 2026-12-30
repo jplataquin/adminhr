@@ -3,7 +3,7 @@
     if ($workingDaysPerYear <= 0) {
         $workingDaysPerYear = 313;
     }
-    $isMonthly = strtolower($record->rate_type) === 'monthly';
+    $isMonthly = strtolower($record->employee_rate_type ?? $record->rate_type) === 'monthly';
     $calcType = $record->calculation_type ?: \App\Models\PayrollRecord::CALC_PRO_RATA;
     $isBimonthly = $isMonthly && ($calcType === \App\Models\PayrollRecord::CALC_BIMONTHLY);
     $daysColumnLabel = $isMonthly ? 'Days Absent' : 'Days Worked';
@@ -167,7 +167,7 @@
                 <h5 class="mb-0 fw-semibold d-inline-block align-middle me-2">
                     <i class="bi bi-list-check me-2"></i>Payroll Entries
                 </h5>
-                <span class="badge bg-primary text-capitalize align-middle">{{ $record->rate_type }} Rate</span>
+                <span class="badge bg-primary text-capitalize align-middle">{{ $record->employee_rate_type }} Rate</span>
                 @if($record->employment_status)
                     <span class="badge bg-secondary align-middle ms-1">{{ $record->employment_status }} Only</span>
                 @endif
@@ -355,7 +355,7 @@
                 <h5 class="mb-0 fw-semibold d-inline-block align-middle me-2">
                     <i class="bi bi-people me-1"></i> Eligible Employees
                 </h5>
-                <span class="badge bg-primary text-capitalize align-middle">{{ $record->rate_type }} Rate</span>
+                <span class="badge bg-primary text-capitalize align-middle">{{ $record->employee_rate_type }} Rate</span>
                 @if($record->employment_status)
                     <span class="badge bg-secondary align-middle ms-1">{{ $record->employment_status }} Only</span>
                 @endif
@@ -436,7 +436,7 @@
             <div class="card shadow-sm border-0 text-center p-5 text-muted">
                 <i class="bi bi-people display-4 mb-3 d-block text-secondary"></i>
                 <h5 class="fw-semibold">No Eligible Employees Found</h5>
-                <p class="small mb-0">There are no employees with an approved and active <strong>{{ ucfirst($record->rate_type) }}</strong> compensation package
+                <p class="small mb-0">There are no employees with an approved and active <strong>{{ ucfirst($record->employee_rate_type) }}</strong> compensation package
                     @if($record->employment_status)
                         with <strong>{{ $record->employment_status }}</strong> employment status.
                     @else
@@ -1432,7 +1432,7 @@
                         Total Employees: <strong id="overall-total-employees">{{ $overallTotalEmployees }}</strong>
                     </span>
                 </div>
-                <span class="badge bg-primary text-uppercase">{{ $record->pay_type }} &bull; {{ $record->rate_type }} Rate</span>
+                <span class="badge bg-primary text-uppercase">{{ $record->pay_type }} &bull; {{ $record->employee_rate_type }} Rate</span>
             </div>
             <div class="card-body p-3">
                 <div class="table-responsive">

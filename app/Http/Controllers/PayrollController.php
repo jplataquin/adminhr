@@ -29,13 +29,22 @@ class PayrollController extends Controller
     public function _create(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'date_from'         => ['required', 'date'],
-            'date_to'           => ['required', 'date', 'after_or_equal:date_from'],
-            'rate_type'         => ['required', 'string'],
-            'calculation_type'  => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::calculation_types()))],
-            'pay_type'          => ['required', 'in:' . implode(',', PayrollRecord::pay_types())],
-            'employment_status' => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::allowed_employment_statuses()))],
+            'date_from'          => ['required', 'date'],
+            'date_to'            => ['required', 'date', 'after_or_equal:date_from'],
+            'employee_rate_type' => ['nullable', 'string'],
+            'rate_type'          => ['nullable', 'string'],
+            'calculation_type'   => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::calculation_types()))],
+            'pay_type'           => ['required', 'in:' . implode(',', PayrollRecord::pay_types())],
+            'employment_status'  => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::allowed_employment_statuses()))],
         ]);
+
+        $employeeRateType = $request->input('employee_rate_type') ?? $request->input('rate_type');
+        if (empty($employeeRateType)) {
+            $validator->after(function ($v) {
+                $v->errors()->add('employee_rate_type', 'The employee rate type field is required.');
+                $v->errors()->add('rate_type', 'The employee rate type field is required.');
+            });
+        }
 
         if ($validator->fails()) {
             return response()->json([
@@ -46,14 +55,14 @@ class PayrollController extends Controller
         }
 
         $record = PayrollRecord::create([
-            'date_from'         => $request->input('date_from'),
-            'date_to'           => $request->input('date_to'),
-            'rate_type'         => $request->input('rate_type'),
-            'calculation_type'  => strtolower($request->input('rate_type')) === 'monthly' ? ($request->input('calculation_type') ?: PayrollRecord::CALC_PRO_RATA) : null,
-            'pay_type'          => $request->input('pay_type'),
-            'employment_status' => $request->input('employment_status') ?: null,
-            'status'            => PayrollRecord::STATUS_DRAFT,
-            'created_by'        => Auth::id() ?? 1,
+            'date_from'          => $request->input('date_from'),
+            'date_to'            => $request->input('date_to'),
+            'employee_rate_type' => $employeeRateType,
+            'calculation_type'   => strtolower($employeeRateType) === 'monthly' ? ($request->input('calculation_type') ?: PayrollRecord::CALC_PRO_RATA) : null,
+            'pay_type'           => $request->input('pay_type'),
+            'employment_status'  => $request->input('employment_status') ?: null,
+            'status'             => PayrollRecord::STATUS_DRAFT,
+            'created_by'         => Auth::id() ?? 1,
         ]);
 
         return response()->json([
@@ -75,13 +84,22 @@ class PayrollController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'date_from'         => ['required', 'date'],
-            'date_to'           => ['required', 'date', 'after_or_equal:date_from'],
-            'rate_type'         => ['required', 'string'],
-            'calculation_type'  => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::calculation_types()))],
-            'pay_type'          => ['required', 'in:' . implode(',', PayrollRecord::pay_types())],
-            'employment_status' => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::allowed_employment_statuses()))],
+            'date_from'          => ['required', 'date'],
+            'date_to'            => ['required', 'date', 'after_or_equal:date_from'],
+            'employee_rate_type' => ['nullable', 'string'],
+            'rate_type'          => ['nullable', 'string'],
+            'calculation_type'   => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::calculation_types()))],
+            'pay_type'           => ['required', 'in:' . implode(',', PayrollRecord::pay_types())],
+            'employment_status'  => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::allowed_employment_statuses()))],
         ]);
+
+        $employeeRateType = $request->input('employee_rate_type') ?? $request->input('rate_type');
+        if (empty($employeeRateType)) {
+            $validator->after(function ($v) {
+                $v->errors()->add('employee_rate_type', 'The employee rate type field is required.');
+                $v->errors()->add('rate_type', 'The employee rate type field is required.');
+            });
+        }
 
         if ($validator->fails()) {
             return response()->json([
@@ -92,12 +110,12 @@ class PayrollController extends Controller
         }
 
         $record->update([
-            'date_from'         => $request->input('date_from'),
-            'date_to'           => $request->input('date_to'),
-            'rate_type'         => $request->input('rate_type'),
-            'calculation_type'  => strtolower($request->input('rate_type')) === 'monthly' ? ($request->input('calculation_type') ?: PayrollRecord::CALC_PRO_RATA) : null,
-            'pay_type'          => $request->input('pay_type'),
-            'employment_status' => $request->input('employment_status') ?: null,
+            'date_from'          => $request->input('date_from'),
+            'date_to'            => $request->input('date_to'),
+            'employee_rate_type' => $employeeRateType,
+            'calculation_type'   => strtolower($employeeRateType) === 'monthly' ? ($request->input('calculation_type') ?: PayrollRecord::CALC_PRO_RATA) : null,
+            'pay_type'           => $request->input('pay_type'),
+            'employment_status'  => $request->input('employment_status') ?: null,
         ]);
 
         return response()->json([

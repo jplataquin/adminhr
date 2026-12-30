@@ -12,7 +12,7 @@ it('can create a payroll record with required fields', function () {
     $record = PayrollRecord::create([
         'date_from' => '2026-01-01',
         'date_to' => '2026-01-15',
-        'rate_type' => 'daily',
+        'employee_rate_type' => 'daily',
         'pay_type' => 'Regular',
         'status' => 'approved',
         'created_by' => $creator->id,
@@ -23,6 +23,7 @@ it('can create a payroll record with required fields', function () {
     expect($record->exists)->toBeTrue();
     expect($record->date_from->format('Y-m-d'))->toBe('2026-01-01');
     expect($record->date_to->format('Y-m-d'))->toBe('2026-01-15');
+    expect($record->employee_rate_type)->toBe('daily');
     expect($record->rate_type)->toBe('daily');
     expect($record->pay_type)->toBe('Regular');
     expect($record->status)->toBe('approved');
@@ -33,7 +34,7 @@ it('can create a payroll record with required fields', function () {
 
     $this->assertDatabaseHas('payroll_records', [
         'id' => $record->id,
-        'rate_type' => 'daily',
+        'employee_rate_type' => 'daily',
         'pay_type' => 'Regular',
         'status' => 'approved',
         'created_by' => $creator->id,
@@ -45,7 +46,7 @@ it('can create a payroll record without an approver', function () {
     $record = PayrollRecord::create([
         'date_from' => '2026-02-01',
         'date_to' => '2026-02-15',
-        'rate_type' => 'monthly',
+        'employee_rate_type' => 'monthly',
         'status' => 'pending',
     ]);
 
@@ -54,10 +55,12 @@ it('can create a payroll record without an approver', function () {
     expect($record->approved_at)->toBeNull();
     expect($record->approvedBy)->toBeNull();
     expect($record->pay_type)->toBe('Regular');
+    expect($record->employee_rate_type)->toBe('monthly');
+    expect($record->rate_type)->toBe('monthly');
 
     $this->assertDatabaseHas('payroll_records', [
         'id' => $record->id,
-        'rate_type' => 'monthly',
+        'employee_rate_type' => 'monthly',
         'pay_type' => 'Regular',
         'status' => 'pending',
         'approved_by' => null,

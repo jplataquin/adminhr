@@ -14,8 +14,8 @@
                         <thead class="table-light">
                             <tr>
                                 <th class="ps-4" style="width: 80px;">#</th>
-                                <th>Period</th>
-                                <th>Rate Type</th>
+                                <th>Period Covered</th>
+                                <th>Employee Rate Type</th>
                                 <th>Pay Type</th>
                                 <th>Employment Status</th>
                                 <th>Status</th>
@@ -34,8 +34,8 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="text-capitalize">{{ $record->rate_type }}</span>
-                                        @if(strtolower($record->rate_type) === 'monthly' && $record->calculation_type)
+                                        <span class="text-capitalize">{{ $record->employee_rate_type }}</span>
+                                        @if(strtolower($record->employee_rate_type) === 'monthly' && $record->calculation_type)
                                             <div class="mt-1"><span class="badge bg-secondary-subtle text-secondary border" style="font-size: 0.72rem;">{{ $record->calculation_type }}</span></div>
                                         @endif
                                     </td>
@@ -109,8 +109,8 @@
                             <input type="date" class="form-control" id="date_to" name="date_to" required>
                         </div>
                         <div class="mb-3">
-                            <label for="rate_type" class="form-label">Rate Type <span class="text-danger">*</span></label>
-                            <select class="form-select" id="rate_type" name="rate_type" required>
+                            <label for="employee_rate_type" class="form-label">Employee Rate Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="employee_rate_type" name="employee_rate_type" required>
                                 <option value="daily">Daily</option>
                                 <option value="monthly" selected>Monthly</option>
                             </select>
@@ -158,7 +158,7 @@
         const submitBtn = document.getElementById('submitCreateRecordBtn');
         const dateFromInput = document.getElementById('date_from');
         const dateToInput = document.getElementById('date_to');
-        const rateTypeInput = document.getElementById('rate_type');
+        const rateTypeInput = document.getElementById('employee_rate_type');
         const calculationTypeContainer = document.getElementById('calculation_type_container');
         const calculationTypeInput = document.getElementById('calculation_type');
         const payTypeInput = document.getElementById('pay_type');
@@ -197,6 +197,7 @@
                 const payload = {
                     date_from: dateFromInput.value,
                     date_to: dateToInput.value,
+                    employee_rate_type: rateTypeInput.value,
                     rate_type: rateTypeInput.value,
                     calculation_type: rateTypeInput.value === 'monthly' ? calculationTypeInput.value : null,
                     pay_type: payTypeInput.value,

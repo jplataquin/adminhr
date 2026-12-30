@@ -33,11 +33,16 @@
             <div class="fw-semibold">{{ $record->date_from->format('M d, Y') }} - {{ $record->date_to->format('M d, Y') }}</div>
         </div>
         <div class="col-md-3">
-            <label class="form-label text-muted small">Rate Type</label>
-            <div class="fw-semibold text-capitalize">
-                {{ $record->rate_type }}
-                @if(strtolower($record->rate_type) === 'monthly' && $record->calculation_type)
-                    <span class="badge bg-secondary-subtle text-secondary border ms-1" style="font-size: 0.72rem;">{{ $record->calculation_type }}</span>
+            <label class="form-label text-muted small">Employee Rate Type</label>
+            <div class="fw-semibold text-capitalize">{{ $record->employee_rate_type }}</div>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label text-muted small">Calculation Type</label>
+            <div>
+                @if(strtolower($record->employee_rate_type) === 'monthly' && $record->calculation_type)
+                    <span class="badge bg-secondary-subtle text-secondary border fw-semibold">{{ $record->calculation_type }}</span>
+                @else
+                    <span class="text-muted fw-semibold">&ndash;</span>
                 @endif
             </div>
         </div>
@@ -117,13 +122,13 @@
                             <input type="date" class="form-control" id="edit_date_to" name="date_to" value="{{ $record->date_to->format('Y-m-d') }}" required>
                         </div>
                         <div class="mb-3">
-                            <label for="edit_rate_type" class="form-label">Rate Type <span class="text-danger">*</span></label>
-                            <select class="form-select" id="edit_rate_type" name="rate_type" required onchange="toggleEditCalcType()">
-                                <option value="daily" {{ strtolower($record->rate_type) === 'daily' ? 'selected' : '' }}>Daily</option>
-                                <option value="monthly" {{ strtolower($record->rate_type) === 'monthly' ? 'selected' : '' }}>Monthly</option>
+                            <label for="edit_employee_rate_type" class="form-label">Employee Rate Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="edit_employee_rate_type" name="employee_rate_type" required onchange="toggleEditCalcType()">
+                                <option value="daily" {{ strtolower($record->employee_rate_type) === 'daily' ? 'selected' : '' }}>Daily</option>
+                                <option value="monthly" {{ strtolower($record->employee_rate_type) === 'monthly' ? 'selected' : '' }}>Monthly</option>
                             </select>
                         </div>
-                        <div class="mb-3" id="edit_calculation_type_container" style="{{ strtolower($record->rate_type) === 'monthly' ? '' : 'display: none;' }}">
+                        <div class="mb-3" id="edit_calculation_type_container" style="{{ strtolower($record->employee_rate_type) === 'monthly' ? '' : 'display: none;' }}">
                             <label for="edit_calculation_type" class="form-label">Calculation Type <span class="text-danger">*</span></label>
                             <select class="form-select" id="edit_calculation_type" name="calculation_type">
                                 @foreach(\App\Models\PayrollRecord::calculation_types() as $val => $text)
@@ -164,7 +169,7 @@
 
     <script>
         function toggleEditCalcType() {
-            const rateType = document.getElementById('edit_rate_type').value;
+            const rateType = document.getElementById('edit_employee_rate_type').value;
             const container = document.getElementById('edit_calculation_type_container');
             if (container) {
                 container.style.display = rateType === 'monthly' ? 'block' : 'none';
@@ -174,7 +179,7 @@
         function submitEditPayrollRecord(recordId) {
             const dateFrom = document.getElementById('edit_date_from').value;
             const dateTo = document.getElementById('edit_date_to').value;
-            const rateType = document.getElementById('edit_rate_type').value;
+            const rateType = document.getElementById('edit_employee_rate_type').value;
             const calculationType = rateType === 'monthly' ? document.getElementById('edit_calculation_type').value : null;
             const payType = document.getElementById('edit_pay_type').value;
             const employmentStatus = document.getElementById('edit_employment_status').value;
@@ -213,6 +218,7 @@
             postFn(`/api/payroll/${recordId}/update-filters`, {
                 date_from: dateFrom,
                 date_to: dateTo,
+                employee_rate_type: rateType,
                 rate_type: rateType,
                 calculation_type: calculationType,
                 pay_type: payType,
