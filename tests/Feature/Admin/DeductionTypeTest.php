@@ -476,10 +476,12 @@ test('updates deduction type disable_employer_share flag', function () {
     ]);
 });
 
-test('renders disable_employer_share switch in create and edit views', function () {
+test('renders enable_employer_share switch in create and edit views defaulting to false', function () {
     $createResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.create'));
     $createResponse->assertOk();
-    $createResponse->assertSee('name="disable_employer_share"', false);
+    $createResponse->assertSee('name="enable_employer_share"', false);
+    $createResponse->assertSee('Enable Employer Share');
+    $createResponse->assertDontSee('Disable Employer Share');
 
     $type = DeductionType::create([
         'name' => 'View Test Deduction',
@@ -490,7 +492,46 @@ test('renders disable_employer_share switch in create and edit views', function 
 
     $editResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.edit', $type->id));
     $editResponse->assertOk();
-    $editResponse->assertSee('name="disable_employer_share"', false);
+    $editResponse->assertSee('name="enable_employer_share"', false);
+    $editResponse->assertSee('Enable Employer Share');
+    $editResponse->assertDontSee('Disable Employer Share');
+});
+
+test('creates deduction type with enable_employer_share flag', function () {
+    $response = $this->actingAs($this->admin)->post(route('admin.deduction-types.store'), [
+        'name' => 'Enabled Employer Share Via New Switch',
+        'type' => 'Statutory',
+        'priority' => 14,
+        'enable_employer_share' => '1',
+    ]);
+
+    $response->assertRedirect(route('admin.deduction-types.index'));
+    $this->assertDatabaseHas('deduction_types', [
+        'name' => 'Enabled Employer Share Via New Switch',
+        'disable_employer_share' => false,
+    ]);
+});
+
+test('updates deduction type using enable_employer_share flag', function () {
+    $type = DeductionType::create([
+        'name' => 'Toggle Employer Share Via Switch',
+        'type' => 'Statutory',
+        'priority' => 15,
+        'disable_employer_share' => true,
+    ]);
+
+    $response = $this->actingAs($this->admin)->put(route('admin.deduction-types.update', $type->id), [
+        'name' => 'Toggle Employer Share Via Switch',
+        'type' => 'Statutory',
+        'priority' => 15,
+        'enable_employer_share' => '1',
+    ]);
+
+    $response->assertRedirect(route('admin.deduction-types.index'));
+    $this->assertDatabaseHas('deduction_types', [
+        'id' => $type->id,
+        'disable_employer_share' => false,
+    ]);
 });
 
 test('evaluates formulas using NetBasic and NetAllowance in ScriptLite engine', function () {

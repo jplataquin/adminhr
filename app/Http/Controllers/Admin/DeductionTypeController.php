@@ -37,6 +37,7 @@ class DeductionTypeController extends Controller
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
             'disable_employer_share' => ['nullable', 'boolean'],
+            'enable_employer_share' => ['nullable', 'boolean'],
             'enable_exceed_employee' => ['nullable', 'boolean'],
             'enable_exceed_employer' => ['nullable', 'boolean'],
         ]);
@@ -69,6 +70,13 @@ class DeductionTypeController extends Controller
             return redirect()->back()->withInput()->withErrors($formulaErrors);
         }
 
+        $disableEmployerShare = true;
+        if ($request->has('disable_employer_share')) {
+            $disableEmployerShare = $request->boolean('disable_employer_share');
+        } elseif ($request->has('enable_employer_share')) {
+            $disableEmployerShare = !$request->boolean('enable_employer_share');
+        }
+
         DeductionType::create([
             'name' => trim($request->name),
             'type' => $request->input('type', DeductionType::TYPE_STATUTORY),
@@ -77,7 +85,7 @@ class DeductionTypeController extends Controller
             'employer_formula' => !empty($employerFormula) ? trim($employerFormula) : null,
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
-            'disable_employer_share' => $request->has('disable_employer_share') ? $request->boolean('disable_employer_share') : true,
+            'disable_employer_share' => $disableEmployerShare,
             'enable_exceed_employee' => $request->boolean('enable_exceed_employee'),
             'enable_exceed_employer' => $request->boolean('enable_exceed_employer'),
         ]);
@@ -107,6 +115,7 @@ class DeductionTypeController extends Controller
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
             'disable_employer_share' => ['nullable', 'boolean'],
+            'enable_employer_share' => ['nullable', 'boolean'],
             'enable_exceed_employee' => ['nullable', 'boolean'],
             'enable_exceed_employer' => ['nullable', 'boolean'],
         ]);
@@ -139,6 +148,13 @@ class DeductionTypeController extends Controller
             return redirect()->back()->withInput()->withErrors($formulaErrors);
         }
 
+        $disableEmployerShare = true;
+        if ($request->has('disable_employer_share')) {
+            $disableEmployerShare = $request->boolean('disable_employer_share');
+        } else {
+            $disableEmployerShare = !$request->boolean('enable_employer_share');
+        }
+
         $deductionType->update([
             'name' => trim($request->name),
             'type' => $request->input('type', DeductionType::TYPE_STATUTORY),
@@ -147,7 +163,7 @@ class DeductionTypeController extends Controller
             'employer_formula' => !empty($employerFormula) ? trim($employerFormula) : null,
             'description' => $request->description ? trim($request->description) : null,
             'is_active' => $request->boolean('is_active'),
-            'disable_employer_share' => $request->boolean('disable_employer_share'),
+            'disable_employer_share' => $disableEmployerShare,
             'enable_exceed_employee' => $request->boolean('enable_exceed_employee'),
             'enable_exceed_employer' => $request->boolean('enable_exceed_employer'),
         ]);

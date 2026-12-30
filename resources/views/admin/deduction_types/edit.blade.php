@@ -91,9 +91,9 @@
 
                                 <div class="mb-3">
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="disable_employer_share" name="disable_employer_share" value="1" {{ old('disable_employer_share', $deductionType->disable_employer_share ? '1' : '0') == '1' ? 'checked' : '' }}>
-                                        <label class="form-check-label small font-weight-bold" for="disable_employer_share">Disable Employer Share</label>
-                                        <div class="form-text small text-muted">When enabled, this deduction type will not have an employer counterpart share.</div>
+                                        <input class="form-check-input" type="checkbox" id="enable_employer_share" name="enable_employer_share" value="1" {{ old('enable_employer_share', !$deductionType->disable_employer_share ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                        <label class="form-check-label small font-weight-bold" for="enable_employer_share">Enable Employer Share</label>
+                                        <div class="form-text small text-muted">When enabled, this deduction type will have an employer counterpart share.</div>
                                     </div>
                                 </div>
 
