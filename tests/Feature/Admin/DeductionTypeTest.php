@@ -264,6 +264,8 @@ test('create and edit views render Test Formulas button and test modal', functio
     $createResponse->assertSee('Test Formulas');
     $createResponse->assertSee('testFormulaModal');
     $createResponse->assertSee('runTestFormulaBtn');
+    $createResponse->assertSee('CalculationType');
+    $createResponse->assertSee('test_calculation_type');
 
     $editResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.edit', $type->id));
     $editResponse->assertOk();
@@ -272,6 +274,43 @@ test('create and edit views render Test Formulas button and test modal', functio
     $editResponse->assertSee('runTestFormulaBtn');
     $editResponse->assertSee('RateType');
     $editResponse->assertSee('test_rate_type');
+    $editResponse->assertSee('CalculationType');
+    $editResponse->assertSee('test_calculation_type');
+});
+
+test('deduction formulas evaluate CalculationType variable', function () {
+    $deductionType = DeductionType::create([
+        'name' => 'Calculation Type Dependent Deduction',
+        'type' => 'Statutory',
+        'priority' => 1,
+        'employee_formula' => "CalculationType == 'Bimonthly' ? (Basic * 0.05 / 2) : (Basic * 0.05)",
+        'employer_formula' => "CalculationType == 'Bimonthly' ? (Basic * 0.05 / 2) : (Basic * 0.05)",
+        'is_active' => true,
+    ]);
+
+    $bimonthlyEE = $deductionType->evaluateEmployeeFormula(30000.00, 0, 'Monthly', null, null, null, 'Bimonthly');
+    $monthlyEE = $deductionType->evaluateEmployeeFormula(30000.00, 0, 'Monthly', null, null, null, 'Monthly');
+
+    expect($bimonthlyEE)->toBe(750.00)
+        ->and($monthlyEE)->toBe(1500.00);
+});
+
+test('test-formula endpoint evaluates CalculationType from request', function () {
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => "CalculationType == 'Bimonthly' ? (Basic * 0.04 / 2) : (Basic * 0.04)",
+        'employer_formula' => "CalculationType == 'Bimonthly' ? (Basic * 0.06 / 2) : (Basic * 0.06)",
+        'basic' => 20000.00,
+        'allowance' => 0.00,
+        'rate_type' => 'Monthly',
+        'calculation_type' => 'Bimonthly',
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employee_result' => 400.00,
+        'employer_result' => 600.00,
+    ]);
 });
 
 test('deduction formulas evaluate RateType variable taken from latest approved compensation package', function () {

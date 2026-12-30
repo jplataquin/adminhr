@@ -384,7 +384,7 @@ class PayrollController extends Controller
                 }
 
                 if ($empDed->auto_calculate_employee_share && $empDed->deductionType) {
-                    $dedAmount = $empDed->deductionType->evaluateEmployeeFormula($basic, $allowance, $comp?->type ?? 'Monthly', null, $netBasic, $netAllowance);
+                    $dedAmount = $empDed->deductionType->evaluateEmployeeFormula($basic, $allowance, $comp?->type ?? 'Monthly', null, $netBasic, $netAllowance, $record->calculation_type);
                 } else {
                     $dedAmount = (float) $empDed->amount_employee;
                 }
@@ -392,7 +392,7 @@ class PayrollController extends Controller
                 $erAmount = 0.00;
                 if (!$empDed->deductionType?->disable_employer_share) {
                     if ($empDed->auto_calculate_employer_share && $empDed->deductionType) {
-                        $erAmount = $empDed->deductionType->evaluateEmployerFormula($basic, $allowance, $comp?->type ?? 'Monthly', null, $netBasic, $netAllowance);
+                        $erAmount = $empDed->deductionType->evaluateEmployerFormula($basic, $allowance, $comp?->type ?? 'Monthly', null, $netBasic, $netAllowance, $record->calculation_type);
                     } else {
                         $erAmount = (float) $empDed->amount_employer;
                     }
