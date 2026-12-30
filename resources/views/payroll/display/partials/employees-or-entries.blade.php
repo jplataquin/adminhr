@@ -12,6 +12,11 @@
 @endphp
 
 <style>
+    /* Prevent laptop two-finger horizontal swipe navigation on payroll tables */
+    .table-responsive {
+        overscroll-behavior-x: contain;
+    }
+
     /* Sticky frozen columns for ungenerated payroll table */
     .sticky-col-action {
         position: sticky !important;
