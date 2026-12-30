@@ -23,7 +23,9 @@ class PayrollEntry extends Model
         'employee_id',
         'employee_compensation_id',
         'gross_basic',
+        'half_basic',
         'gross_allowance',
+        'half_allowance',
         'days',
         'net_basic',
         'net_overtime',
@@ -39,7 +41,9 @@ class PayrollEntry extends Model
     {
         return [
             'gross_basic' => 'decimal:2',
+            'half_basic' => 'decimal:2',
             'gross_allowance' => 'decimal:2',
+            'half_allowance' => 'decimal:2',
             'days' => 'decimal:2',
             'net_basic' => 'decimal:2',
             'net_overtime' => 'decimal:2',

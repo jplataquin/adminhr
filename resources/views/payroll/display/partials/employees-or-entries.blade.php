@@ -4,6 +4,8 @@
         $workingDaysPerYear = 313;
     }
     $isMonthly = strtolower($record->rate_type) === 'monthly';
+    $calcType = $record->calculation_type ?: \App\Models\PayrollRecord::CALC_PRO_RATA;
+    $isBimonthly = $isMonthly && ($calcType === \App\Models\PayrollRecord::CALC_BIMONTHLY);
     $daysColumnLabel = $isMonthly ? 'Days Absent' : 'Days Worked';
     $calculatedRegularDays = $record->calculateRegularDays();
     $activeDeductionTypes = $activeDeductionTypes ?? \App\Models\DeductionType::active()->ordered()->get();
@@ -209,6 +211,10 @@
                                                 <th class="sticky-entries-name" style="min-width: 240px; white-space: nowrap;">Employee</th>
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Gross Basic</th>
                                                 <th class="text-end" style="min-width: 130px; white-space: nowrap;">Gross Allowance</th>
+                                                @if($isBimonthly)
+                                                    <th class="text-end" style="min-width: 120px; white-space: nowrap;">Half-Basic</th>
+                                                    <th class="text-end" style="min-width: 130px; white-space: nowrap;">Half-Allowance</th>
+                                                @endif
                                                 <th class="text-center" style="min-width: 100px; white-space: nowrap;">{{ $daysColumnLabel }}</th>
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Net Basic</th>
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Net Overtime</th>
@@ -232,6 +238,10 @@
                                                     <td class="fw-semibold text-nowrap sticky-entries-name">{{ $entry->employee->full_name ?? 'Employee #' . $entry->employee_id }}</td>
                                                     <td class="text-end font-mono">{{ number_format((float) $entry->gross_basic, 2) }}</td>
                                                     <td class="text-end font-mono">{{ number_format((float) $entry->gross_allowance, 2) }}</td>
+                                                    @if($isBimonthly)
+                                                        <td class="text-end font-mono">{{ number_format((float) ($entry->half_basic ?? ($entry->gross_basic / 2)), 2) }}</td>
+                                                        <td class="text-end font-mono">{{ number_format((float) ($entry->half_allowance ?? ($entry->gross_allowance / 2)), 2) }}</td>
+                                                    @endif
                                                     <td class="text-center font-mono">{{ $entry->days }}</td>
                                                     <td class="text-end font-mono">{{ number_format((float) $entry->net_basic, 2) }}</td>
                                                     <td class="text-end font-mono">{{ number_format((float) ($entry->net_overtime ?? 0), 2) }}</td>
@@ -276,6 +286,14 @@
                                                 <td class="ps-3 text-uppercase small text-muted sticky-entries-name">Grand Total</td>
                                                 <td class="text-end font-mono">{{ number_format($deptGrossBasic, 2) }}</td>
                                                 <td class="text-end font-mono">{{ number_format($deptGrossAllowance, 2) }}</td>
+                                                @if($isBimonthly)
+                                                    @php
+                                                        $deptHalfBasic = collect($deptEntries)->sum(fn($e) => $e->half_basic ?? ($e->gross_basic / 2));
+                                                        $deptHalfAllowance = collect($deptEntries)->sum(fn($e) => $e->half_allowance ?? ($e->gross_allowance / 2));
+                                                    @endphp
+                                                    <td class="text-end font-mono">{{ number_format($deptHalfBasic, 2) }}</td>
+                                                    <td class="text-end font-mono">{{ number_format($deptHalfAllowance, 2) }}</td>
+                                                @endif
                                                 <td class="text-center font-mono text-muted">-</td>
                                                 <td class="text-end font-mono">{{ number_format($deptNetBasic, 2) }}</td>
                                                 <td class="text-end font-mono">{{ number_format($deptNetOvertime, 2) }}</td>
@@ -458,7 +476,13 @@
                                                 <th class="text-center" style="min-width: 140px; white-space: nowrap;">Employment Status</th>
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Basic Pay</th>
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Allowance</th>
-                                                <th class="text-center" style="min-width: 120px; white-space: nowrap;">Regular Days</th>
+                                                @if($isBimonthly)
+                                                    <th class="text-end" style="min-width: 120px; white-space: nowrap;">Half-Basic</th>
+                                                    <th class="text-end" style="min-width: 120px; white-space: nowrap;">Half-Allowance</th>
+                                                @endif
+                                                @if(!$isMonthly || $calcType === \App\Models\PayrollRecord::CALC_PRO_RATA)
+                                                    <th class="text-center" style="min-width: 120px; white-space: nowrap;">Regular Days</th>
+                                                @endif
                                                 <th class="text-center" style="min-width: 120px; white-space: nowrap;">Overtime Days</th>
                                                 <th class="text-center" style="min-width: 120px; white-space: nowrap;">{{ $daysColumnLabel }}</th>
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Net Basic</th>
@@ -484,6 +508,8 @@
                                         @php
                                             $deptTotalBasic = 0;
                                             $deptTotalAllowance = 0;
+                                            $deptTotalHalfBasic = 0;
+                                            $deptTotalHalfAllowance = 0;
                                             $deptTotalNetBasic = 0;
                                             $deptTotalNetOvertime = 0;
                                             $deptTotalNetAllowance = 0;
@@ -494,16 +520,30 @@
                                             foreach ($deptEmployees as $emp) {
                                                 $b = (float) ($emp->activeCompensation?->basic ?? 0);
                                                 $a = (float) ($emp->activeCompensation?->allowance ?? 0);
+                                                $hb = round($b / 2, 2);
+                                                $ha = round($a / 2, 2);
                                                 $deptTotalBasic += $b;
                                                 $deptTotalAllowance += $a;
+                                                $deptTotalHalfBasic += $hb;
+                                                $deptTotalHalfAllowance += $ha;
 
                                                 if ($isMonthly) {
                                                     $dailyBasic = $workingDaysPerYear > 0 ? (($b * 12) / $workingDaysPerYear) : $b;
                                                     $dailyAllowance = $workingDaysPerYear > 0 ? (($a * 12) / $workingDaysPerYear) : $a;
-                                                    $basisDays = max(0, (float) $calculatedRegularDays);
-                                                    $nb = round($dailyBasic * $basisDays, 2);
-                                                    $no = 0.0;
-                                                    $na = round($dailyAllowance * $basisDays, 2);
+                                                    if ($calcType === \App\Models\PayrollRecord::CALC_BIMONTHLY) {
+                                                        $nb = $hb;
+                                                        $no = 0.0;
+                                                        $na = $ha;
+                                                    } elseif ($calcType === \App\Models\PayrollRecord::CALC_MONTHLY) {
+                                                        $nb = $b;
+                                                        $no = 0.0;
+                                                        $na = $a;
+                                                    } else {
+                                                        $basisDays = max(0, (float) $calculatedRegularDays);
+                                                        $nb = round($dailyBasic * $basisDays, 2);
+                                                        $no = 0.0;
+                                                        $na = round($dailyAllowance * $basisDays, 2);
+                                                    }
                                                 } else {
                                                     $nb = 0;
                                                     $no = 0;
@@ -554,7 +594,13 @@
                                                 <td></td>
                                                 <td class="text-end font-mono">{{ number_format($deptTotalBasic, 2) }}</td>
                                                 <td class="text-end font-mono">{{ number_format($deptTotalAllowance, 2) }}</td>
-                                                <td class="text-center font-mono text-muted">-</td>
+                                                @if($isBimonthly)
+                                                    <td class="text-end font-mono">{{ number_format($deptTotalHalfBasic, 2) }}</td>
+                                                    <td class="text-end font-mono">{{ number_format($deptTotalHalfAllowance, 2) }}</td>
+                                                @endif
+                                                @if(!$isMonthly || $calcType === \App\Models\PayrollRecord::CALC_PRO_RATA)
+                                                    <td class="text-center font-mono text-muted">-</td>
+                                                @endif
                                                 <td class="text-center font-mono text-muted">-</td>
                                                 <td class="text-center font-mono text-muted">-</td>
                                                 <td class="text-end font-mono dept-total-net-basic">{{ number_format($deptTotalNetBasic, 2) }}</td>
@@ -606,18 +652,29 @@
             let netAllowance = 0;
 
             if (isMonthly) {
-                // Net Basic: (Regular Days - Absent Days)
-                // Net Overtime: (Overtime Days)
-                // Net Allowance: (Regular Days - Absent Days)
-                const regularDays = parseFloat(regularDaysInput?.value) || 0;
+                const calcType = daysInput?.dataset.calcType || 'Pro Rata';
                 const overtimeDays = parseFloat(overtimeDaysInput?.value) || 0;
                 const absentDays = parseFloat(daysInput?.value) || 0;
 
-                const effectiveDays = Math.max(0, regularDays - absentDays);
-
-                netBasic = Math.round((dailyBasic * effectiveDays) * 100) / 100;
-                netOvertime = Math.round((dailyBasic * overtimeDays) * 100) / 100;
-                netAllowance = Math.round((dailyAllowance * effectiveDays) * 100) / 100;
+                if (calcType === 'Bimonthly') {
+                    const halfBasic = parseFloat(daysInput?.dataset.halfBasic) || ((parseFloat(daysInput?.dataset.basic) || 0) / 2);
+                    const halfAllowance = parseFloat(daysInput?.dataset.halfAllowance) || ((parseFloat(daysInput?.dataset.allowance) || 0) / 2);
+                    netBasic = Math.max(0, Math.round((halfBasic - (dailyBasic * absentDays)) * 100) / 100);
+                    netOvertime = Math.round((dailyBasic * overtimeDays) * 100) / 100;
+                    netAllowance = Math.max(0, Math.round((halfAllowance - (dailyAllowance * absentDays)) * 100) / 100);
+                } else if (calcType === 'Monthly') {
+                    const basic = parseFloat(daysInput?.dataset.basic) || 0;
+                    const allowance = parseFloat(daysInput?.dataset.allowance) || 0;
+                    netBasic = Math.max(0, Math.round((basic - (dailyBasic * absentDays)) * 100) / 100);
+                    netOvertime = Math.round((dailyBasic * overtimeDays) * 100) / 100;
+                    netAllowance = Math.max(0, Math.round((allowance - (dailyAllowance * absentDays)) * 100) / 100);
+                } else {
+                    const regularDays = parseFloat(regularDaysInput?.value) || 0;
+                    const effectiveDays = Math.max(0, regularDays - absentDays);
+                    netBasic = Math.round((dailyBasic * effectiveDays) * 100) / 100;
+                    netOvertime = Math.round((dailyBasic * overtimeDays) * 100) / 100;
+                    netAllowance = Math.round((dailyAllowance * effectiveDays) * 100) / 100;
+                }
             } else {
                 // Daily: Daily Rate * Days Worked
                 const days = parseFloat(daysInput?.value) || 0;

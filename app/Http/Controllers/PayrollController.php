@@ -21,8 +21,9 @@ class PayrollController extends Controller
         $records = PayrollRecord::with(['createdBy'])->orderBy('id', 'desc')->get();
         $pay_type_options = PayrollRecord::pay_type_options();
         $employment_status_options = PayrollRecord::allowed_employment_statuses();
+        $calculation_type_options = PayrollRecord::calculation_types();
 
-        return view('payroll.list', compact('records', 'pay_type_options', 'employment_status_options'));
+        return view('payroll.list', compact('records', 'pay_type_options', 'employment_status_options', 'calculation_type_options'));
     }
 
     public function _create(Request $request)
@@ -31,6 +32,7 @@ class PayrollController extends Controller
             'date_from'         => ['required', 'date'],
             'date_to'           => ['required', 'date', 'after_or_equal:date_from'],
             'rate_type'         => ['required', 'string'],
+            'calculation_type'  => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::calculation_types()))],
             'pay_type'          => ['required', 'in:' . implode(',', PayrollRecord::pay_types())],
             'employment_status' => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::allowed_employment_statuses()))],
         ]);
@@ -47,6 +49,7 @@ class PayrollController extends Controller
             'date_from'         => $request->input('date_from'),
             'date_to'           => $request->input('date_to'),
             'rate_type'         => $request->input('rate_type'),
+            'calculation_type'  => strtolower($request->input('rate_type')) === 'monthly' ? ($request->input('calculation_type') ?: PayrollRecord::CALC_PRO_RATA) : null,
             'pay_type'          => $request->input('pay_type'),
             'employment_status' => $request->input('employment_status') ?: null,
             'status'            => PayrollRecord::STATUS_DRAFT,
@@ -75,6 +78,7 @@ class PayrollController extends Controller
             'date_from'         => ['required', 'date'],
             'date_to'           => ['required', 'date', 'after_or_equal:date_from'],
             'rate_type'         => ['required', 'string'],
+            'calculation_type'  => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::calculation_types()))],
             'pay_type'          => ['required', 'in:' . implode(',', PayrollRecord::pay_types())],
             'employment_status' => ['nullable', 'string', 'in:' . implode(',', array_keys(PayrollRecord::allowed_employment_statuses()))],
         ]);
@@ -91,6 +95,7 @@ class PayrollController extends Controller
             'date_from'         => $request->input('date_from'),
             'date_to'           => $request->input('date_to'),
             'rate_type'         => $request->input('rate_type'),
+            'calculation_type'  => strtolower($request->input('rate_type')) === 'monthly' ? ($request->input('calculation_type') ?: PayrollRecord::CALC_PRO_RATA) : null,
             'pay_type'          => $request->input('pay_type'),
             'employment_status' => $request->input('employment_status') ?: null,
         ]);
@@ -287,25 +292,42 @@ class PayrollController extends Controller
                 ? (float) $daysInput[$employee->id]
                 : 0;
 
+            $halfBasic = null;
+            $halfAllowance = null;
+
             if ($isMonthly) {
                 $dailyBasic = $workingDaysPerYear > 0 ? (($basic * 12) / $workingDaysPerYear) : $basic;
                 $dailyAllowance = $workingDaysPerYear > 0 ? (($allowance * 12) / $workingDaysPerYear) : $allowance;
-
-                $defaultRegularDays = $record->calculateRegularDays();
-                $regularDays = isset($regularDaysInput[$employee->id]) && is_numeric($regularDaysInput[$employee->id])
-                    ? (float) $regularDaysInput[$employee->id]
-                    : (float) $defaultRegularDays;
 
                 $overtimeDays = isset($overtimeDaysInput[$employee->id]) && is_numeric($overtimeDaysInput[$employee->id])
                     ? (float) $overtimeDaysInput[$employee->id]
                     : 0;
 
                 $absentDays = $days;
-                $effectiveDays = max(0, $regularDays - $absentDays);
+                $calcType = $record->calculation_type ?: PayrollRecord::CALC_PRO_RATA;
 
-                $netBasic = round($dailyBasic * $effectiveDays, 2);
-                $netOvertime = round($dailyBasic * $overtimeDays, 2);
-                $netAllowance = round($dailyAllowance * $effectiveDays, 2);
+                if ($calcType === PayrollRecord::CALC_BIMONTHLY) {
+                    $halfBasic = round($basic / 2, 2);
+                    $halfAllowance = round($allowance / 2, 2);
+                    $netBasic = max(0, round($halfBasic - ($dailyBasic * $absentDays), 2));
+                    $netOvertime = round($dailyBasic * $overtimeDays, 2);
+                    $netAllowance = max(0, round($halfAllowance - ($dailyAllowance * $absentDays), 2));
+                } elseif ($calcType === PayrollRecord::CALC_MONTHLY) {
+                    $netBasic = max(0, round($basic - ($dailyBasic * $absentDays), 2));
+                    $netOvertime = round($dailyBasic * $overtimeDays, 2);
+                    $netAllowance = max(0, round($allowance - ($dailyAllowance * $absentDays), 2));
+                } else {
+                    $defaultRegularDays = $record->calculateRegularDays();
+                    $regularDays = isset($regularDaysInput[$employee->id]) && is_numeric($regularDaysInput[$employee->id])
+                        ? (float) $regularDaysInput[$employee->id]
+                        : (float) $defaultRegularDays;
+
+                    $effectiveDays = max(0, $regularDays - $absentDays);
+
+                    $netBasic = round($dailyBasic * $effectiveDays, 2);
+                    $netOvertime = round($dailyBasic * $overtimeDays, 2);
+                    $netAllowance = round($dailyAllowance * $effectiveDays, 2);
+                }
             } else {
                 $dailyBasic = $basic;
                 $dailyAllowance = $allowance;
@@ -325,7 +347,9 @@ class PayrollController extends Controller
                 'employee_id'              => $employee->id,
                 'employee_compensation_id' => $comp?->id,
                 'gross_basic'              => $basic,
+                'half_basic'               => $halfBasic,
                 'gross_allowance'          => $allowance,
+                'half_allowance'           => $halfAllowance,
                 'days'                     => $days,
                 'net_basic'                => $netBasic,
                 'net_overtime'             => $netOvertime,

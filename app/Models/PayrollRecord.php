@@ -27,6 +27,10 @@ class PayrollRecord extends Model
     public const STATUS_APPROVED = 'Approved';
     public const STATUS_REJECTED = 'Rejected';
 
+    public const CALC_BIMONTHLY = 'Bimonthly';
+    public const CALC_MONTHLY = 'Monthly';
+    public const CALC_PRO_RATA = 'Pro Rata';
+
     /**
      * Default model attributes.
      *
@@ -36,6 +40,20 @@ class PayrollRecord extends Model
         'pay_type' => self::PAY_TYPE_REGULAR,
         'status' => self::STATUS_DRAFT,
     ];
+
+    /**
+     * Available calculation types for monthly rate records.
+     *
+     * @return array<string, string>
+     */
+    public static function calculation_types(): array
+    {
+        return [
+            self::CALC_BIMONTHLY => 'Bimonthly',
+            self::CALC_MONTHLY   => 'Monthly',
+            self::CALC_PRO_RATA  => 'Pro Rata',
+        ];
+    }
 
     /**
      * Available payroll record statuses.
@@ -122,6 +140,7 @@ class PayrollRecord extends Model
         'date_from',
         'date_to',
         'rate_type',
+        'calculation_type',
         'pay_type',
         'employment_status',
         'status',

@@ -35,6 +35,9 @@
                                     </td>
                                     <td>
                                         <span class="text-capitalize">{{ $record->rate_type }}</span>
+                                        @if(strtolower($record->rate_type) === 'monthly' && $record->calculation_type)
+                                            <div class="mt-1"><span class="badge bg-secondary-subtle text-secondary border" style="font-size: 0.72rem;">{{ $record->calculation_type }}</span></div>
+                                        @endif
                                     </td>
                                     <td>
                                         @php
@@ -112,6 +115,15 @@
                                 <option value="monthly" selected>Monthly</option>
                             </select>
                         </div>
+                        <div class="mb-3" id="calculation_type_container">
+                            <label for="calculation_type" class="form-label">Calculation Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="calculation_type" name="calculation_type">
+                                @foreach($calculation_type_options as $val => $text)
+                                    <option value="{{ $val }}" @if($val === 'Bimonthly') selected @endif>{{ $text }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-text small text-muted">Bimonthly (half rate), Monthly (full rate), or Pro Rata (daily rate &times; working days).</div>
+                        </div>
                         <div class="mb-3">
                             <label for="pay_type" class="form-label">Pay Type <span class="text-danger">*</span></label>
                             <select class="form-select" id="pay_type" name="pay_type" required>
@@ -147,8 +159,25 @@
         const dateFromInput = document.getElementById('date_from');
         const dateToInput = document.getElementById('date_to');
         const rateTypeInput = document.getElementById('rate_type');
+        const calculationTypeContainer = document.getElementById('calculation_type_container');
+        const calculationTypeInput = document.getElementById('calculation_type');
         const payTypeInput = document.getElementById('pay_type');
         const employmentStatusInput = document.getElementById('employment_status');
+
+        function toggleCalcType() {
+            if (rateTypeInput && calculationTypeContainer) {
+                if (rateTypeInput.value === 'monthly') {
+                    calculationTypeContainer.style.display = 'block';
+                } else {
+                    calculationTypeContainer.style.display = 'none';
+                }
+            }
+        }
+
+        if (rateTypeInput) {
+            rateTypeInput.addEventListener('change', toggleCalcType);
+            toggleCalcType();
+        }
 
         if (submitBtn) {
             submitBtn.addEventListener('click', () => {
@@ -169,6 +198,7 @@
                     date_from: dateFromInput.value,
                     date_to: dateToInput.value,
                     rate_type: rateTypeInput.value,
+                    calculation_type: rateTypeInput.value === 'monthly' ? calculationTypeInput.value : null,
                     pay_type: payTypeInput.value,
                     employment_status: employmentStatusInput.value || null
                 };

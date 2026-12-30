@@ -1,13 +1,25 @@
 @php
     $basic = (float) ($emp->activeCompensation?->basic ?? 0);
     $allowance = (float) ($emp->activeCompensation?->allowance ?? 0);
+    $calcType = $record->calculation_type ?: \App\Models\PayrollRecord::CALC_PRO_RATA;
+    $isBimonthly = $isMonthly && ($calcType === \App\Models\PayrollRecord::CALC_BIMONTHLY);
+    $halfBasic = round($basic / 2, 2);
+    $halfAllowance = round($allowance / 2, 2);
 
     if ($isMonthly) {
         $dailyBasic = $workingDaysPerYear > 0 ? (($basic * 12) / $workingDaysPerYear) : $basic;
         $dailyAllowance = $workingDaysPerYear > 0 ? (($allowance * 12) / $workingDaysPerYear) : $allowance;
-        $basisDays = max(0, (float) $calculatedRegularDays);
-        $netBasic = round($dailyBasic * $basisDays, 2);
-        $netAllowance = round($dailyAllowance * $basisDays, 2);
+        if ($calcType === \App\Models\PayrollRecord::CALC_BIMONTHLY) {
+            $netBasic = $halfBasic;
+            $netAllowance = $halfAllowance;
+        } elseif ($calcType === \App\Models\PayrollRecord::CALC_MONTHLY) {
+            $netBasic = $basic;
+            $netAllowance = $allowance;
+        } else {
+            $basisDays = max(0, (float) $calculatedRegularDays);
+            $netBasic = round($dailyBasic * $basisDays, 2);
+            $netAllowance = round($dailyAllowance * $basisDays, 2);
+        }
     } else {
         $dailyBasic = $basic;
         $dailyAllowance = $allowance;
@@ -61,19 +73,29 @@
         @endif
         <div class="text-muted" style="font-size: 0.72rem;">(Hourly: {{ number_format($hourlyAllowance, 2) }})</div>
     </td>
-    <td class="text-center" style="width: 120px;">
-        <input type="number" 
-               step="0.01" 
-               min="0" 
-               class="form-control form-control-sm text-center font-mono regular-days-input mx-auto" 
-               name="regular_days[{{ $emp->id }}]" 
-               value="{{ $calculatedRegularDays }}" 
-               data-employee-id="{{ $emp->id }}" 
-               autocomplete="off"
-               style="max-width: 90px;"
-               oninput="calculateRowPayroll(this)"
-               onchange="calculateRowPayroll(this)">
-    </td>
+    @if($isBimonthly)
+        <td class="text-end font-mono">
+            {{ number_format($halfBasic, 2) }}
+        </td>
+        <td class="text-end font-mono">
+            {{ number_format($halfAllowance, 2) }}
+        </td>
+    @endif
+    @if(!$isMonthly || $calcType === \App\Models\PayrollRecord::CALC_PRO_RATA)
+        <td class="text-center" style="width: 120px;">
+            <input type="number" 
+                   step="0.01" 
+                   min="0" 
+                   class="form-control form-control-sm text-center font-mono regular-days-input mx-auto" 
+                   name="regular_days[{{ $emp->id }}]" 
+                   value="{{ $calculatedRegularDays }}" 
+                   data-employee-id="{{ $emp->id }}" 
+                   autocomplete="off"
+                   style="max-width: 90px;"
+                   oninput="calculateRowPayroll(this)"
+                   onchange="calculateRowPayroll(this)">
+        </td>
+    @endif
     <td class="text-center" style="width: 120px;">
         <input type="number" 
                step="0.01" 
@@ -96,8 +118,11 @@
                name="days[{{ $emp->id }}]" 
                data-employee-id="{{ $emp->id }}" 
                data-is-monthly="{{ $isMonthly ? 'true' : 'false' }}"
+               data-calc-type="{{ $calcType }}"
                data-basic="{{ $basic }}"
+               data-half-basic="{{ $halfBasic }}"
                data-allowance="{{ $allowance }}"
+               data-half-allowance="{{ $halfAllowance }}"
                data-daily-basic="{{ $dailyBasic }}"
                data-daily-allowance="{{ $dailyAllowance }}"
                data-hourly-basic="{{ $hourlyBasic }}"

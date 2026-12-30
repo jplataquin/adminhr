@@ -3213,3 +3213,179 @@ it('renders Print button on the payroll display view even when in DRAFT status',
     $response->assertSee('Print');
 });
 
+it('allows creating and updating a payroll record with calculation_type', function () {
+    $response = $this->actingAs($this->user)->postJson('/api/payroll/create', [
+        'date_from' => '2026-09-01',
+        'date_to' => '2026-09-15',
+        'rate_type' => 'monthly',
+        'calculation_type' => 'Bimonthly',
+        'pay_type' => 'Regular',
+    ]);
+
+    $response->assertOk();
+    $recordId = $response->json('data.id');
+
+    $this->assertDatabaseHas('payroll_records', [
+        'id' => $recordId,
+        'calculation_type' => 'Bimonthly',
+    ]);
+
+    // Update filters to Monthly
+    $updateResponse = $this->actingAs($this->user)->postJson("/api/payroll/{$recordId}/update-filters", [
+        'date_from' => '2026-09-01',
+        'date_to' => '2026-09-15',
+        'rate_type' => 'monthly',
+        'calculation_type' => 'Monthly',
+        'pay_type' => 'Regular',
+    ]);
+
+    $updateResponse->assertOk();
+    $this->assertDatabaseHas('payroll_records', [
+        'id' => $recordId,
+        'calculation_type' => 'Monthly',
+    ]);
+});
+
+it('computes entries based on Bimonthly and stores half_basic and half_allowance', function () {
+    \App\Models\SystemRegistry::set('WORKING_DAYS_PER_YEAR', '312', 'integer');
+    $division = \App\Models\Division::first() ?? \App\Models\Division::create(['name' => 'Div Test', 'code' => 'DIV_T']);
+    $dept = \App\Models\Department::create(['division_id' => $division->id, 'name' => 'Bimonthly Dept', 'code' => 'BIM_D']);
+    $pos = \App\Models\Position::create(['department_id' => $dept->id, 'name' => 'Bimonthly Pos', 'code' => 'BIM_P']);
+
+    $employee = \App\Models\Employee::create([
+        'firstname' => 'Peter',
+        'lastname' => 'Parker',
+        'birthdate' => '1995-08-10',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => 'Queens',
+        'permanent_address' => 'Queens',
+        'educational_attainment' => 'BD',
+        'department_id' => $dept->id,
+        'position_id' => $pos->id,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2020-01-01',
+        'created_by' => $this->user->id,
+    ]);
+
+    // Basic: 31,200, Allowance: 3,120
+    // Daily Basic: (31200 * 12) / 312 = 1,200
+    // Daily Allowance: (3120 * 12) / 312 = 120
+    // Half Basic: 15,600
+    // Half Allowance: 1,560
+    \App\Models\EmployeeCompensation::create([
+        'employee_id' => $employee->id,
+        'type' => 'Monthly',
+        'basic' => 31200,
+        'allowance' => 3120,
+        'status' => \App\Models\EmployeeCompensation::STATUS_ACTIVE,
+        'approved_by' => $this->user->id,
+        'approved_at' => now(),
+    ]);
+
+    $record = PayrollRecord::create([
+        'date_from' => '2026-09-01',
+        'date_to' => '2026-09-15',
+        'rate_type' => 'monthly',
+        'calculation_type' => 'Bimonthly',
+        'pay_type' => 'Regular',
+        'status' => 'pending',
+    ]);
+
+    // 1 day absent
+    // Net Basic: 15,600 - 1,200 = 14,400
+    // Net Allowance: 1,560 - 120 = 1,440
+    $payload = [
+        'days' => [
+            $employee->id => 1,
+        ],
+    ];
+
+    $response = $this->actingAs($this->user)->postJson("/api/payroll/{$record->id}/generate-entries", $payload);
+    $response->assertOk();
+
+    $this->assertDatabaseHas('payroll_entries', [
+        'payroll_record_id' => $record->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => '31200.00',
+        'half_basic' => '15600.00',
+        'gross_allowance' => '3120.00',
+        'half_allowance' => '1560.00',
+        'days' => '1.00',
+        'net_basic' => '14400.00',
+        'net_allowance' => '1440.00',
+    ]);
+
+    // Verify UI view displays Half-Basic and Half-Allowance headers
+    $displayResponse = $this->actingAs($this->user)->get("/payroll/{$record->id}");
+    $displayResponse->assertOk();
+    $displayResponse->assertSee('Half-Basic');
+    $displayResponse->assertSee('Half-Allowance');
+});
+
+it('computes entries based on Monthly calculation type without regular days column', function () {
+    $division = \App\Models\Division::first() ?? \App\Models\Division::create(['name' => 'Div Test', 'code' => 'DIV_T']);
+    $dept = \App\Models\Department::create(['division_id' => $division->id, 'name' => 'Monthly Dept', 'code' => 'MON_D']);
+    $pos = \App\Models\Position::create(['department_id' => $dept->id, 'name' => 'Monthly Pos', 'code' => 'MON_P']);
+
+    $employee = \App\Models\Employee::create([
+        'firstname' => 'Bruce',
+        'lastname' => 'Banner',
+        'birthdate' => '1980-12-18',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => 'Dayton',
+        'permanent_address' => 'Dayton',
+        'educational_attainment' => 'DR',
+        'department_id' => $dept->id,
+        'position_id' => $pos->id,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2020-01-01',
+        'created_by' => $this->user->id,
+    ]);
+
+    // Basic: 50,000, Allowance: 5,000
+    // Daily Basic: (50000 * 12) / 312 = 1923.08
+    // Daily Allowance: (5000 * 12) / 312 = 192.31
+    \App\Models\EmployeeCompensation::create([
+        'employee_id' => $employee->id,
+        'type' => 'Monthly',
+        'basic' => 50000,
+        'allowance' => 5000,
+        'status' => \App\Models\EmployeeCompensation::STATUS_ACTIVE,
+        'approved_by' => $this->user->id,
+        'approved_at' => now(),
+    ]);
+
+    $record = PayrollRecord::create([
+        'date_from' => '2026-09-01',
+        'date_to' => '2026-09-30',
+        'rate_type' => 'monthly',
+        'calculation_type' => 'Monthly',
+        'pay_type' => 'Regular',
+        'status' => 'pending',
+    ]);
+
+    // 0 days absent -> Net Basic = 50,000, Net Allowance = 5,000
+    $payload = [
+        'days' => [
+            $employee->id => 0,
+        ],
+    ];
+
+    $response = $this->actingAs($this->user)->postJson("/api/payroll/{$record->id}/generate-entries", $payload);
+    $response->assertOk();
+
+    $this->assertDatabaseHas('payroll_entries', [
+        'payroll_record_id' => $record->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => '50000.00',
+        'gross_allowance' => '5000.00',
+        'days' => '0.00',
+        'net_basic' => '50000.00',
+        'net_allowance' => '5000.00',
+    ]);
+});
+
