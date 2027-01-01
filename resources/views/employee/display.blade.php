@@ -172,12 +172,16 @@
         </div>
 
         <div class="tabs {{ $currentTab === 'deductions' ? '' : 'd-none' }} p-4" id="employee_deductions_display_view">
-            <div class="d-flex justify-content-between align-items-center mb-4">
+            @php
+                $allDeductionTypes = $deductionTypes ?? $activeDeductionTypes ?? \App\Models\DeductionType::active()->ordered()->get();
+                $matchedDeductionIds = [];
+            @endphp
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                 <div>
                     <h5 class="mb-1">Employee Deductions</h5>
                     <div class="text-muted small">Manage recurring and periodic deductions from employee salary.</div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
                     @if(isset($deductions) && $deductions->where('status', 'Active')->count() > 0)
                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle align-self-center px-3 py-2">
                             Total EE: ₱ {{ number_format($deductions->where('status', 'Active')->sum('amount_employee'), 2) }}
@@ -188,99 +192,214 @@
                             </span>
                         @endif
                     @endif
+                    @if(isset($deductions) && $deductions->where('status', 'Pending')->count() > 0)
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle align-self-center px-3 py-2">
+                            {{ $deductions->where('status', 'Pending')->count() }} Pending Review
+                        </span>
+                    @endif
                     <button type="button" class="btn btn-primary btn-sm" id="create_deduction_btn" data-bs-toggle="modal" data-bs-target="#createDeductionModal">
                         <i class="bi bi-plus-circle me-1"></i> Add Deduction
                     </button>
                 </div>
             </div>
 
-            @if(isset($deductions) && $deductions->count() > 0)
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0 text-nowrap" id="employee-deductions-table" style="width: max-content; min-width: 100%;">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>#</th>
-                                <th>Type</th>
-                                <th class="text-end">EE Share</th>
-                                <th class="text-end">ER Share</th>
-                                <th class="text-end">Total</th>
-                                <th>Status</th>
-                                <th>Description</th>
-                                <th>Added By</th>
-                                <th>Date</th>
-                                <th class="text-center">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($deductions as $deduction)
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-nowrap" id="employee-deductions-table" style="width: max-content; min-width: 100%;">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Deduction Type</th>
+                            <th class="text-end">EE Share</th>
+                            <th class="text-end">ER Share</th>
+                            <th class="text-end">Total</th>
+                            <th>Status</th>
+                            <th>Description</th>
+                            <th>Submitted / Reviewed By</th>
+                            <th>Date</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($allDeductionTypes as $index => $dt)
+                            @php
+                                $deduction = $deductions ? $deductions->first(fn($d) => $d->deduction_type_id == $dt->id || strtolower($d->type) === strtolower($dt->name)) : null;
+                                if ($deduction) {
+                                    $matchedDeductionIds[] = $deduction->id;
+                                }
+                            @endphp
+                            @if($deduction)
                                 @php
                                     $statusBadgeClass = match($deduction->status) {
                                         'Active', 'ACTV' => 'bg-success',
                                         'Pending', 'PEND' => 'bg-warning text-dark',
+                                        'Rejected', 'REJC' => 'bg-danger',
                                         default => 'bg-secondary',
                                     };
                                 @endphp
                                 <tr id="deduction-row-{{ $deduction->id }}">
-                                    <td>{{ $deduction->id }}</td>
+                                    <td>{{ $index + 1 }}</td>
                                     <td>
-                                        <span class="fw-semibold">{{ $deduction->type }}</span>
+                                        <div class="fw-semibold">{{ $dt->name }}</div>
+                                        @if($dt->type)
+                                            <span class="badge bg-secondary-subtle text-secondary small">{{ $dt->type }}</span>
+                                        @endif
                                     </td>
                                     <td class="text-end fw-semibold text-danger">
-                                        ₱ {{ number_format($deduction->amount_employee, 2) }}
                                         @if($deduction->auto_calculate_employee_share)
-                                            <span class="badge bg-secondary ms-1 small" title="Auto calculated in payroll">Auto</span>
+                                            <span class="badge bg-secondary me-1 small" title="Auto calculated in payroll">Auto</span>
                                         @endif
+                                        ₱ {{ number_format($deduction->amount_employee, 2) }}
                                     </td>
                                     <td class="text-end fw-semibold text-primary">
-                                        ₱ {{ number_format($deduction->amount_employer, 2) }}
                                         @if($deduction->auto_calculate_employer_share)
-                                            <span class="badge bg-secondary ms-1 small" title="Auto calculated in payroll">Auto</span>
+                                            <span class="badge bg-secondary me-1 small" title="Auto calculated in payroll">Auto</span>
                                         @endif
+                                        ₱ {{ number_format($deduction->amount_employer, 2) }}
                                     </td>
                                     <td class="text-end fw-bold">₱ {{ number_format($deduction->total_amount, 2) }}</td>
-                                    <td><span class="badge {{ $statusBadgeClass }}">{{ $deduction->status }}</span></td>
+                                    <td>
+                                        <span class="badge {{ $statusBadgeClass }}">
+                                            @if($deduction->status === 'Pending' || $deduction->status === 'PEND')
+                                                <i class="bi bi-clock me-1"></i>Pending Review
+                                            @else
+                                                {{ $deduction->status }}
+                                            @endif
+                                        </span>
+                                    </td>
                                     <td class="small text-muted">{{ $deduction->description ?: '-' }}</td>
-                                    <td>{{ $deduction->creator ? $deduction->creator->name : '-' }}</td>
+                                    <td>
+                                        <div class="small fw-semibold">{{ $deduction->creator ? $deduction->creator->name : '-' }}</div>
+                                        @if($deduction->approver && $deduction->status === 'Active')
+                                            <div class="text-muted extra-small"><i class="bi bi-check-all text-success me-1"></i>Appr: {{ $deduction->approver->name }}</div>
+                                        @elseif($deduction->rejecter && $deduction->status === 'Rejected')
+                                            <div class="text-muted extra-small"><i class="bi bi-x-circle text-danger me-1"></i>Rej: {{ $deduction->rejecter->name }}</div>
+                                        @endif
+                                    </td>
                                     <td>{{ $deduction->created_at ? $deduction->created_at->format('M d, Y') : '-' }}</td>
                                     <td class="text-center">
-                                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 edit-deduction-btn" 
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#editDeductionModal"
-                                            data-id="{{ $deduction->id }}"
-                                            data-type="{{ $deduction->type }}"
-                                            data-deduction-type-id="{{ $deduction->deduction_type_id }}"
-                                            data-amount-employee="{{ $deduction->amount_employee }}"
-                                            data-amount-employer="{{ $deduction->amount_employer }}"
-                                            data-auto-calculate-employee-share="{{ $deduction->auto_calculate_employee_share ? '1' : '0' }}"
-                                            data-auto-calculate-employer-share="{{ $deduction->auto_calculate_employer_share ? '1' : '0' }}"
-                                            data-status="{{ $deduction->status }}"
-                                            data-description="{{ $deduction->description }}">
-                                            <i class="bi bi-pencil"></i> Edit
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 delete-deduction-btn" 
-                                            data-id="{{ $deduction->id }}"
-                                            data-type="{{ $deduction->type }}">
-                                            <i class="bi bi-trash"></i> Delete
+                                        <div class="d-flex justify-content-center gap-1">
+                                            @if(($deduction->status === 'Pending' || $deduction->status === 'PEND') && auth()->user()?->can('employees.review'))
+                                                <a href="/review/employee-deduction/{{ $deduction->id }}" class="btn btn-sm btn-outline-warning py-1 px-2" title="Review Deduction">
+                                                    <i class="bi bi-shield-check"></i> Review
+                                                </a>
+                                            @endif
+                                            <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 edit-deduction-btn" 
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editDeductionModal"
+                                                data-id="{{ $deduction->id }}"
+                                                data-type="{{ $deduction->type }}"
+                                                data-deduction-type-id="{{ $deduction->deduction_type_id }}"
+                                                data-amount-employee="{{ $deduction->amount_employee }}"
+                                                data-amount-employer="{{ $deduction->amount_employer }}"
+                                                data-auto-calculate-employee-share="{{ $deduction->auto_calculate_employee_share ? '1' : '0' }}"
+                                                data-auto-calculate-employer-share="{{ $deduction->auto_calculate_employer_share ? '1' : '0' }}"
+                                                data-status="{{ $deduction->status }}"
+                                                data-description="{{ $deduction->description }}">
+                                                <i class="bi bi-pencil"></i> Edit
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 delete-deduction-btn" 
+                                                data-id="{{ $deduction->id }}"
+                                                data-type="{{ $deduction->type }}">
+                                                <i class="bi bi-trash"></i> Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @else
+                                <tr class="opacity-75">
+                                    <td>{{ $index + 1 }}</td>
+                                    <td>
+                                        <div class="fw-semibold text-muted">{{ $dt->name }}</div>
+                                        @if($dt->type)
+                                            <span class="badge bg-secondary-subtle text-secondary small">{{ $dt->type }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end text-muted font-mono">₱ 0.00</td>
+                                    <td class="text-end text-muted font-mono">₱ 0.00</td>
+                                    <td class="text-end text-muted font-mono">₱ 0.00</td>
+                                    <td><span class="badge bg-secondary-subtle text-secondary border">Not Configured</span></td>
+                                    <td class="small text-muted fst-italic">Not assigned</td>
+                                    <td class="text-muted">-</td>
+                                    <td class="text-muted">-</td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 configure-deduction-btn"
+                                            data-deduction-type-id="{{ $dt->id }}"
+                                            data-type="{{ $dt->name }}">
+                                            <i class="bi bi-plus-circle"></i> Configure
                                         </button>
                                     </td>
                                 </tr>
+                            @endif
+                        @endforeach
+
+                        {{-- Render any custom/legacy deductions not mapped to an active master type --}}
+                        @if(isset($deductions))
+                            @foreach($deductions->whereNotIn('id', $matchedDeductionIds) as $customIndex => $customDed)
+                                @php
+                                    $statusBadgeClass = match($customDed->status) {
+                                        'Active', 'ACTV' => 'bg-success',
+                                        'Pending', 'PEND' => 'bg-warning text-dark',
+                                        'Rejected', 'REJC' => 'bg-danger',
+                                        default => 'bg-secondary',
+                                    };
+                                @endphp
+                                <tr id="deduction-row-{{ $customDed->id }}">
+                                    <td>{{ count($allDeductionTypes) + $loop->iteration }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ $customDed->type }}</div>
+                                        <span class="badge bg-secondary-subtle text-secondary small">Custom</span>
+                                    </td>
+                                    <td class="text-end fw-semibold text-danger">
+                                        @if($customDed->auto_calculate_employee_share)
+                                            <span class="badge bg-secondary me-1 small" title="Auto calculated in payroll">Auto</span>
+                                        @endif
+                                        ₱ {{ number_format($customDed->amount_employee, 2) }}
+                                    </td>
+                                    <td class="text-end fw-semibold text-primary">
+                                        @if($customDed->auto_calculate_employer_share)
+                                            <span class="badge bg-secondary me-1 small" title="Auto calculated in payroll">Auto</span>
+                                        @endif
+                                        ₱ {{ number_format($customDed->amount_employer, 2) }}
+                                    </td>
+                                    <td class="text-end fw-bold">₱ {{ number_format($customDed->total_amount, 2) }}</td>
+                                    <td><span class="badge {{ $statusBadgeClass }}">{{ $customDed->status }}</span></td>
+                                    <td class="small text-muted">{{ $customDed->description ?: '-' }}</td>
+                                    <td>{{ $customDed->creator ? $customDed->creator->name : '-' }}</td>
+                                    <td>{{ $customDed->created_at ? $customDed->created_at->format('M d, Y') : '-' }}</td>
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-center gap-1">
+                                            @if(($customDed->status === 'Pending' || $customDed->status === 'PEND') && auth()->user()?->can('employees.review'))
+                                                <a href="/review/employee-deduction/{{ $customDed->id }}" class="btn btn-sm btn-outline-warning py-1 px-2" title="Review Deduction">
+                                                    <i class="bi bi-shield-check"></i> Review
+                                                </a>
+                                            @endif
+                                            <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 edit-deduction-btn" 
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editDeductionModal"
+                                                data-id="{{ $customDed->id }}"
+                                                data-type="{{ $customDed->type }}"
+                                                data-deduction-type-id="{{ $customDed->deduction_type_id }}"
+                                                data-amount-employee="{{ $customDed->amount_employee }}"
+                                                data-amount-employer="{{ $customDed->amount_employer }}"
+                                                data-auto-calculate-employee-share="{{ $customDed->auto_calculate_employee_share ? '1' : '0' }}"
+                                                data-auto-calculate-employer-share="{{ $customDed->auto_calculate_employer_share ? '1' : '0' }}"
+                                                data-status="{{ $customDed->status }}"
+                                                data-description="{{ $customDed->description }}">
+                                                <i class="bi bi-pencil"></i> Edit
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 delete-deduction-btn" 
+                                                data-id="{{ $customDed->id }}"
+                                                data-type="{{ $customDed->type }}">
+                                                <i class="bi bi-trash"></i> Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
                             @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @else
-                <div class="card bg-body-tertiary">
-                    <div class="card-body">
-                        <div class="text-center py-5 text-muted" id="employee-deduction-placeholder">
-                            <i class="bi bi-receipt-cutoff fs-1 d-block mb-2"></i>
-                            <p class="mb-3">No deductions recorded for this employee.</p>
-                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createDeductionModal">
-                                <i class="bi bi-plus-circle me-1"></i> Add Deduction
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            @endif
+                        @endif
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <div class="tabs {{ $currentTab === 'ledgers' ? '' : 'd-none' }} p-4" id="employee_ledgers_display_view">
@@ -918,6 +1037,22 @@
             };
         }
 
+        // Configure Deduction Button Clicks (for unconfigured deduction rows)
+        document.querySelectorAll('.configure-deduction-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const dtId = this.getAttribute('data-deduction-type-id');
+                const typeSelect = document.getElementById('deduction_type_id');
+                if (typeSelect && dtId) {
+                    typeSelect.value = dtId;
+                    typeSelect.dispatchEvent(new Event('change'));
+                }
+                const modalEl = document.getElementById('createDeductionModal');
+                if (window.bootstrap?.Modal && modalEl) {
+                    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                }
+            });
+        });
+
         // Delete Deduction Button Clicks
         document.querySelectorAll('.delete-deduction-btn').forEach(btn => {
             btn.addEventListener('click', function() {
@@ -1200,10 +1335,10 @@
                             <div class="col-12">
                                 <label for="deduction_status" class="form-label small fw-bold">Status <span class="text-danger">*</span></label>
                                 <select id="deduction_status" name="status" class="form-select" required>
-                                    <option value="Active" selected>Active</option>
+                                    <option value="Pending" selected>Pending Review</option>
                                     <option value="Inactive">Inactive</option>
-                                    <option value="Pending">Pending</option>
                                 </select>
+                                <div class="form-text small text-muted">New deductions will be submitted for maker-checker review.</div>
                             </div>
 
                             <div class="col-12">
@@ -1269,10 +1404,11 @@
                             <div class="col-12">
                                 <label for="edit_deduction_status" class="form-label small fw-bold">Status <span class="text-danger">*</span></label>
                                 <select id="edit_deduction_status" name="status" class="form-select" required>
+                                    <option value="Pending">Pending Review</option>
                                     <option value="Active">Active</option>
                                     <option value="Inactive">Inactive</option>
-                                    <option value="Pending">Pending</option>
                                 </select>
+                                <div class="form-text small text-muted">Saving edits will submit the updated deduction for review.</div>
                             </div>
 
                             <div class="col-12">

@@ -65,13 +65,8 @@ class EmployeeDeductionController extends Controller
             ]);
         }
 
-        // Normalize status
-        $statusInput = $request->input('status', EmployeeDeduction::STATUS_ACTIVE);
-        $status = match(strtoupper($statusInput)) {
-            'INAC', 'INACTIVE' => EmployeeDeduction::STATUS_INACTIVE,
-            'PEND', 'PENDING' => EmployeeDeduction::STATUS_PENDING,
-            default => EmployeeDeduction::STATUS_ACTIVE,
-        };
+        // Enforce strict Maker-Checker workflow: newly created deductions are Pending
+        $status = EmployeeDeduction::STATUS_PENDING;
 
         $amountEmployee = $request->input('amount_employee', $request->input('amount', 0.00)) ?? 0.00;
         $amountEmployer = $request->input('amount_employer', 0.00) ?? 0.00;
@@ -91,7 +86,7 @@ class EmployeeDeductionController extends Controller
 
         return response()->json([
             'status' => 1,
-            'message' => 'Deduction added successfully.',
+            'message' => 'Deduction submitted for review.',
             'data' => $deduction->load(['deductionType', 'creator'])
         ]);
     }
@@ -134,11 +129,16 @@ class EmployeeDeductionController extends Controller
         }
 
         $statusInput = $request->input('status');
-        $status = match(strtoupper($statusInput)) {
-            'INAC', 'INACTIVE' => EmployeeDeduction::STATUS_INACTIVE,
-            'PEND', 'PENDING' => EmployeeDeduction::STATUS_PENDING,
-            default => EmployeeDeduction::STATUS_ACTIVE,
-        };
+        if (in_array(strtoupper((string) $statusInput), ['INAC', 'INACTIVE'])) {
+            $status = EmployeeDeduction::STATUS_INACTIVE;
+        } else {
+            // Strict Maker-Checker: any edit sends deduction back to Pending for review
+            $status = EmployeeDeduction::STATUS_PENDING;
+            $deduction->approved_by = null;
+            $deduction->approved_at = null;
+            $deduction->rejected_by = null;
+            $deduction->rejected_at = null;
+        }
 
         $deduction->type = $type;
         $deduction->deduction_type_id = $deductionTypeId ?: $deduction->deduction_type_id;

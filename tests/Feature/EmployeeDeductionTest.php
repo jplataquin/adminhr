@@ -99,7 +99,7 @@ test('can create employee deduction via API with amount_employee and amount_empl
     $response->assertOk();
     $response->assertJson([
         'status' => 1,
-        'message' => 'Deduction added successfully.',
+        'message' => 'Deduction submitted for review.',
     ]);
 
     $this->assertDatabaseHas('employee_deductions', [
@@ -108,7 +108,7 @@ test('can create employee deduction via API with amount_employee and amount_empl
         'type' => 'SSS Loan',
         'amount_employee' => 1800.00,
         'amount_employer' => 400.00,
-        'status' => 'Active',
+        'status' => 'Pending',
     ]);
 });
 
@@ -357,7 +357,7 @@ test('can create and update employee deduction with auto calculate flags via API
     $createResponse->assertOk();
     $createResponse->assertJson([
         'status' => 1,
-        'message' => 'Deduction added successfully.',
+        'message' => 'Deduction submitted for review.',
     ]);
 
     $deduction = EmployeeDeduction::where('employee_id', $this->employee->id)
@@ -489,4 +489,123 @@ test('employee deduction seeder sets 2025 statutory formulas for SSS, PhilHealth
         ->and($pagibig->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Monthly'))->toBe(200.0)
         ->and($pagibig->evaluateEmployeeFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(100.0)
         ->and($pagibig->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(100.0);
+});
+
+test('can approve a pending deduction via review API', function () {
+    $deduction = EmployeeDeduction::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Health Insurance',
+        'amount_employee' => 1200.00,
+        'amount_employer' => 800.00,
+        'status' => EmployeeDeduction::STATUS_PENDING,
+        'created_by' => $this->user->id,
+    ]);
+
+    $checker = User::factory()->create(['is_admin' => true]);
+
+    $response = $this->actingAs($checker)->postJson('/api/review/employee-deduction/approve', [
+        'id' => $deduction->id,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'message' => 'Deduction approved and activated successfully.',
+    ]);
+
+    $deduction->refresh();
+    expect($deduction->status)->toBe('Active')
+        ->and($deduction->approved_by)->toBe($checker->id)
+        ->and($deduction->approved_at)->not->toBeNull()
+        ->and($deduction->rejected_by)->toBeNull();
+});
+
+test('can reject a pending deduction via review API', function () {
+    $deduction = EmployeeDeduction::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Disputed Loan',
+        'amount_employee' => 5000.00,
+        'amount_employer' => 0.00,
+        'status' => EmployeeDeduction::STATUS_PENDING,
+        'created_by' => $this->user->id,
+    ]);
+
+    $checker = User::factory()->create(['is_admin' => true]);
+
+    $response = $this->actingAs($checker)->postJson('/api/review/employee-deduction/reject', [
+        'id' => $deduction->id,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'message' => 'Deduction rejected successfully.',
+    ]);
+
+    $deduction->refresh();
+    expect($deduction->status)->toBe('Rejected')
+        ->and($deduction->rejected_by)->toBe($checker->id)
+        ->and($deduction->rejected_at)->not->toBeNull()
+        ->and($deduction->approved_by)->toBeNull();
+});
+
+test('review views render employee deduction list and display page', function () {
+    $deduction = EmployeeDeduction::create([
+        'employee_id' => $this->employee->id,
+        'type' => 'Emergency Loan',
+        'amount_employee' => 2500.00,
+        'amount_employer' => 0.00,
+        'status' => EmployeeDeduction::STATUS_PENDING,
+        'created_by' => $this->user->id,
+    ]);
+
+    // Test review list view
+    $listResponse = $this->actingAs($this->user)->get('/review/employee-deductions');
+    $listResponse->assertOk();
+    $listResponse->assertSee('Review Employee Deductions');
+
+    // Test review display view
+    $displayResponse = $this->actingAs($this->user)->get("/review/employee-deduction/{$deduction->id}");
+    $displayResponse->assertOk();
+    $displayResponse->assertSee('Review Deduction Record #' . $deduction->id);
+    $displayResponse->assertSee('Emergency Loan');
+    $displayResponse->assertSee('2,500.00');
+    $displayResponse->assertSee('Approve Deduction');
+    $displayResponse->assertSee('Reject Deduction');
+});
+
+test('employee record deduction tab renders table with all active deduction types including unconfigured', function () {
+    $activeType = DeductionType::firstOrCreate(
+        ['name' => 'Retirement Fund'],
+        ['description' => 'Voluntary retirement plan', 'is_active' => true]
+    );
+
+    $unconfiguredType = DeductionType::firstOrCreate(
+        ['name' => 'Gym Membership'],
+        ['description' => 'Wellness benefit deduction', 'is_active' => true]
+    );
+
+    // Only assign Retirement Fund, leave Gym Membership unconfigured
+    EmployeeDeduction::create([
+        'employee_id' => $this->employee->id,
+        'deduction_type_id' => $activeType->id,
+        'type' => 'Retirement Fund',
+        'amount_employee' => 1000.00,
+        'amount_employer' => 1000.00,
+        'status' => EmployeeDeduction::STATUS_ACTIVE,
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
+    $response->assertOk();
+
+    // Verify configured deduction is rendered
+    $response->assertSee('Retirement Fund');
+    $response->assertSee('1,000.00');
+
+    // Verify unconfigured deduction type is also rendered in the table with Not Configured and Configure button
+    $response->assertSee('Gym Membership');
+    $response->assertSee('Not Configured');
+    $response->assertSee('configure-deduction-btn');
+    $response->assertSee('data-deduction-type-id="' . $unconfiguredType->id . '"', false);
 });

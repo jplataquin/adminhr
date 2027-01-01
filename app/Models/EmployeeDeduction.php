@@ -15,6 +15,7 @@ class EmployeeDeduction extends Model
     public const STATUS_ACTIVE = 'Active';
     public const STATUS_INACTIVE = 'Inactive';
     public const STATUS_PENDING = 'Pending';
+    public const STATUS_REJECTED = 'Rejected';
 
     protected $table = 'employee_deductions';
 
@@ -31,6 +32,10 @@ class EmployeeDeduction extends Model
         'created_by',
         'updated_by',
         'deleted_by',
+        'approved_by',
+        'approved_at',
+        'rejected_by',
+        'rejected_at',
     ];
 
     protected $casts = [
@@ -38,10 +43,12 @@ class EmployeeDeduction extends Model
         'amount_employer' => 'decimal:2',
         'auto_calculate_employee_share' => 'boolean',
         'auto_calculate_employer_share' => 'boolean',
+        'approved_at' => 'datetime',
+        'rejected_at' => 'datetime',
     ];
 
     protected $attributes = [
-        'status' => self::STATUS_ACTIVE,
+        'status' => self::STATUS_PENDING,
         'amount_employee' => 0.00,
         'amount_employer' => 0.00,
         'auto_calculate_employee_share' => false,
@@ -105,9 +112,29 @@ class EmployeeDeduction extends Model
         return $this->belongsTo(User::class, 'deleted_by');
     }
 
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function rejecter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
+    }
+
     public function scopeActive($query)
     {
         return $query->where('status', self::STATUS_ACTIVE);
+    }
+
+    public function scopePending($query)
+    {
+        return $query->where('status', self::STATUS_PENDING);
+    }
+
+    public function scopeRejected($query)
+    {
+        return $query->where('status', self::STATUS_REJECTED);
     }
 
     public function scopeInactive($query)

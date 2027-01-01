@@ -117,11 +117,14 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/bulk-ledger-entry/reject', [App\Http\Controllers\Review\BulkLedgerEntryController::class, '_reject']);
         });
 
-        //Employee Compensations
+        //Employee Compensations & Deductions
         Route::middleware('permission:employees.review')->group(function () {
             Route::get('/employee-compensations', [App\Http\Controllers\Review\EmployeeCompensationController::class, '_list']);
             Route::post('/employee-compensation/approve', [App\Http\Controllers\Review\EmployeeCompensationController::class, '_approve']);
             Route::post('/employee-compensation/reject', [App\Http\Controllers\Review\EmployeeCompensationController::class, '_reject']);
+            Route::get('/employee-deductions', [App\Http\Controllers\Review\EmployeeDeductionController::class, '_list']);
+            Route::post('/employee-deduction/approve', [App\Http\Controllers\Review\EmployeeDeductionController::class, '_approve']);
+            Route::post('/employee-deduction/reject', [App\Http\Controllers\Review\EmployeeDeductionController::class, '_reject']);
         });
     });
 });
