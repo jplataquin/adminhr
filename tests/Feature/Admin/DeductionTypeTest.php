@@ -278,6 +278,29 @@ test('create and edit views render Test Formulas button and test modal', functio
     $editResponse->assertSee('test_calculation_type');
 });
 
+test('create and edit views use full width layout and include syntax highlighting assets', function () {
+    $type = DeductionType::create([
+        'name' => 'Syntax Highlight Test',
+        'type' => 'Statutory',
+        'priority' => 1,
+        'employee_formula' => 'Basic * 0.05',
+        'employer_formula' => 'Basic * 0.10',
+        'is_active' => true,
+    ]);
+
+    $createResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.create'));
+    $createResponse->assertOk()
+        ->assertSee('container-fluid')
+        ->assertSee('codemirror')
+        ->assertSee('variable-chip');
+
+    $editResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.edit', $type->id));
+    $editResponse->assertOk()
+        ->assertSee('container-fluid')
+        ->assertSee('codemirror')
+        ->assertSee('variable-chip');
+});
+
 test('deduction formulas evaluate CalculationType variable', function () {
     $deductionType = DeductionType::create([
         'name' => 'Calculation Type Dependent Deduction',
