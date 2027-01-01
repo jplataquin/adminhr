@@ -54,6 +54,9 @@ class LocalDevelopmentSeeder extends Seeder
         // 3. System Document Reference Types
         $this->call(AlertDocumentTypeSeeder::class);
 
+        // 3.1 System Registry Settings
+        $this->call(SystemRegistrySeeder::class);
+
         // 4. Test Employees (all prefixed with 'Test')
         $this->call(EmployeeSeeder::class);
 
