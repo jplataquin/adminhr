@@ -363,10 +363,14 @@ class PayrollController extends Controller
             // Calculate gross pay
             $grossPay = round($netBasic + $netOvertime + $netAllowance, 2);
 
-            // Sort employee active deductions by deduction type priority so pre-tax statutory deductions evaluate first
-            $sortedActiveDeductions = $employee->activeDeductions->sortBy(function ($empDed) {
-                return $empDed->deductionType?->priority ?? 999;
-            });
+            // Only consider the latest approved record per deduction type, ordered by deduction type priority
+            $sortedActiveDeductions = $employee->activeDeductions
+                ->sortByDesc('id')
+                ->sortByDesc('approved_at')
+                ->unique(fn($d) => $d->deduction_type_id ?: $d->type)
+                ->sortBy(function ($empDed) {
+                    return $empDed->deductionType?->priority ?? 999;
+                });
 
             // We track pre-tax employee deductions (statutory contributions)
             $totalPreTaxDeductions = 0.00;

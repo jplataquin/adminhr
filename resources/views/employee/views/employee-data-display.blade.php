@@ -79,6 +79,32 @@
                         <x-text-input type="number" step="0.1" min="0" max="999.9" label="Yearly Leave Credits" id="yearly_leave_credits" value="{{ $employee->yearly_leave_credits !== null ? (float) $employee->yearly_leave_credits : '' }}" data-value="{{ $employee->yearly_leave_credits !== null ? (float) $employee->yearly_leave_credits : '' }}" disabled="true" class="editable"></x-text-input>
                     </div>
 
+                    <div class="col-md-6">
+                        <x-select-input label="Supervisor" id="supervisor_employee_id" data-value="{{$employee->supervisor_employee_id}}" disabled="true" class="editable">
+                            <option value="">
+                                @if($employee->effective_supervisor)
+                                    -- Auto: {{ $employee->effective_supervisor->full_name }} ({{ $employee->department?->supervisor_employee_id == $employee->effective_supervisor->id ? 'Department Head' : 'Division Head' }}) --
+                                @else
+                                    -- Auto (Inherit from Department / Division) --
+                                @endif
+                            </option>
+                            @foreach($supervisors as $sup)
+                                <option value="{{$sup->id}}" @if($employee->supervisor_employee_id == $sup->id) selected @endif>
+                                    {{$sup->full_name}} ({{$sup->position?->name ?? 'Employee'}})
+                                </option>
+                            @endforeach
+                        </x-select-input>
+                        @if($employee->supervisor_employee_id)
+                            <div class="form-text small text-warning mt-1">
+                                <i class="bi bi-person-check-fill me-1"></i> Individual override assigned.
+                            </div>
+                        @elseif($employee->effective_supervisor)
+                            <div class="form-text small text-info mt-1">
+                                <i class="bi bi-diagram-3-fill me-1"></i> Inherited from {{ $employee->department?->supervisor_employee_id == $employee->effective_supervisor->id ? 'Department' : 'Division' }} Head.
+                            </div>
+                        @endif
+                    </div>
+
                     <div class="col-12">
                         <hr/>
                     </div>
@@ -88,6 +114,18 @@
                     </div>
                     <div class="col-md-6">
                         <x-text-input label="Mobile No." id="mobile_no" value="{{$employee->mobile_no}}" data-value="{{$employee->mobile_no}}" disabled="true" class="editable"></x-text-input>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="portal_pin" class="form-label d-flex justify-content-between align-items-center">
+                            <span>Portal PIN</span>
+                            @if(!empty($employee->portal_pin))
+                                <span class="badge bg-success small"><i class="bi bi-shield-check me-1"></i>PIN Configured</span>
+                            @else
+                                <span class="badge bg-secondary small">No PIN Set</span>
+                            @endif
+                        </label>
+                        <input type="password" id="portal_pin" class="form-control editable" disabled placeholder="Enter new 6-digit PIN to set/change" maxlength="6" minlength="6" pattern="[0-9]{6}">
+                        <div class="form-text small text-secondary">Mandatory 6-digit PIN used by employees to log in at /portal/login.</div>
                     </div>
 
                     <div class="col-md-6">
@@ -303,6 +341,7 @@
                     suffix                   : suffix.value,
                     email                    : email.value,
                     mobile_no                : mobile_no.value,
+                    portal_pin               : portal_pin.value,
                     educational_attainment   : educational_attainment.value,
                     school_university        : school_university.value,
                     degree                   : degree.value,
@@ -318,6 +357,7 @@
                     division_id              : division_id.value,
                     department_id            : department_id.value,
                     position_id              : position_id.value,
+                    supervisor_employee_id   : supervisor_employee_id.value,
                     yearly_leave_credits     : yearly_leave_credits.value,
                     sss                      : sss.value,
                     philhealth               : philhealth.value,

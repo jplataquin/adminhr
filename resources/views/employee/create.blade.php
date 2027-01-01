@@ -85,6 +85,15 @@
                     <div class="col-md-6">
                         <x-text-input type="number" step="0.1" min="0" max="999.9" label="Yearly Leave Credits" id="yearly_leave_credits"></x-text-input>
                     </div>
+
+                    <div class="col-md-6">
+                        <x-select-input label="Supervisor" id="supervisor_employee_id">
+                            <option value="">-- Auto (Inherit from Department / Division) --</option>
+                            @foreach($supervisors as $sup)
+                                <option value="{{$sup->id}}">{{$sup->full_name}} ({{$sup->position?->name ?? 'Employee'}})</option>
+                            @endforeach
+                        </x-select-input>
+                    </div>
                       
                     <div class="col-12">
                         <hr/>
@@ -95,6 +104,9 @@
                     </div>
                     <div class="col-md-6">
                         <x-text-input label="Mobile No." id="mobile_no"></x-text-input>
+                    </div>
+                    <div class="col-md-6">
+                        <x-text-input label="Portal PIN (Mandatory 6 digits for portal access)" id="portal_pin" type="password" maxlength="6" minlength="6" placeholder="6-digit PIN"></x-text-input>
                     </div>
 
                     <div class="col-md-6">
@@ -236,6 +248,7 @@
                 suffix                   : suffix.value,
                 email                    : email.value,
                 mobile_no                : mobile_no.value,
+                portal_pin               : portal_pin.value,
                 educational_attainment   : educational_attainment.value,
                 school_university        : school_university.value,
                 degree                   : degree.value,
@@ -251,6 +264,7 @@
                 division_id              : division_id.value,
                 department_id            : department_id.value,
                 position_id              : position_id.value,
+                supervisor_employee_id   : supervisor_employee_id.value,
                 yearly_leave_credits     : yearly_leave_credits.value,
                 sss                      : sss.value,
                 philhealth               : philhealth.value,

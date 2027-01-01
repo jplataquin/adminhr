@@ -60,6 +60,42 @@ class MagicLinkController extends Controller
         return back()->with('status', 'A login link has been sent to your email address. It will expire in 15 minutes.');
     }
 
+    public function loginWithPin(Request $request)
+    {
+        $request->validate([
+            'employee_id' => ['required', 'integer'],
+            'pin'         => ['required', 'digits:6'],
+        ], [
+            'pin.digits' => 'The PIN must be exactly 6 digits.',
+        ]);
+
+        $employee = Employee::find($request->employee_id);
+
+        if (!$employee) {
+            return back()->withErrors([
+                'employee_id' => 'No employee was found with that Employee ID.',
+            ])->withInput($request->only('employee_id'))->with('active_tab', 'pin');
+        }
+
+        if (!in_array($employee->employment_status, $this->allowedStatuses)) {
+            return back()->withErrors([
+                'employee_id' => 'Your current employment status does not permit portal access.',
+            ])->withInput($request->only('employee_id'))->with('active_tab', 'pin');
+        }
+
+        if (!$employee->verifyPin($request->pin)) {
+            return back()->withErrors([
+                'pin' => 'The entered PIN is incorrect or has not been set by HR.',
+            ])->withInput($request->only('employee_id'))->with('active_tab', 'pin');
+        }
+
+        Auth::guard('employee')->login($employee);
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('portal.dashboard'));
+    }
+
     public function verify(Request $request, $id, $hash)
     {
         if (!$request->hasValidSignature()) {

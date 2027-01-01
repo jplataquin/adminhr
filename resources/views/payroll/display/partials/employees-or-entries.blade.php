@@ -583,7 +583,11 @@
 
                                                 $empTotalEeDed = 0;
                                                 foreach ($activeDeductionTypes as $dt) {
-                                                    $empDed = $emp->activeDeductions->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
+                                                    $empDed = $emp->activeDeductions
+                                                        ->where('status', \App\Models\EmployeeDeduction::STATUS_ACTIVE)
+                                                        ->sortByDesc('id')
+                                                        ->sortByDesc('approved_at')
+                                                        ->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
                                                     $eeAmt = 0;
                                                     $erAmt = 0;
                                                     if ($empDed) {
@@ -1409,7 +1413,11 @@
 
                     $empEeTotal = 0.0;
                     foreach ($activeDeductionTypes as $dt) {
-                        $empDed = $emp->activeDeductions->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
+                        $empDed = $emp->activeDeductions
+                            ->where('status', \App\Models\EmployeeDeduction::STATUS_ACTIVE)
+                            ->sortByDesc('id')
+                            ->sortByDesc('approved_at')
+                            ->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
                         $eeAmt = 0.0;
                         $erAmt = 0.0;
                         if ($empDed) {

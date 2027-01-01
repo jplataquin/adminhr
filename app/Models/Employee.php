@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\LedgerAccount;
 use App\Models\Ledger;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Carbon\Carbon;
 
 class Employee extends Model implements AuthenticatableContract
@@ -21,6 +22,19 @@ class Employee extends Model implements AuthenticatableContract
     protected $table = 'employees';
 
     protected $guarded = [];
+
+    protected $hidden = [
+        'portal_pin',
+    ];
+
+    public function verifyPin(string $pin): bool
+    {
+        if (empty($this->portal_pin)) {
+            return false;
+        }
+
+        return Hash::check($pin, $this->portal_pin);
+    }
 
     protected function casts(): array
     {
@@ -544,6 +558,9 @@ class Employee extends Model implements AuthenticatableContract
 
     public function activeDeductions()
     {
-        return $this->hasMany(EmployeeDeduction::class, 'employee_id')->where('status', EmployeeDeduction::STATUS_ACTIVE);
+        return $this->hasMany(EmployeeDeduction::class, 'employee_id')
+            ->where('status', EmployeeDeduction::STATUS_ACTIVE)
+            ->orderByDesc('approved_at')
+            ->orderByDesc('id');
     }
 }

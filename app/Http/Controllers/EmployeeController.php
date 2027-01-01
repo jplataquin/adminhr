@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use App\Models\Employee;
 use App\Models\Division;
 use App\Models\Department;
@@ -24,9 +25,11 @@ class EmployeeController extends Controller
     public function create(){
 
         $employee = new Employee();
+        $supervisors = Employee::orderBy('firstname')->orderBy('lastname')->get();
 
         return view('employee/create',[
-            'employee' => $employee
+            'employee' => $employee,
+            'supervisors' => $supervisors,
         ]);
     }
 
@@ -35,9 +38,11 @@ class EmployeeController extends Controller
         $id = (int) $id;
 
         $employee = Employee::findOrFail($id);
+        $supervisors = Employee::where('id', '!=', $employee->id)->orderBy('firstname')->orderBy('lastname')->get();
 
         $employee_data_display_view = view('employee/views/employee-data-display',[
-            'employee' => $employee
+            'employee' => $employee,
+            'supervisors' => $supervisors,
         ]);
 
         $ledgerAccounts = LedgerAccount::where('employee_id', $employee->id)->get();
@@ -269,6 +274,14 @@ class EmployeeController extends Controller
                 'required',
                 'exists:positions,id'
             ],
+            'supervisor_employee_id'    => [
+                'nullable',
+                'exists:employees,id',
+            ],
+            'portal_pin'                => [
+                'nullable',
+                'digits:6',
+            ],
             'yearly_leave_credits'      => [
                 'nullable',
                 'numeric',
@@ -395,6 +408,15 @@ class EmployeeController extends Controller
                 'required',
                 'exists:positions,id'
             ],
+            'supervisor_employee_id'    => [
+                'nullable',
+                'exists:employees,id',
+                'different:id',
+            ],
+            'portal_pin'                => [
+                'nullable',
+                'digits:6',
+            ],
             'yearly_leave_credits'      => [
                 'nullable',
                 'numeric',
@@ -467,6 +489,8 @@ class EmployeeController extends Controller
         $division_id                    = $request->input('division_id');
         $department_id                  = $request->input('department_id') ?: null;
         $position_id                    = $request->input('position_id');
+        $supervisor_employee_id         = $request->input('supervisor_employee_id') ?: null;
+        $portal_pin                     = $request->input('portal_pin');
         $yearly_leave_credits           = $request->input('yearly_leave_credits');
         $sss                            = $request->input('sss');
         $philhealth                     = $request->input('philhealth');
@@ -531,6 +555,7 @@ class EmployeeController extends Controller
         $employee->division_id              = $division_id;
         $employee->department_id            = $department_id;
         $employee->position_id              = $position_id;
+        $employee->supervisor_employee_id   = $supervisor_employee_id;
         $employee->yearly_leave_credits     = ($yearly_leave_credits !== null && $yearly_leave_credits !== '') ? $yearly_leave_credits : null;
         $employee->sss                      = $sss;
         $employee->philhealth               = $philhealth;
@@ -543,6 +568,10 @@ class EmployeeController extends Controller
         $employee->emergency_contact_person = $emergency_contact_person;
         $employee->emergency_contact_no     = $emergency_contact_no;
         $employee->created_by               = $user_id;
+
+        if (!empty($portal_pin)) {
+            $employee->portal_pin           = Hash::make($portal_pin);
+        }
         
         $employee->save();
 
@@ -593,6 +622,8 @@ class EmployeeController extends Controller
         $division_id                    = $request->input('division_id');
         $department_id                  = $request->input('department_id') ?: null;
         $position_id                    = $request->input('position_id');
+        $supervisor_employee_id         = $request->input('supervisor_employee_id') ?: null;
+        $portal_pin                     = $request->input('portal_pin');
         $yearly_leave_credits           = $request->input('yearly_leave_credits');
         $sss                            = $request->input('sss');
         $philhealth                     = $request->input('philhealth');
@@ -667,6 +698,7 @@ class EmployeeController extends Controller
         $employee->division_id              = $division_id;
         $employee->department_id            = $department_id;
         $employee->position_id              = $position_id;
+        $employee->supervisor_employee_id   = $supervisor_employee_id;
         $employee->yearly_leave_credits     = ($yearly_leave_credits !== null && $yearly_leave_credits !== '') ? $yearly_leave_credits : null;
         $employee->sss                      = $sss;
         $employee->philhealth               = $philhealth;
@@ -679,6 +711,12 @@ class EmployeeController extends Controller
         $employee->emergency_contact_person = $emergency_contact_person;
         $employee->emergency_contact_no     = $emergency_contact_no;
         $employee->updated_by               = $user_id;
+
+        if ($request->filled('portal_pin')) {
+            $employee->portal_pin           = Hash::make($portal_pin);
+        } elseif ($request->boolean('clear_portal_pin')) {
+            $employee->portal_pin           = null;
+        }
         
         $employee->save();
 
