@@ -64,7 +64,9 @@ class MagicLinkController extends Controller
     {
         $request->validate([
             'employee_id' => ['required', 'integer'],
-            'pin'         => ['required', 'string'],
+            'pin'         => ['required', 'digits:6'],
+        ], [
+            'pin.digits' => 'The PIN must be exactly 6 digits.',
         ]);
 
         $employee = Employee::find($request->employee_id);

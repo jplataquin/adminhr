@@ -280,9 +280,7 @@ class EmployeeController extends Controller
             ],
             'portal_pin'                => [
                 'nullable',
-                'string',
-                'min:4',
-                'max:12',
+                'digits:6',
             ],
             'yearly_leave_credits'      => [
                 'nullable',
@@ -417,9 +415,7 @@ class EmployeeController extends Controller
             ],
             'portal_pin'                => [
                 'nullable',
-                'string',
-                'min:4',
-                'max:12',
+                'digits:6',
             ],
             'yearly_leave_credits'      => [
                 'nullable',

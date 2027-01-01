@@ -124,8 +124,8 @@
                                 <span class="badge bg-secondary small">No PIN Set</span>
                             @endif
                         </label>
-                        <input type="password" id="portal_pin" class="form-control editable" disabled placeholder="Enter new 4-6 digit PIN to set/change" maxlength="12">
-                        <div class="form-text small text-secondary">Used by employees without email to log in at /portal/login.</div>
+                        <input type="password" id="portal_pin" class="form-control editable" disabled placeholder="Enter new 6-digit PIN to set/change" maxlength="6" minlength="6" pattern="[0-9]{6}">
+                        <div class="form-text small text-secondary">Mandatory 6-digit PIN used by employees to log in at /portal/login.</div>
                     </div>
 
                     <div class="col-md-6">

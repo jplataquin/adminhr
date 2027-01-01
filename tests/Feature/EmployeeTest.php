@@ -1568,7 +1568,7 @@ it('can create and update an employee with portal_pin', function () {
         'division_id' => $division->id,
         'department_id' => $department->id,
         'position_id' => $position->id,
-        'portal_pin' => '5678',
+        'portal_pin' => '567890',
         'employment_status' => 'REGU',
         'duty_status' => 'ONDU',
         'employment_start_date' => '2023-01-01',
@@ -1577,8 +1577,8 @@ it('can create and update an employee with portal_pin', function () {
     $response->assertOk()->assertJson(['status' => 1]);
     $employee = Employee::where('firstname', 'Pin')->first();
     expect($employee)->not->toBeNull();
-    expect($employee->verifyPin('5678'))->toBeTrue();
-    expect($employee->verifyPin('0000'))->toBeFalse();
+    expect($employee->verifyPin('567890'))->toBeTrue();
+    expect($employee->verifyPin('000000'))->toBeFalse();
 
     // 2. Update employee to change portal_pin
     $updateResponse = $this->actingAs($this->user)->postJson('/api/employee/update', [
@@ -1595,15 +1595,49 @@ it('can create and update an employee with portal_pin', function () {
         'division_id' => $employee->division_id,
         'department_id' => $employee->department_id,
         'position_id' => $employee->position_id,
-        'portal_pin' => '9999',
+        'portal_pin' => '999999',
         'employment_status' => $employee->employment_status,
         'duty_status' => $employee->duty_status,
         'employment_start_date' => $employee->employment_start_date,
     ]);
 
     $updateResponse->assertOk()->assertJson(['status' => 1]);
-    expect($employee->fresh()->verifyPin('9999'))->toBeTrue();
-    expect($employee->fresh()->verifyPin('5678'))->toBeFalse();
+    expect($employee->fresh()->verifyPin('999999'))->toBeTrue();
+    expect($employee->fresh()->verifyPin('567890'))->toBeFalse();
+});
+
+it('rejects employee create or update when portal_pin is not 6 digits', function () {
+    $division = Division::first();
+    $department = Department::first();
+    $position = Position::first();
+
+    $photoName = 'emp_invalid_pin.jpg';
+    Storage::disk('local')->put('temp_uploads/' . $photoName, 'dummy image content');
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => $photoName,
+        'firstname' => 'Invalid',
+        'lastname' => 'Pin',
+        'birthdate' => '1993-03-03',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 St',
+        'permanent_address' => '123 St',
+        'educational_attainment' => 'BD',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'portal_pin' => '1234', // Only 4 digits
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-01-01',
+    ]);
+
+    $response->assertOk()->assertJson([
+        'status' => -2,
+        'message' => 'Failed Validation',
+    ]);
+    expect($response->json('data.portal_pin'))->not->toBeEmpty();
 });
 
 
