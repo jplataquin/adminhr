@@ -11,7 +11,7 @@
             @if(isset($records) && $records->count() > 0)
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
                                 <th class="ps-4" style="width: 80px;">#</th>
                                 <th>Period Covered</th>

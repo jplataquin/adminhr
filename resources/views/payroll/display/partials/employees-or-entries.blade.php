@@ -220,8 +220,8 @@
                     }
                 @endphp
                 <tbody class="border-top-0">
-                    <tr class="table-light">
-                        <td colspan="100%" class="p-3">
+                    <tr class="border-top border-bottom">
+                        <td colspan="100%" class="p-3 bg-body-secondary">
                             <div style="position: sticky; left: 1rem; display: inline-block; z-index: 2;">
                                 <span class="fw-bold fs-5 text-primary">
                                     <i class="bi bi-diagram-3-fill me-2"></i> {{ $divisionName }}
@@ -233,8 +233,8 @@
                 </tbody>
                 @foreach($departments as $deptName => $deptEntries)
                     <tbody class="border-top-0">
-                        <tr class="table-secondary">
-                            <td colspan="100%" class="p-2">
+                        <tr>
+                            <td colspan="100%" class="p-2 bg-body-tertiary">
                                 <div style="position: sticky; left: 1rem; display: inline-block; z-index: 2;">
                                     <span class="fw-semibold text-secondary">
                                         <i class="bi bi-building me-2"></i> {{ $deptName }}
@@ -496,8 +496,8 @@
                     }
                 @endphp
                 <tbody class="border-top-0">
-                    <tr class="table-light">
-                        <td colspan="100%" class="p-3">
+                    <tr class="border-top border-bottom">
+                        <td colspan="100%" class="p-3 bg-body-secondary">
                             <div style="position: sticky; left: 1rem; display: inline-block; z-index: 2;">
                                 <span class="fw-bold fs-5 text-primary">
                                     <i class="bi bi-diagram-3-fill me-2"></i> {{ $divisionName }}
@@ -509,8 +509,8 @@
                 </tbody>
                 @foreach($departments as $deptName => $deptEmployees)
                     <tbody class="border-top-0">
-                        <tr class="table-secondary">
-                            <td colspan="100%" class="p-2">
+                        <tr>
+                            <td colspan="100%" class="p-2 bg-body-tertiary">
                                 <div style="position: sticky; left: 1rem; display: inline-block; z-index: 2;">
                                     <span class="fw-semibold text-secondary">
                                         <i class="bi bi-building me-2"></i> {{ $deptName }}
