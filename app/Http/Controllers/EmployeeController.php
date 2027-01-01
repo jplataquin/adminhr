@@ -24,9 +24,11 @@ class EmployeeController extends Controller
     public function create(){
 
         $employee = new Employee();
+        $supervisors = Employee::orderBy('firstname')->orderBy('lastname')->get();
 
         return view('employee/create',[
-            'employee' => $employee
+            'employee' => $employee,
+            'supervisors' => $supervisors,
         ]);
     }
 
@@ -35,9 +37,11 @@ class EmployeeController extends Controller
         $id = (int) $id;
 
         $employee = Employee::findOrFail($id);
+        $supervisors = Employee::where('id', '!=', $employee->id)->orderBy('firstname')->orderBy('lastname')->get();
 
         $employee_data_display_view = view('employee/views/employee-data-display',[
-            'employee' => $employee
+            'employee' => $employee,
+            'supervisors' => $supervisors,
         ]);
 
         $ledgerAccounts = LedgerAccount::where('employee_id', $employee->id)->get();
@@ -269,6 +273,10 @@ class EmployeeController extends Controller
                 'required',
                 'exists:positions,id'
             ],
+            'supervisor_employee_id'    => [
+                'nullable',
+                'exists:employees,id',
+            ],
             'yearly_leave_credits'      => [
                 'nullable',
                 'numeric',
@@ -395,6 +403,11 @@ class EmployeeController extends Controller
                 'required',
                 'exists:positions,id'
             ],
+            'supervisor_employee_id'    => [
+                'nullable',
+                'exists:employees,id',
+                'different:id',
+            ],
             'yearly_leave_credits'      => [
                 'nullable',
                 'numeric',
@@ -467,6 +480,7 @@ class EmployeeController extends Controller
         $division_id                    = $request->input('division_id');
         $department_id                  = $request->input('department_id') ?: null;
         $position_id                    = $request->input('position_id');
+        $supervisor_employee_id         = $request->input('supervisor_employee_id') ?: null;
         $yearly_leave_credits           = $request->input('yearly_leave_credits');
         $sss                            = $request->input('sss');
         $philhealth                     = $request->input('philhealth');
@@ -531,6 +545,7 @@ class EmployeeController extends Controller
         $employee->division_id              = $division_id;
         $employee->department_id            = $department_id;
         $employee->position_id              = $position_id;
+        $employee->supervisor_employee_id   = $supervisor_employee_id;
         $employee->yearly_leave_credits     = ($yearly_leave_credits !== null && $yearly_leave_credits !== '') ? $yearly_leave_credits : null;
         $employee->sss                      = $sss;
         $employee->philhealth               = $philhealth;
@@ -593,6 +608,7 @@ class EmployeeController extends Controller
         $division_id                    = $request->input('division_id');
         $department_id                  = $request->input('department_id') ?: null;
         $position_id                    = $request->input('position_id');
+        $supervisor_employee_id         = $request->input('supervisor_employee_id') ?: null;
         $yearly_leave_credits           = $request->input('yearly_leave_credits');
         $sss                            = $request->input('sss');
         $philhealth                     = $request->input('philhealth');
@@ -667,6 +683,7 @@ class EmployeeController extends Controller
         $employee->division_id              = $division_id;
         $employee->department_id            = $department_id;
         $employee->position_id              = $position_id;
+        $employee->supervisor_employee_id   = $supervisor_employee_id;
         $employee->yearly_leave_credits     = ($yearly_leave_credits !== null && $yearly_leave_credits !== '') ? $yearly_leave_credits : null;
         $employee->sss                      = $sss;
         $employee->philhealth               = $philhealth;

@@ -1414,6 +1414,138 @@ it('rejects yearly leave credits with more than one decimal place or negative va
     expect($response2->json('data.yearly_leave_credits'))->not->toBeEmpty();
 });
 
+it('can create an employee with supervisor_employee_id', function () {
+    $division = Division::first();
+    $department = Department::first();
+    $position = Position::first();
+
+    $supervisor = createTestEmployee($this->user, [
+        'firstname' => 'Direct',
+        'lastname' => 'Supervisor',
+    ]);
+
+    $photoName = 'emp_with_sup.jpg';
+    Storage::disk('local')->put('temp_uploads/' . $photoName, 'fake content');
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => $photoName,
+        'firstname' => 'Subordinate',
+        'lastname' => 'Worker',
+        'birthdate' => '1992-02-02',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 St',
+        'permanent_address' => '123 St',
+        'educational_attainment' => 'BD',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'supervisor_employee_id' => $supervisor->id,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-01-01',
+    ]);
+
+    $response->assertOk()->assertJson(['status' => 1]);
+    $newEmp = Employee::where('firstname', 'Subordinate')->first();
+    expect($newEmp)->not->toBeNull();
+    expect($newEmp->supervisor_employee_id)->toBe($supervisor->id);
+});
+
+it('can update an employee to assign and clear supervisor_employee_id', function () {
+    $supervisor = createTestEmployee($this->user, [
+        'firstname' => 'Assigned',
+        'lastname' => 'Supervisor',
+    ]);
+
+    $employee = createTestEmployee($this->user, [
+        'firstname' => 'Worker',
+        'lastname' => 'Bee',
+        'supervisor_employee_id' => null,
+    ]);
+
+    // 1. Assign supervisor
+    $response = $this->actingAs($this->user)->postJson('/api/employee/update', [
+        'id' => $employee->id,
+        'photo' => $employee->photo,
+        'firstname' => $employee->firstname,
+        'lastname' => $employee->lastname,
+        'birthdate' => $employee->birthdate,
+        'gender' => $employee->gender,
+        'marital_status' => $employee->marital_status,
+        'current_address' => $employee->current_address,
+        'permanent_address' => $employee->permanent_address,
+        'educational_attainment' => $employee->educational_attainment,
+        'division_id' => $employee->division_id,
+        'department_id' => $employee->department_id,
+        'position_id' => $employee->position_id,
+        'supervisor_employee_id' => $supervisor->id,
+        'employment_status' => $employee->employment_status,
+        'duty_status' => $employee->duty_status,
+        'employment_start_date' => $employee->employment_start_date,
+    ]);
+
+    $response->assertOk()->assertJson(['status' => 1]);
+    expect($employee->fresh()->supervisor_employee_id)->toBe($supervisor->id);
+
+    // 2. Clear supervisor
+    $clearResponse = $this->actingAs($this->user)->postJson('/api/employee/update', [
+        'id' => $employee->id,
+        'photo' => $employee->photo,
+        'firstname' => $employee->firstname,
+        'lastname' => $employee->lastname,
+        'birthdate' => $employee->birthdate,
+        'gender' => $employee->gender,
+        'marital_status' => $employee->marital_status,
+        'current_address' => $employee->current_address,
+        'permanent_address' => $employee->permanent_address,
+        'educational_attainment' => $employee->educational_attainment,
+        'division_id' => $employee->division_id,
+        'department_id' => $employee->department_id,
+        'position_id' => $employee->position_id,
+        'supervisor_employee_id' => '',
+        'employment_status' => $employee->employment_status,
+        'duty_status' => $employee->duty_status,
+        'employment_start_date' => $employee->employment_start_date,
+    ]);
+
+    $clearResponse->assertOk()->assertJson(['status' => 1]);
+    expect($employee->fresh()->supervisor_employee_id)->toBeNull();
+});
+
+it('rejects employee update when assigning self as supervisor', function () {
+    $employee = createTestEmployee($this->user, [
+        'firstname' => 'Self',
+        'lastname' => 'Supervisor',
+    ]);
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/update', [
+        'id' => $employee->id,
+        'photo' => $employee->photo,
+        'firstname' => $employee->firstname,
+        'lastname' => $employee->lastname,
+        'birthdate' => $employee->birthdate,
+        'gender' => $employee->gender,
+        'marital_status' => $employee->marital_status,
+        'current_address' => $employee->current_address,
+        'permanent_address' => $employee->permanent_address,
+        'educational_attainment' => $employee->educational_attainment,
+        'division_id' => $employee->division_id,
+        'department_id' => $employee->department_id,
+        'position_id' => $employee->position_id,
+        'supervisor_employee_id' => $employee->id, // Self-reference!
+        'employment_status' => $employee->employment_status,
+        'duty_status' => $employee->duty_status,
+        'employment_start_date' => $employee->employment_start_date,
+    ]);
+
+    $response->assertOk()->assertJson([
+        'status' => -2,
+        'message' => 'Failed Validation',
+    ]);
+    expect($response->json('data.supervisor_employee_id'))->not->toBeEmpty();
+});
+
 
 
 
