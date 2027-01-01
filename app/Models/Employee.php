@@ -5,15 +5,18 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Auth\Authenticatable as AuthenticatableTrait;
+use Illuminate\Notifications\Notifiable;
 use App\Models\User;
 use App\Models\LedgerAccount;
 use App\Models\Ledger;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
-class Employee extends Model
+class Employee extends Model implements AuthenticatableContract
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, AuthenticatableTrait, Notifiable;
 
     protected $table = 'employees';
 
@@ -205,6 +208,11 @@ class Employee extends Model
     public function subordinates()
     {
         return $this->hasMany(Employee::class, 'supervisor_employee_id');
+    }
+
+    public function isSupervisor(): bool
+    {
+        return $this->subordinates()->exists();
     }
 
     public function getYearlyLeaveCreditsFormattedAttribute(): ?string
