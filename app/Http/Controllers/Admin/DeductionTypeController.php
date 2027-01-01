@@ -52,7 +52,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employeeFormula)) {
             try {
-                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly']);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100]);
             } catch (\Throwable $e) {
                 $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
@@ -60,7 +60,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employerFormula)) {
             try {
-                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly']);
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100]);
             } catch (\Throwable $e) {
                 $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
             }
@@ -130,7 +130,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employeeFormula)) {
             try {
-                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly']);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100]);
             } catch (\Throwable $e) {
                 $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
@@ -138,7 +138,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employerFormula)) {
             try {
-                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly']);
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100]);
             } catch (\Throwable $e) {
                 $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
             }
@@ -211,6 +211,11 @@ class DeductionTypeController extends Controller
         $calculationType = $request->input('calculation_type') ?: 'Bimonthly';
         $netBasic = (float) $request->input('net_basic', $basic);
         $netAllowance = (float) $request->input('net_allowance', $allowance);
+        
+        $taxableIncome = $request->filled('taxable_income')
+            ? (float) $request->input('taxable_income')
+            : ($netBasic + $netAllowance);
+            
         $engine = new \ScriptLite\Engine();
 
         $data = [
@@ -220,6 +225,7 @@ class DeductionTypeController extends Controller
             'NetBasic' => $netBasic,
             'NetAllowance' => $netAllowance,
             'CalculationType' => $calculationType,
+            'TaxableIncome' => $taxableIncome,
         ];
 
         $response = [

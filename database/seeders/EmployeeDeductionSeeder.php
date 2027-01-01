@@ -101,6 +101,27 @@ class EmployeeDeductionSeeder extends Seeder
                 'name' => 'Withholding Tax',
                 'type' => DeductionType::TYPE_STATUTORY,
                 'priority' => 4,
+                'employee_formula' => "// Determine monthly taxable income (scale bimonthly cutoff to monthly equivalent)\n"
+                    . "let monthlyTaxable = CalculationType === 'Bimonthly' ? (TaxableIncome * 2) : TaxableIncome;\n\n"
+                    . "// Calculate monthly tax based on 2023+ BIR TRAIN Law graduated tax brackets\n"
+                    . "let tax = 0;\n"
+                    . "if (monthlyTaxable <= 20833.33) {\n"
+                    . "    tax = 0;\n"
+                    . "} else if (monthlyTaxable <= 33333.33) {\n"
+                    . "    tax = (monthlyTaxable - 20833.33) * 0.15;\n"
+                    . "} else if (monthlyTaxable <= 66666.67) {\n"
+                    . "    tax = 1875 + ((monthlyTaxable - 33333.33) * 0.20);\n"
+                    . "} else if (monthlyTaxable <= 166666.67) {\n"
+                    . "    tax = 8541.67 + ((monthlyTaxable - 66666.67) * 0.25);\n"
+                    . "} else if (monthlyTaxable <= 666666.67) {\n"
+                    . "    tax = 33541.67 + ((monthlyTaxable - 166666.67) * 0.30);\n"
+                    . "} else {\n"
+                    . "    tax = 183541.67 + ((monthlyTaxable - 666666.67) * 0.35);\n"
+                    . "}\n\n"
+                    . "// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\n"
+                    . "CalculationType === 'Bimonthly' ? (tax / 2) : tax;",
+                'employer_formula' => null,
+                'disable_employer_share' => true,
                 'description' => 'Bureau of Internal Revenue withholding tax',
                 'is_active' => true,
             ],

@@ -201,6 +201,7 @@
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Net Overtime</th>
                                                 <th class="text-end" style="min-width: 130px; white-space: nowrap;">Net Allowance</th>
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Gross Pay</th>
+                                                <th class="text-end text-secondary" style="min-width: 130px; white-space: nowrap;">Taxable Income</th>
                                                 @foreach($activeDeductionTypes as $dt)
                                                     @if(!$dt->disable_employer_share)
                                                         <th class="text-end pe-2 text-danger" style="white-space: nowrap;">{{ $dt->name }} (Employee)</th>
@@ -260,6 +261,7 @@
                                                     <td class="text-end font-mono">{{ number_format((float) ($entry->net_overtime ?? 0), 2) }}</td>
                                                     <td class="text-end font-mono">{{ number_format((float) $entry->net_allowance, 2) }}</td>
                                                     <td class="text-end font-mono fw-bold text-success">{{ number_format((float) $entry->gross_pay, 2) }}</td>
+                                                    <td class="text-end font-mono text-secondary">{{ number_format((float) $entry->taxable_income, 2) }}</td>
                                                     @foreach($activeDeductionTypes as $dt)
                                                         @php
                                                             $ded = $entry->deductions->first(fn($d) => $d->employeeDeduction?->deduction_type_id == $dt->id || $d->employeeDeduction?->type === $dt->name);
@@ -291,6 +293,7 @@
                                             $deptNetOvertime = collect($deptEntries)->sum('net_overtime');
                                             $deptNetAllowance = collect($deptEntries)->sum('net_allowance');
                                             $deptGrossPay = collect($deptEntries)->sum(fn($e) => $e->gross_pay);
+                                            $deptTaxableIncome = collect($deptEntries)->sum('taxable_income');
                                             $deptNetPay = collect($deptEntries)->sum(fn($e) => $e->net_pay);
                                         @endphp
 
@@ -312,6 +315,7 @@
                                                 <td class="text-end font-mono">{{ number_format($deptNetOvertime, 2) }}</td>
                                                 <td class="text-end font-mono">{{ number_format($deptNetAllowance, 2) }}</td>
                                                 <td class="text-end font-mono text-success">{{ number_format($deptGrossPay, 2) }}</td>
+                                                <td class="text-end font-mono text-secondary">{{ number_format($deptTaxableIncome, 2) }}</td>
                                                 @foreach($activeDeductionTypes as $dt)
                                                     @php
                                                         $eeSum = 0;
@@ -477,6 +481,7 @@
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Net Overtime</th>
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Net Allowance</th>
                                                 <th class="text-end" style="min-width: 120px; white-space: nowrap;">Gross Pay</th>
+                                                <th class="text-end text-secondary" style="min-width: 130px; white-space: nowrap;">Taxable Income</th>
                                                 @foreach($activeDeductionTypes as $dt)
                                                     @if(!$dt->disable_employer_share)
                                                         <th class="text-end pe-2 text-danger deduction-col-{{ $dt->id }}" style="white-space: nowrap;">{{ $dt->name }} (Employee)</th>
@@ -1335,6 +1340,7 @@
     $overallNetOvertime = 0.0;
     $overallNetAllowance = 0.0;
     $overallGrossPay = 0.0;
+    $overallTaxableIncome = 0.0;
     $overallNetPay = 0.0;
     $overallTotalEeDeductions = 0.0;
     $overallTotalErContributions = 0.0;
@@ -1352,6 +1358,7 @@
         $overallNetOvertime = (float) $entries->sum('net_overtime');
         $overallNetAllowance = (float) $entries->sum('net_allowance');
         $overallGrossPay = (float) $entries->sum(fn($e) => $e->gross_pay);
+        $overallTaxableIncome = (float) $entries->sum('taxable_income');
         $overallNetPay = (float) $entries->sum(fn($e) => $e->net_pay);
 
         foreach ($entries as $e) {
@@ -1481,6 +1488,12 @@
                             <tr class="table-group-divider bg-body-tertiary">
                                 <td class="ps-3 fw-bold text-success">Gross Pay</td>
                                 <td class="text-end font-mono fw-bold text-success" id="overall-gross-pay-row">{{ number_format($overallGrossPay, 2) }}</td>
+                                <td class="text-end font-mono text-muted">-</td>
+                                <td class="text-end font-mono text-muted pe-3">-</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3 fw-semibold text-secondary">Taxable Income</td>
+                                <td class="text-end font-mono text-secondary" id="overall-taxable-income">{{ number_format($overallTaxableIncome, 2) }}</td>
                                 <td class="text-end font-mono text-muted">-</td>
                                 <td class="text-end font-mono text-muted pe-3">-</td>
                             </tr>

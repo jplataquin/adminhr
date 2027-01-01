@@ -425,6 +425,16 @@
                             </tr>
                         @endforeach
                     
+                        @php
+                            $deptGrossBasic = collect($deptEntries)->sum('gross_basic');
+                            $deptGrossAllowance = collect($deptEntries)->sum('gross_allowance');
+                            $deptNetBasic = collect($deptEntries)->sum('net_basic');
+                            $deptNetOvertime = collect($deptEntries)->sum('net_overtime');
+                            $deptNetAllowance = collect($deptEntries)->sum('net_allowance');
+                            $deptGrossPay = collect($deptEntries)->sum(fn($e) => $e->gross_pay);
+                            $deptTaxableIncome = collect($deptEntries)->sum('taxable_income');
+                            $deptNetPay = collect($deptEntries)->sum(fn($e) => $e->net_pay);
+                        @endphp
 
                         <tr>
                             <td colspan="2" class="text-start">SUB TOTAL</td>
@@ -626,6 +636,22 @@
                         </tr>
                     </tbody>
                     <tbody>
+                        @php
+                            $deptDraftBasic = 0.0;
+                            $deptDraftAllowance = 0.0;
+                            $deptDraftHalfBasic = 0.0;
+                            $deptDraftHalfAllowance = 0.0;
+                            $deptDraftNetBasic = 0.0;
+                            $deptDraftNetOvertime = 0.0;
+                            $deptDraftNetAllowance = 0.0;
+                            $deptDraftGrossPay = 0.0;
+                            $deptDraftTaxableIncome = 0.0;
+                            $deptDraftNetPay = 0.0;
+                            $deptDraftDeductions = [];
+                            foreach ($activeDeductionTypes as $dt) {
+                                $deptDraftDeductions[$dt->id] = ['ee' => 0.0, 'er' => 0.0];
+                            }
+                        @endphp
 @foreach($deptEmployees as $index => $emp)
                                 @php
                                     $basic = (float) ($emp->activeCompensation?->basic ?? 0);
@@ -654,6 +680,22 @@
                                         $grossPay = 0;
                                     }
 
+                                    $totalPreTaxDeductions = 0.00;
+                                    $sortedActiveDeductions = $emp->activeDeductions->sortBy(fn($d) => $d->deductionType?->priority ?? 999);
+                                    foreach($sortedActiveDeductions as $empDed) {
+                                        $dt = $empDed->deductionType;
+                                        if ($dt && $dt->type === \App\Models\DeductionType::TYPE_STATUTORY && stripos($dt->name, 'Tax') === false) {
+                                            if ($empDed->auto_calculate_employee_share) {
+                                                $eeAmt = clone $dt;
+                                                $currentTaxable = max(0, $grossPay - $totalPreTaxDeductions);
+                                                $totalPreTaxDeductions += $dt->evaluateEmployeeFormula($basic, $allowance, $emp->activeCompensation?->type ?? 'Monthly', null, $netBasic, $netAllowance, $calcType, $currentTaxable);
+                                            } else {
+                                                $totalPreTaxDeductions += (float) $empDed->amount_employee;
+                                            }
+                                        }
+                                    }
+                                    $taxableIncome = max(0, $grossPay - $totalPreTaxDeductions);
+
                                     $empEeDeductions = 0.0;
                                     $deptDraftBasic += $basic;
                                     $deptDraftAllowance += $allowance;
@@ -662,6 +704,7 @@
                                     $deptDraftNetBasic += $netBasic;
                                     $deptDraftNetAllowance += $netAllowance;
                                     $deptDraftGrossPay += $grossPay;
+                                    $deptDraftTaxableIncome += $taxableIncome;
 
                                     $totalDraftBasic += $basic;
                                     $totalDraftAllowance += $allowance;

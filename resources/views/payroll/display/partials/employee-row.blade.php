@@ -145,14 +145,42 @@
     <td class="text-end font-mono fw-bold text-success gross-pay-val" data-employee-id="{{ $emp->id }}">
         {{ number_format($grossPay, 2) }}
     </td>
+    @php
+        $totalPreTaxDeductions = 0.00;
+        $sortedActiveDeductions = $emp->activeDeductions->sortBy(fn($d) => $d->deductionType?->priority ?? 999);
+    @endphp
+    @foreach($sortedActiveDeductions as $empDed)
+        @php
+            $dt = $empDed->deductionType;
+            if ($dt && $dt->type === \App\Models\DeductionType::TYPE_STATUTORY && stripos($dt->name, 'Tax') === false) {
+                if ($empDed->auto_calculate_employee_share) {
+                    $eeAmt = clone $dt;
+                    // For initial display, approximate taxable income to gross pay since pre-tax deductions evaluate sequentially
+                    $currentTaxable = max(0, $grossPay - $totalPreTaxDeductions);
+                    $totalPreTaxDeductions += $dt->evaluateEmployeeFormula($basic, $allowance, $emp->activeCompensation?->type ?? 'Monthly', null, $netBasic, $netAllowance, $calcType, $currentTaxable);
+                } else {
+                    $totalPreTaxDeductions += (float) $empDed->amount_employee;
+                }
+            }
+        @endphp
+    @endforeach
+    @php
+        $taxableIncome = max(0, $grossPay - $totalPreTaxDeductions);
+    @endphp
+    <td class="text-end font-mono text-secondary taxable-income-val" data-employee-id="{{ $emp->id }}">
+        {{ number_format($taxableIncome, 2) }}
+    </td>
     @foreach($activeDeductionTypes as $dt)
         @php
             $empDed = $emp->activeDeductions->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
             $eeAmount = null;
             $erAmount = null;
             if ($empDed) {
+                // Approximate sequential evaluation for initial preview display
+                $previewTaxableIncome = $taxableIncome; 
+                
                 if ($empDed->auto_calculate_employee_share && $empDed->deductionType) {
-                    $eeAmount = $empDed->deductionType->evaluateEmployeeFormula($basic, $allowance, $emp->activeCompensation?->type ?? 'Monthly', null, $netBasic, $netAllowance);
+                    $eeAmount = $empDed->deductionType->evaluateEmployeeFormula($basic, $allowance, $emp->activeCompensation?->type ?? 'Monthly', null, $netBasic, $netAllowance, $calcType, $previewTaxableIncome);
                 } else {
                     $eeAmount = (float) $empDed->amount_employee;
                 }
@@ -163,7 +191,7 @@
 
                 if (!$dt->disable_employer_share) {
                     if ($empDed->auto_calculate_employer_share && $empDed->deductionType) {
-                        $erAmount = $empDed->deductionType->evaluateEmployerFormula($basic, $allowance, $emp->activeCompensation?->type ?? 'Monthly', null, $netBasic, $netAllowance);
+                        $erAmount = $empDed->deductionType->evaluateEmployerFormula($basic, $allowance, $emp->activeCompensation?->type ?? 'Monthly', null, $netBasic, $netAllowance, $calcType, $previewTaxableIncome);
                     } else {
                         $erAmount = (float) $empDed->amount_employer;
                     }
