@@ -245,16 +245,16 @@
                                         @endif
                                     </td>
                                     <td class="text-end fw-semibold text-danger">
-                                        ₱ {{ number_format($deduction->amount_employee, 2) }}
                                         @if($deduction->auto_calculate_employee_share)
-                                            <span class="badge bg-secondary ms-1 small" title="Auto calculated in payroll">Auto</span>
+                                            <span class="badge bg-secondary me-1 small" title="Auto calculated in payroll">Auto</span>
                                         @endif
+                                        ₱ {{ number_format($deduction->amount_employee, 2) }}
                                     </td>
                                     <td class="text-end fw-semibold text-primary">
-                                        ₱ {{ number_format($deduction->amount_employer, 2) }}
                                         @if($deduction->auto_calculate_employer_share)
-                                            <span class="badge bg-secondary ms-1 small" title="Auto calculated in payroll">Auto</span>
+                                            <span class="badge bg-secondary me-1 small" title="Auto calculated in payroll">Auto</span>
                                         @endif
+                                        ₱ {{ number_format($deduction->amount_employer, 2) }}
                                     </td>
                                     <td class="text-end fw-bold">₱ {{ number_format($deduction->total_amount, 2) }}</td>
                                     <td>
@@ -349,8 +349,18 @@
                                         <div class="fw-semibold">{{ $customDed->type }}</div>
                                         <span class="badge bg-secondary-subtle text-secondary small">Custom</span>
                                     </td>
-                                    <td class="text-end fw-semibold text-danger">₱ {{ number_format($customDed->amount_employee, 2) }}</td>
-                                    <td class="text-end fw-semibold text-primary">₱ {{ number_format($customDed->amount_employer, 2) }}</td>
+                                    <td class="text-end fw-semibold text-danger">
+                                        @if($customDed->auto_calculate_employee_share)
+                                            <span class="badge bg-secondary me-1 small" title="Auto calculated in payroll">Auto</span>
+                                        @endif
+                                        ₱ {{ number_format($customDed->amount_employee, 2) }}
+                                    </td>
+                                    <td class="text-end fw-semibold text-primary">
+                                        @if($customDed->auto_calculate_employer_share)
+                                            <span class="badge bg-secondary me-1 small" title="Auto calculated in payroll">Auto</span>
+                                        @endif
+                                        ₱ {{ number_format($customDed->amount_employer, 2) }}
+                                    </td>
                                     <td class="text-end fw-bold">₱ {{ number_format($customDed->total_amount, 2) }}</td>
                                     <td><span class="badge {{ $statusBadgeClass }}">{{ $customDed->status }}</span></td>
                                     <td class="small text-muted">{{ $customDed->description ?: '-' }}</td>

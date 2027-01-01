@@ -120,8 +120,8 @@
                         const erShare = parseFloat(item.amount_employer || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                         const totalAmount = (parseFloat(item.amount_employee || 0) + parseFloat(item.amount_employer || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-                        const eeBadge = item.auto_calculate_employee_share ? ' <span class="badge bg-secondary ms-1 small">Auto</span>' : '';
-                        const erBadge = item.auto_calculate_employer_share ? ' <span class="badge bg-secondary ms-1 small">Auto</span>' : '';
+                        const eeBadge = item.auto_calculate_employee_share ? '<span class="badge bg-secondary me-1 small">Auto</span>' : '';
+                        const erBadge = item.auto_calculate_employer_share ? '<span class="badge bg-secondary me-1 small">Auto</span>' : '';
 
                         const submittedBy = item.creator ? item.creator.name : '-';
                         const dateStr = item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : '-';
@@ -130,8 +130,8 @@
                             <td>${item.id}</td>
                             <td class="fw-semibold">${empName}</td>
                             <td><span class="badge bg-info text-dark">${item.type}</span></td>
-                            <td class="text-end font-mono text-danger">₱ ${eeShare}${eeBadge}</td>
-                            <td class="text-end font-mono text-primary">₱ ${erShare}${erBadge}</td>
+                            <td class="text-end font-mono text-danger">${eeBadge}₱ ${eeShare}</td>
+                            <td class="text-end font-mono text-primary">${erBadge}₱ ${erShare}</td>
                             <td class="text-end font-mono fw-bold">₱ ${totalAmount}</td>
                             <td>${statusBadge}</td>
                             <td>${submittedBy}</td>
