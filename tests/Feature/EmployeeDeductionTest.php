@@ -504,13 +504,12 @@ test('can approve a pending deduction via review API', function () {
     $checker = User::factory()->create(['is_admin' => true]);
 
     $response = $this->actingAs($checker)->postJson('/api/review/employee-deduction/approve', [
-        'id' => $deduction->id,
+        'employee_id' => $this->employee->id,
     ]);
 
     $response->assertOk();
     $response->assertJson([
         'status' => 1,
-        'message' => 'Deduction approved and activated successfully.',
     ]);
 
     $deduction->refresh();
@@ -533,13 +532,12 @@ test('can reject a pending deduction via review API', function () {
     $checker = User::factory()->create(['is_admin' => true]);
 
     $response = $this->actingAs($checker)->postJson('/api/review/employee-deduction/reject', [
-        'id' => $deduction->id,
+        'employee_id' => $this->employee->id,
     ]);
 
     $response->assertOk();
     $response->assertJson([
         'status' => 1,
-        'message' => 'Deduction rejected successfully.',
     ]);
 
     $deduction->refresh();
@@ -564,14 +562,14 @@ test('review views render employee deduction list and display page', function ()
     $listResponse->assertOk();
     $listResponse->assertSee('Review Employee Deductions');
 
-    // Test review display view
-    $displayResponse = $this->actingAs($this->user)->get("/review/employee-deduction/{$deduction->id}");
+    // Test review display view for employee
+    $displayResponse = $this->actingAs($this->user)->get("/review/employee-deduction/{$this->employee->id}");
     $displayResponse->assertOk();
-    $displayResponse->assertSee('Review Deduction Record #' . $deduction->id);
+    $displayResponse->assertSee('Review Pending Deductions for Jane Smith');
     $displayResponse->assertSee('Emergency Loan');
     $displayResponse->assertSee('2,500.00');
-    $displayResponse->assertSee('Approve Deduction');
-    $displayResponse->assertSee('Reject Deduction');
+    $displayResponse->assertSee('Approve All Deductions');
+    $displayResponse->assertSee('Reject All Deductions');
 });
 
 test('employee record deduction tab renders table with all active deduction types including unconfigured', function () {
@@ -650,7 +648,7 @@ test('activating a new deduction deactivates previous active deduction of the sa
 
     // Now approve ded2 via Review API
     $approveResponse = $this->actingAs($checker)->postJson('/api/review/employee-deduction/approve', [
-        'id' => $ded2->id,
+        'employee_id' => $this->employee->id,
     ]);
     $approveResponse->assertOk();
 

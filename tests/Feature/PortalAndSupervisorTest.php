@@ -445,3 +445,16 @@ it('rejects portal pin login when PIN is not 6 digits', function () {
     $response->assertSessionHasErrors('pin');
     expect(Auth::guard('employee')->check())->toBeFalse();
 });
+
+it('seeds employees with default 6-digit portal PIN 123456 in EmployeeSeeder and EmployeeFactory', function () {
+    // 1. Verify factory creates employee with working 123456 PIN
+    $factoryEmp = Employee::factory()->create();
+    expect($factoryEmp->verifyPin('123456'))->toBeTrue();
+
+    // 2. Verify EmployeeSeeder seeds employees with working 123456 PIN
+    $this->seed(\Database\Seeders\EmployeeSeeder::class);
+    $seededEmp = Employee::where('email', 'test.juan.delacruz@example.com')->first();
+    expect($seededEmp)->not->toBeNull();
+    expect($seededEmp->verifyPin('123456'))->toBeTrue();
+    expect($seededEmp->verifyPin('654321'))->toBeFalse();
+});

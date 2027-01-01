@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\Position;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class EmployeeSeeder extends Seeder
 {
@@ -606,6 +607,7 @@ class EmployeeSeeder extends Seeder
                     'department_id' => $randomDepartment?->id,
                     'position_id' => $position?->id,
                     'created_by' => $creator->id,
+                    'portal_pin' => Hash::make('123456'),
                 ])
             );
         }

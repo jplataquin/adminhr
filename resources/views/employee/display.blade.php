@@ -292,7 +292,7 @@
                                     <td class="text-center">
                                         <div class="d-flex justify-content-center gap-1">
                                             @if(($deduction->status === 'Pending' || $deduction->status === 'PEND') && auth()->user()?->can('employees.review'))
-                                                <a href="/review/employee-deduction/{{ $deduction->id }}" class="btn btn-sm btn-outline-warning py-1 px-2" title="Review Deduction">
+                                                <a href="/review/employee-deduction/{{ $employee->id }}" class="btn btn-sm btn-outline-warning py-1 px-2" title="Review Deductions">
                                                     <i class="bi bi-shield-check"></i> Review
                                                 </a>
                                             @endif
@@ -382,7 +382,7 @@
                                     <td class="text-center">
                                         <div class="d-flex justify-content-center gap-1">
                                             @if(($customDed->status === 'Pending' || $customDed->status === 'PEND') && auth()->user()?->can('employees.review'))
-                                                <a href="/review/employee-deduction/{{ $customDed->id }}" class="btn btn-sm btn-outline-warning py-1 px-2" title="Review Deduction">
+                                                <a href="/review/employee-deduction/{{ $employee->id }}" class="btn btn-sm btn-outline-warning py-1 px-2" title="Review Deductions">
                                                     <i class="bi bi-shield-check"></i> Review
                                                 </a>
                                             @endif
