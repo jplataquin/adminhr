@@ -449,3 +449,44 @@ test('employee deduction seeder attaches all deduction types to all employees wi
         }
     }
 });
+
+test('employee deduction seeder sets 2025 statutory formulas for SSS, PhilHealth, and Pag-IBIG', function () {
+    $this->seed(\Database\Seeders\EmployeeDeductionSeeder::class);
+
+    $sss = DeductionType::where('name', 'SSS Contribution')->first();
+    expect($sss)->not->toBeNull()
+        ->and($sss->employee_formula)->not->toBeEmpty()
+        ->and($sss->employer_formula)->not->toBeEmpty()
+        ->and($sss->disable_employer_share)->toBeFalse();
+
+    // SSS 25,000 Monthly: MSC 25,000 -> EE 1,250 (5%), ER 2,530 (10% + 30 EC)
+    expect($sss->evaluateEmployeeFormula(25000.00, 0, 'Monthly', null, null, null, 'Monthly'))->toBe(1250.0)
+        ->and($sss->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Monthly'))->toBe(2530.0)
+        // Bimonthly cutoff: half
+        ->and($sss->evaluateEmployeeFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(625.0)
+        ->and($sss->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(1265.0);
+
+    $philhealth = DeductionType::where('name', 'PhilHealth')->first();
+    expect($philhealth)->not->toBeNull()
+        ->and($philhealth->employee_formula)->not->toBeEmpty()
+        ->and($philhealth->employer_formula)->not->toBeEmpty()
+        ->and($philhealth->disable_employer_share)->toBeFalse();
+
+    // PhilHealth 25,000: 2.5% = 625.00 monthly, 312.50 bimonthly
+    expect($philhealth->evaluateEmployeeFormula(25000.00, 0, 'Monthly', null, null, null, 'Monthly'))->toBe(625.0)
+        ->and($philhealth->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Monthly'))->toBe(625.0)
+        ->and($philhealth->evaluateEmployeeFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(312.5)
+        ->and($philhealth->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(312.5);
+
+    $pagibig = DeductionType::where('name', 'Pag-IBIG Contribution')->first();
+    expect($pagibig)->not->toBeNull()
+        ->and($pagibig->employee_formula)->not->toBeEmpty()
+        ->and($pagibig->employer_formula)->not->toBeEmpty()
+        ->and($pagibig->disable_employer_share)->toBeFalse();
+
+    // Pag-IBIG capped at 10k: 2% = 200.00 monthly, 100.00 bimonthly
+    expect($pagibig->evaluateEmployeeFormula(25000.00, 0, 'Monthly', null, null, null, 'Monthly'))->toBe(200.0)
+        ->and($pagibig->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Monthly'))->toBe(200.0)
+        ->and($pagibig->evaluateEmployeeFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(100.0)
+        ->and($pagibig->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(100.0);
+});
