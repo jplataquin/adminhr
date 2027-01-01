@@ -3213,6 +3213,107 @@ it('renders Print button on the payroll display view even when in DRAFT status',
     $response->assertSee('Print');
 });
 
+it('renders columns reflecting payroll record view in both draft and generated print view', function () {
+    $division = \App\Models\Division::first() ?? \App\Models\Division::create(['name' => 'Div TestCol', 'code' => 'DTC']);
+    $department = \App\Models\Department::first() ?? \App\Models\Department::create(['division_id' => $division->id, 'name' => 'Dept TestCol', 'code' => 'DPTC']);
+    $position = \App\Models\Position::first() ?? \App\Models\Position::create(['department_id' => $department->id, 'name' => 'Engineer', 'code' => 'ENG']);
+
+    $employee = \App\Models\Employee::create([
+        'firstname' => 'Col',
+        'lastname' => 'Check',
+        'birthdate' => '1992-05-10',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => 'Test',
+        'permanent_address' => 'Test',
+        'educational_attainment' => 'BD',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2021-01-01',
+        'created_by' => $this->user->id,
+    ]);
+
+    \App\Models\EmployeeCompensation::create([
+        'employee_id' => $employee->id,
+        'type' => 'Monthly',
+        'basic' => 30000,
+        'allowance' => 2000,
+        'status' => \App\Models\EmployeeCompensation::STATUS_ACTIVE,
+        'approved_by' => $this->user->id,
+        'approved_at' => now(),
+    ]);
+
+    $draftRecord = PayrollRecord::create([
+        'date_from' => '2026-09-01',
+        'date_to' => '2026-09-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_DRAFT,
+    ]);
+
+    $draftResponse = $this->actingAs($this->user)->get("/payroll/{$draftRecord->id}/print");
+    $draftResponse->assertOk();
+    $draftHtml = $draftResponse->getContent();
+
+    // Verify draft columns matching payroll record view
+    expect($draftHtml)->toContain('Position');
+    expect($draftHtml)->toContain('Employment Status');
+    expect($draftHtml)->toContain('Basic Pay');
+    expect($draftHtml)->toContain('Allowance');
+    expect($draftHtml)->toContain('Regular Days');
+    expect($draftHtml)->toContain('Overtime Days');
+    expect($draftHtml)->toContain('Days Absent');
+    expect($draftHtml)->toContain('Net Basic');
+    expect($draftHtml)->toContain('Net Overtime');
+    expect($draftHtml)->toContain('Net Allowance');
+    expect($draftHtml)->toContain('Gross Pay');
+    expect($draftHtml)->toContain('Taxable Income');
+    expect($draftHtml)->toContain('Total Net Overtime');
+    expect($draftHtml)->toContain('Total Taxable Income');
+
+    // Test generated entries print view
+    $generatedRecord = PayrollRecord::create([
+        'date_from' => '2026-09-01',
+        'date_to' => '2026-09-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_PENDING,
+    ]);
+
+    \App\Models\PayrollEntry::create([
+        'payroll_record_id' => $generatedRecord->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => 30000,
+        'gross_allowance' => 2000,
+        'days' => 13,
+        'net_basic' => 28000,
+        'net_overtime' => 1500,
+        'net_allowance' => 2000,
+        'gross_pay' => 31500,
+        'taxable_income' => 30000,
+        'net_pay' => 27000,
+    ]);
+
+    $genResponse = $this->actingAs($this->user)->get("/payroll/{$generatedRecord->id}/print");
+    $genResponse->assertOk();
+    $genHtml = $genResponse->getContent();
+
+    // Verify generated entries columns matching payroll record view
+    expect($genHtml)->toContain('Gross Basic');
+    expect($genHtml)->toContain('Gross Allowance');
+    expect($genHtml)->toContain('Days Absent');
+    expect($genHtml)->toContain('Net Basic');
+    expect($genHtml)->toContain('Net Overtime');
+    expect($genHtml)->toContain('Net Allowance');
+    expect($genHtml)->toContain('Gross Pay');
+    expect($genHtml)->toContain('Taxable Income');
+    expect($genHtml)->toContain('Total Taxable Income');
+    expect($genHtml)->toContain('Total Net Overtime');
+});
+
 it('allows creating and updating a payroll record with calculation_type', function () {
     $response = $this->actingAs($this->user)->postJson('/api/payroll/create', [
         'date_from' => '2026-09-01',
