@@ -183,34 +183,10 @@
                 <h5 class="fw-semibold">No Payroll Entries Found</h5>
             </div>
         @else
-            @foreach($entriesDivisionGroups as $divisionName => $departments)
-                @php
-                    $divEntryCount = 0;
-                    foreach ($departments as $deptEntries) {
-                        $divEntryCount += count($deptEntries);
-                    }
-                @endphp
-                <div class="card shadow-sm border-0 mb-4">
-                    <div class="card-header bg-body py-3 px-3 d-flex justify-content-between align-items-center border-bottom">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-diagram-3-fill text-primary fs-5"></i>
-                            <span class="fw-bold fs-5">{{ $divisionName }}</span>
-                        </div>
-                        <span class="badge bg-primary">{{ $divEntryCount }} {{ Str::plural('entry', $divEntryCount) }}</span>
-                    </div>
-                    <div class="card-body p-3">
-                        @foreach($departments as $deptName => $deptEntries)
-                            <div class="card border mb-3 {{ $loop->last ? 'mb-0' : '' }}">
-                                <div class="card-header bg-body-tertiary py-2 px-3 d-flex justify-content-between align-items-center border-bottom">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <i class="bi bi-building text-secondary"></i>
-                                        <span class="fw-semibold fs-6">{{ $deptName }}</span>
-                                    </div>
-                                    <span class="badge bg-secondary">{{ count($deptEntries) }} {{ Str::plural('entry', count($deptEntries)) }}</span>
-                                </div>
-                                <div class="table-responsive">
-                                    <table class="table table-hover align-middle mb-0">
-                                        <thead>
+            <div class="card shadow-sm border-0 mb-4">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
                                             <tr>
                                                 <th class="ps-3 sticky-entries-num" style="width: 50px; min-width: 50px;">#</th>
                                                 <th class="sticky-entries-name" style="min-width: 240px; white-space: nowrap;">Employee</th>
@@ -236,8 +212,40 @@
                                                 <th class="text-end pe-3 text-primary fw-bold" style="white-space: nowrap;">Net Pay</th>
                                             </tr>
                                         </thead>
-                                        <tbody>
-                                            @foreach($deptEntries as $index => $entry)
+            @foreach($entriesDivisionGroups as $divisionName => $departments)
+                @php
+                    $divEntryCount = 0;
+                    foreach ($departments as $deptEntries) {
+                        $divEntryCount += count($deptEntries);
+                    }
+                @endphp
+                <tbody class="border-top-0">
+                    <tr class="table-light">
+                        <td colspan="100%" class="p-3">
+                            <div style="position: sticky; left: 1rem; display: inline-block; z-index: 2;">
+                                <span class="fw-bold fs-5 text-primary">
+                                    <i class="bi bi-diagram-3-fill me-2"></i> {{ $divisionName }}
+                                </span>
+                                <span class="badge bg-primary ms-2">{{ $divEntryCount }} {{ Str::plural('entry', $divEntryCount) }}</span>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+                @foreach($departments as $deptName => $deptEntries)
+                    <tbody class="border-top-0">
+                        <tr class="table-secondary">
+                            <td colspan="100%" class="p-2">
+                                <div style="position: sticky; left: 1rem; display: inline-block; z-index: 2;">
+                                    <span class="fw-semibold text-secondary">
+                                        <i class="bi bi-building me-2"></i> {{ $deptName }}
+                                    </span>
+                                    <span class="badge bg-secondary ms-2">{{ count($deptEntries) }} {{ Str::plural('entry', count($deptEntries)) }}</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tbody data-department="{{ $deptName }}" data-division="{{ $divisionName }}">
+@foreach($deptEntries as $index => $entry)
                                                 <tr>
                                                     <td class="ps-3 text-muted sticky-entries-num">{{ $index + 1 }}</td>
                                                     <td class="fw-semibold text-nowrap sticky-entries-name">{{ $entry->employee->full_name ?? 'Employee #' . $entry->employee_id }}</td>
@@ -275,18 +283,9 @@
                                                     <td class="text-end font-mono fw-bold text-primary pe-3">{{ number_format((float) $entry->net_pay, 2) }}</td>
                                                 </tr>
                                             @endforeach
-                                        </tbody>
-                                        @php
-                                            $deptGrossBasic = collect($deptEntries)->sum('gross_basic');
-                                            $deptGrossAllowance = collect($deptEntries)->sum('gross_allowance');
-                                            $deptNetBasic = collect($deptEntries)->sum('net_basic');
-                                            $deptNetOvertime = collect($deptEntries)->sum('net_overtime');
-                                            $deptNetAllowance = collect($deptEntries)->sum('net_allowance');
-                                            $deptGrossPay = collect($deptEntries)->sum(fn($e) => $e->gross_pay);
-                                            $deptNetPay = collect($deptEntries)->sum(fn($e) => $e->net_pay);
-                                        @endphp
-                                        <tfoot class="table-group-divider border-top">
-                                            <tr class="fw-bold bg-body-tertiary">
+                                        
+
+                                            <tr class="fw-bold bg-body-tertiary department-subtotal">
                                                 <td class="sticky-entries-num"></td>
                                                 <td class="ps-3 text-uppercase small text-muted sticky-entries-name">Grand Total</td>
                                                 <td class="text-end font-mono">{{ number_format($deptGrossBasic, 2) }}</td>
@@ -331,14 +330,13 @@
                                                 @endforeach
                                                 <td class="text-end font-mono text-primary pe-3">{{ number_format($deptNetPay, 2) }}</td>
                                             </tr>
-                                        </tfoot>
-                                    </table>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
+                                        
+                    </tbody>
+                @endforeach
             @endforeach
+                </table>
+            </div>
+        </div>
         @endif
     </div>
 @else
@@ -445,34 +443,10 @@
                 </p>
             </div>
         @else
-            @foreach($divisionGroups as $divisionName => $departments)
-                @php
-                    $divEmployeeCount = 0;
-                    foreach ($departments as $deptEmps) {
-                        $divEmployeeCount += count($deptEmps);
-                    }
-                @endphp
-                <div class="card shadow-sm border-0 mb-4">
-                    <div class="card-header bg-body py-3 px-3 d-flex justify-content-between align-items-center border-bottom">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-diagram-3-fill text-primary fs-5"></i>
-                            <span class="fw-bold fs-5">{{ $divisionName }}</span>
-                        </div>
-                        <span class="badge bg-primary">{{ $divEmployeeCount }} {{ Str::plural('employee', $divEmployeeCount) }}</span>
-                    </div>
-                    <div class="card-body p-3">
-                        @foreach($departments as $deptName => $deptEmployees)
-                            <div class="card border mb-3 {{ $loop->last ? 'mb-0' : '' }}">
-                                <div class="card-header bg-body-tertiary py-2 px-3 d-flex justify-content-between align-items-center border-bottom">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <i class="bi bi-building text-secondary"></i>
-                                        <span class="fw-semibold fs-6">{{ $deptName }}</span>
-                                    </div>
-                                    <span class="badge bg-secondary">{{ count($deptEmployees) }} {{ Str::plural('employee', count($deptEmployees)) }}</span>
-                                </div>
-                                <div class="table-responsive">
-                                    <table class="table table-hover align-middle mb-0">
-                                        <thead>
+            <div class="card shadow-sm border-0 mb-4">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
                                             <tr>
                                                 <th class="ps-3 text-center sticky-col-action" style="width: 60px; min-width: 60px;">Action</th>
                                                 <th class="text-center sticky-col-num" style="width: 50px; min-width: 50px;">#</th>
@@ -505,93 +479,45 @@
                                                 <th class="text-end pe-3 text-primary fw-bold" style="white-space: nowrap;">Net Pay</th>
                                             </tr>
                                         </thead>
-                                        <tbody data-department="{{ $deptName }}" data-division="{{ $divisionName }}">
-                                            @foreach($deptEmployees as $index => $emp)
+            @foreach($divisionGroups as $divisionName => $departments)
+                @php
+                    $divEmployeeCount = 0;
+                    foreach ($departments as $deptEmps) {
+                        $divEmployeeCount += count($deptEmps);
+                    }
+                @endphp
+                <tbody class="border-top-0">
+                    <tr class="table-light">
+                        <td colspan="100%" class="p-3">
+                            <div style="position: sticky; left: 1rem; display: inline-block; z-index: 2;">
+                                <span class="fw-bold fs-5 text-primary">
+                                    <i class="bi bi-diagram-3-fill me-2"></i> {{ $divisionName }}
+                                </span>
+                                <span class="badge bg-primary ms-2">{{ $divEmployeeCount }} {{ Str::plural('employee', $divEmployeeCount) }}</span>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+                @foreach($departments as $deptName => $deptEmployees)
+                    <tbody class="border-top-0">
+                        <tr class="table-secondary">
+                            <td colspan="100%" class="p-2">
+                                <div style="position: sticky; left: 1rem; display: inline-block; z-index: 2;">
+                                    <span class="fw-semibold text-secondary">
+                                        <i class="bi bi-building me-2"></i> {{ $deptName }}
+                                    </span>
+                                    <span class="badge bg-secondary ms-2">{{ count($deptEmployees) }} {{ Str::plural('employee', count($deptEmployees)) }}</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tbody data-department="{{ $deptName }}" data-division="{{ $divisionName }}">
+@foreach($deptEmployees as $index => $emp)
                                                 @include('payroll.display.partials.employee-row', ['emp' => $emp, 'index' => $index])
                                             @endforeach
-                                        </tbody>
-                                        @php
-                                            $deptTotalBasic = 0;
-                                            $deptTotalAllowance = 0;
-                                            $deptTotalHalfBasic = 0;
-                                            $deptTotalHalfAllowance = 0;
-                                            $deptTotalNetBasic = 0;
-                                            $deptTotalNetOvertime = 0;
-                                            $deptTotalNetAllowance = 0;
-                                            $deptTotalGrossPay = 0;
-                                            $deptTotalNetPay = 0;
-                                            $deptDeductionTotals = [];
+                                        
 
-                                            foreach ($deptEmployees as $emp) {
-                                                $b = (float) ($emp->activeCompensation?->basic ?? 0);
-                                                $a = (float) ($emp->activeCompensation?->allowance ?? 0);
-                                                $hb = round($b / 2, 2);
-                                                $ha = round($a / 2, 2);
-                                                $deptTotalBasic += $b;
-                                                $deptTotalAllowance += $a;
-                                                $deptTotalHalfBasic += $hb;
-                                                $deptTotalHalfAllowance += $ha;
-
-                                                if ($isMonthly) {
-                                                    $dailyBasic = $workingDaysPerYear > 0 ? (($b * 12) / $workingDaysPerYear) : $b;
-                                                    $dailyAllowance = $workingDaysPerYear > 0 ? (($a * 12) / $workingDaysPerYear) : $a;
-                                                    if ($calcType === \App\Models\PayrollRecord::CALC_BIMONTHLY) {
-                                                        $nb = $hb;
-                                                        $no = 0.0;
-                                                        $na = $ha;
-                                                    } elseif ($calcType === \App\Models\PayrollRecord::CALC_MONTHLY) {
-                                                        $nb = $b;
-                                                        $no = 0.0;
-                                                        $na = $a;
-                                                    } else {
-                                                        $basisDays = max(0, (float) $calculatedRegularDays);
-                                                        $nb = round($dailyBasic * $basisDays, 2);
-                                                        $no = 0.0;
-                                                        $na = round($dailyAllowance * $basisDays, 2);
-                                                    }
-                                                } else {
-                                                    $nb = 0;
-                                                    $no = 0;
-                                                    $na = 0;
-                                                }
-
-                                                $gp = round($nb + $no + $na, 2);
-                                                $deptTotalNetBasic += $nb;
-                                                $deptTotalNetOvertime += $no;
-                                                $deptTotalNetAllowance += $na;
-                                                $deptTotalGrossPay += $gp;
-
-                                                $empTotalEeDed = 0;
-                                                foreach ($activeDeductionTypes as $dt) {
-                                                    $empDed = $emp->activeDeductions->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
-                                                    $eeAmt = 0;
-                                                    $erAmt = 0;
-                                                    if ($empDed) {
-                                                        if ($empDed->auto_calculate_employee_share && $empDed->deductionType) {
-                                                            $eeAmt = $empDed->deductionType->evaluateEmployeeFormula($b, $a, $emp->activeCompensation?->type ?? 'Monthly', null, $nb, $na);
-                                                        } else {
-                                                            $eeAmt = (float) $empDed->amount_employee;
-                                                        }
-
-                                                        if (!$dt->disable_employer_share) {
-                                                            if ($empDed->auto_calculate_employer_share && $empDed->deductionType) {
-                                                                $erAmt = $empDed->deductionType->evaluateEmployerFormula($b, $a, $emp->activeCompensation?->type ?? 'Monthly', null, $nb, $na);
-                                                            } else {
-                                                                $erAmt = (float) $empDed->amount_employer;
-                                                            }
-                                                        }
-                                                    }
-
-                                                    $empTotalEeDed += $eeAmt;
-                                                    $deptDeductionTotals[$dt->id]['ee'] = ($deptDeductionTotals[$dt->id]['ee'] ?? 0) + $eeAmt;
-                                                    $deptDeductionTotals[$dt->id]['er'] = ($deptDeductionTotals[$dt->id]['er'] ?? 0) + $erAmt;
-                                                }
-
-                                                $deptTotalNetPay += max(0, $gp - $empTotalEeDed);
-                                            }
-                                        @endphp
-                                        <tfoot class="table-group-divider border-top">
-                                            <tr class="fw-bold bg-body-tertiary">
+                                            <tr class="fw-bold bg-body-tertiary department-subtotal">
                                                 <td class="sticky-col-action"></td>
                                                 <td class="sticky-col-num"></td>
                                                 <td class="ps-3 text-uppercase small text-muted sticky-col-name">Grand Total</td>
@@ -628,14 +554,13 @@
                                                 @endforeach
                                                 <td class="text-end font-mono text-primary pe-3 dept-total-net-pay">{{ number_format($deptTotalNetPay, 2) }}</td>
                                             </tr>
-                                        </tfoot>
-                                    </table>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
+                                        
+                    </tbody>
+                @endforeach
             @endforeach
+                </table>
+            </div>
+        </div>
         @endif
     </div>
 
@@ -716,15 +641,15 @@
             if (netPayEl) netPayEl.textContent = formatCurrency(netPay);
 
             // Update table footer totals
-            const table = row.closest('table');
-            if (table) {
+            const tbody = row.closest('tbody');
+            if (tbody) {
                 let sumNetBasic = 0;
                 let sumNetOvertime = 0;
                 let sumNetAllowance = 0;
                 let sumGrossPay = 0;
                 let sumNetPay = 0;
 
-                table.querySelectorAll('tbody tr').forEach(r => {
+                tbody.querySelectorAll('tr.employee-row').forEach(r => {
                     const nb = r.querySelector('.net-basic-val');
                     const no = r.querySelector('.net-overtime-val');
                     const na = r.querySelector('.net-allowance-val');
@@ -738,7 +663,7 @@
                     if (np) sumNetPay += parseNumeric(np.textContent);
                 });
 
-                const tfoot = table.querySelector('tfoot');
+                const tfoot = tbody.querySelector('.department-subtotal');
                 if (tfoot) {
                     const fNb = tfoot.querySelector('.dept-total-net-basic');
                     const fNo = tfoot.querySelector('.dept-total-net-overtime');
