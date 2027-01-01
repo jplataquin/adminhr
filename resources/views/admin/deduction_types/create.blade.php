@@ -152,18 +152,6 @@
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Form Submission Actions -->
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-body p-3 d-flex justify-content-between align-items-center">
-                                <a href="{{ route('admin.deduction-types.index') }}" class="btn btn-outline-secondary btn-sm px-3">
-                                    <i class="bi bi-x-circle me-1"></i> Cancel
-                                </a>
-                                <button type="submit" class="btn btn-primary btn-sm px-4">
-                                    <i class="bi bi-check-circle me-1"></i> Create Deduction Type
-                                </button>
-                            </div>
-                        </div>
                     </div>
 
                     <!-- Right Column: Full-Width ScriptLite Formula Studio -->
@@ -277,6 +265,18 @@
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Submission Actions -->
+                        <div class="card border-0 shadow-sm mt-4">
+                            <div class="card-body p-3 d-flex justify-content-end align-items-center gap-2">
+                                <a href="{{ route('admin.deduction-types.index') }}" class="btn btn-outline-secondary btn-sm px-3">
+                                    <i class="bi bi-x-circle me-1"></i> Cancel
+                                </a>
+                                <button type="submit" class="btn btn-primary btn-sm px-4">
+                                    <i class="bi bi-check-circle me-1"></i> Create Deduction Type
+                                </button>
                             </div>
                         </div>
                     </div>
