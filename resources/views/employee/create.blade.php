@@ -105,6 +105,9 @@
                     <div class="col-md-6">
                         <x-text-input label="Mobile No." id="mobile_no"></x-text-input>
                     </div>
+                    <div class="col-md-6">
+                        <x-text-input label="Portal PIN (For employees without email)" id="portal_pin" type="password" maxlength="12" placeholder="4 to 6-digit PIN"></x-text-input>
+                    </div>
 
                     <div class="col-md-6">
                         <x-select-input label="Educational Attainment" id="educational_attainment">
@@ -245,6 +248,7 @@
                 suffix                   : suffix.value,
                 email                    : email.value,
                 mobile_no                : mobile_no.value,
+                portal_pin               : portal_pin.value,
                 educational_attainment   : educational_attainment.value,
                 school_university        : school_university.value,
                 degree                   : degree.value,

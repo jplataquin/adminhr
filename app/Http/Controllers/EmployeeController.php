@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use App\Models\Employee;
 use App\Models\Division;
 use App\Models\Department;
@@ -277,6 +278,12 @@ class EmployeeController extends Controller
                 'nullable',
                 'exists:employees,id',
             ],
+            'portal_pin'                => [
+                'nullable',
+                'string',
+                'min:4',
+                'max:12',
+            ],
             'yearly_leave_credits'      => [
                 'nullable',
                 'numeric',
@@ -408,6 +415,12 @@ class EmployeeController extends Controller
                 'exists:employees,id',
                 'different:id',
             ],
+            'portal_pin'                => [
+                'nullable',
+                'string',
+                'min:4',
+                'max:12',
+            ],
             'yearly_leave_credits'      => [
                 'nullable',
                 'numeric',
@@ -481,6 +494,7 @@ class EmployeeController extends Controller
         $department_id                  = $request->input('department_id') ?: null;
         $position_id                    = $request->input('position_id');
         $supervisor_employee_id         = $request->input('supervisor_employee_id') ?: null;
+        $portal_pin                     = $request->input('portal_pin');
         $yearly_leave_credits           = $request->input('yearly_leave_credits');
         $sss                            = $request->input('sss');
         $philhealth                     = $request->input('philhealth');
@@ -558,6 +572,10 @@ class EmployeeController extends Controller
         $employee->emergency_contact_person = $emergency_contact_person;
         $employee->emergency_contact_no     = $emergency_contact_no;
         $employee->created_by               = $user_id;
+
+        if (!empty($portal_pin)) {
+            $employee->portal_pin           = Hash::make($portal_pin);
+        }
         
         $employee->save();
 
@@ -609,6 +627,7 @@ class EmployeeController extends Controller
         $department_id                  = $request->input('department_id') ?: null;
         $position_id                    = $request->input('position_id');
         $supervisor_employee_id         = $request->input('supervisor_employee_id') ?: null;
+        $portal_pin                     = $request->input('portal_pin');
         $yearly_leave_credits           = $request->input('yearly_leave_credits');
         $sss                            = $request->input('sss');
         $philhealth                     = $request->input('philhealth');
@@ -696,6 +715,12 @@ class EmployeeController extends Controller
         $employee->emergency_contact_person = $emergency_contact_person;
         $employee->emergency_contact_no     = $emergency_contact_no;
         $employee->updated_by               = $user_id;
+
+        if ($request->filled('portal_pin')) {
+            $employee->portal_pin           = Hash::make($portal_pin);
+        } elseif ($request->boolean('clear_portal_pin')) {
+            $employee->portal_pin           = null;
+        }
         
         $employee->save();
 

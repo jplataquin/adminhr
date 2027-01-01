@@ -32,10 +32,13 @@ function createPortalEmployee(array $attributes = []): Employee {
     $employee->department_id = array_key_exists('department_id', $attributes) ? $attributes['department_id'] : $department->id;
     $employee->employment_status = $attributes['employment_status'] ?? 'REGU';
     $employee->duty_status = 'ONDU';
-    $employee->email = $attributes['email'] ?? 'jane.doe@example.com';
+    $employee->email = array_key_exists('email', $attributes) ? $attributes['email'] : 'jane.doe@example.com';
     $employee->employment_start_date = '2023-01-01';
     $employee->created_by = $creator->id;
     $employee->supervisor_employee_id = $attributes['supervisor_employee_id'] ?? null;
+    if (!empty($attributes['portal_pin'])) {
+        $employee->portal_pin = \Illuminate\Support\Facades\Hash::make($attributes['portal_pin']);
+    }
     $employee->save();
 
     return $employee;
@@ -350,4 +353,77 @@ it('allows admin to set supervisor when creating and updating a division', funct
 
     $updateResponse->assertRedirect(route('admin.divisions.index'));
     expect($division->fresh()->supervisor_employee_id)->toBeNull();
+});
+
+it('logs in an employee via employee ID and valid PIN without needing email', function () {
+    $employee = createPortalEmployee([
+        'firstname' => 'Field',
+        'lastname' => 'Worker',
+        'email' => null, // No email
+        'portal_pin' => '1234',
+        'employment_status' => 'REGU',
+    ]);
+
+    $response = $this->post(route('portal.login.pin'), [
+        'employee_id' => $employee->id,
+        'pin' => '1234',
+    ]);
+
+    $response->assertRedirect(route('portal.dashboard'));
+    expect(Auth::guard('employee')->check())->toBeTrue();
+    expect(Auth::guard('employee')->id())->toBe($employee->id);
+});
+
+it('denies login via employee ID with incorrect PIN', function () {
+    $employee = createPortalEmployee([
+        'firstname' => 'Field',
+        'lastname' => 'Worker',
+        'email' => null,
+        'portal_pin' => '1234',
+        'employment_status' => 'REGU',
+    ]);
+
+    $response = $this->from(route('portal.login'))->post(route('portal.login.pin'), [
+        'employee_id' => $employee->id,
+        'pin' => '9999', // Wrong PIN
+    ]);
+
+    $response->assertSessionHasErrors('pin');
+    expect(Auth::guard('employee')->check())->toBeFalse();
+});
+
+it('denies login via employee ID when employment status is inactive', function () {
+    $employee = createPortalEmployee([
+        'firstname' => 'Terminated',
+        'lastname' => 'Worker',
+        'email' => null,
+        'portal_pin' => '1234',
+        'employment_status' => 'TRMN',
+    ]);
+
+    $response = $this->from(route('portal.login'))->post(route('portal.login.pin'), [
+        'employee_id' => $employee->id,
+        'pin' => '1234',
+    ]);
+
+    $response->assertSessionHasErrors('employee_id');
+    expect(Auth::guard('employee')->check())->toBeFalse();
+});
+
+it('denies login via employee ID when employee has no PIN set', function () {
+    $employee = createPortalEmployee([
+        'firstname' => 'NoPin',
+        'lastname' => 'Worker',
+        'email' => null,
+        'portal_pin' => null,
+        'employment_status' => 'REGU',
+    ]);
+
+    $response = $this->from(route('portal.login'))->post(route('portal.login.pin'), [
+        'employee_id' => $employee->id,
+        'pin' => '1234',
+    ]);
+
+    $response->assertSessionHasErrors('pin');
+    expect(Auth::guard('employee')->check())->toBeFalse();
 });

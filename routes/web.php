@@ -320,6 +320,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 Route::prefix('portal')->name('portal.')->group(function () {
     Route::get('/login', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'sendMagicLink'])->name('login.send');
+    Route::post('/login/pin', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'loginWithPin'])->name('login.pin');
     Route::get('/verify/{id}/{hash}', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'verify'])->name('verify');
 });
 

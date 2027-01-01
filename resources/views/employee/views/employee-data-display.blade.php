@@ -115,6 +115,18 @@
                     <div class="col-md-6">
                         <x-text-input label="Mobile No." id="mobile_no" value="{{$employee->mobile_no}}" data-value="{{$employee->mobile_no}}" disabled="true" class="editable"></x-text-input>
                     </div>
+                    <div class="col-md-6">
+                        <label for="portal_pin" class="form-label d-flex justify-content-between align-items-center">
+                            <span>Portal PIN</span>
+                            @if(!empty($employee->portal_pin))
+                                <span class="badge bg-success small"><i class="bi bi-shield-check me-1"></i>PIN Configured</span>
+                            @else
+                                <span class="badge bg-secondary small">No PIN Set</span>
+                            @endif
+                        </label>
+                        <input type="password" id="portal_pin" class="form-control editable" disabled placeholder="Enter new 4-6 digit PIN to set/change" maxlength="12">
+                        <div class="form-text small text-secondary">Used by employees without email to log in at /portal/login.</div>
+                    </div>
 
                     <div class="col-md-6">
                         <x-select-input label="Educational Attainment" id="educational_attainment" data-value="{{$employee->educational_attainment}}" disabled="true" class="editable">
@@ -329,6 +341,7 @@
                     suffix                   : suffix.value,
                     email                    : email.value,
                     mobile_no                : mobile_no.value,
+                    portal_pin               : portal_pin.value,
                     educational_attainment   : educational_attainment.value,
                     school_university        : school_university.value,
                     degree                   : degree.value,

@@ -1546,6 +1546,66 @@ it('rejects employee update when assigning self as supervisor', function () {
     expect($response->json('data.supervisor_employee_id'))->not->toBeEmpty();
 });
 
+it('can create and update an employee with portal_pin', function () {
+    $division = Division::first();
+    $department = Department::first();
+    $position = Position::first();
+
+    $photoName = 'emp_pin.jpg';
+    Storage::disk('local')->put('temp_uploads/' . $photoName, 'dummy image content');
+
+    // 1. Create employee with portal_pin
+    $response = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => $photoName,
+        'firstname' => 'Pin',
+        'lastname' => 'Worker',
+        'birthdate' => '1993-03-03',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 St',
+        'permanent_address' => '123 St',
+        'educational_attainment' => 'BD',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'portal_pin' => '5678',
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-01-01',
+    ]);
+
+    $response->assertOk()->assertJson(['status' => 1]);
+    $employee = Employee::where('firstname', 'Pin')->first();
+    expect($employee)->not->toBeNull();
+    expect($employee->verifyPin('5678'))->toBeTrue();
+    expect($employee->verifyPin('0000'))->toBeFalse();
+
+    // 2. Update employee to change portal_pin
+    $updateResponse = $this->actingAs($this->user)->postJson('/api/employee/update', [
+        'id' => $employee->id,
+        'photo' => $employee->photo,
+        'firstname' => $employee->firstname,
+        'lastname' => $employee->lastname,
+        'birthdate' => $employee->birthdate,
+        'gender' => $employee->gender,
+        'marital_status' => $employee->marital_status,
+        'current_address' => $employee->current_address,
+        'permanent_address' => $employee->permanent_address,
+        'educational_attainment' => $employee->educational_attainment,
+        'division_id' => $employee->division_id,
+        'department_id' => $employee->department_id,
+        'position_id' => $employee->position_id,
+        'portal_pin' => '9999',
+        'employment_status' => $employee->employment_status,
+        'duty_status' => $employee->duty_status,
+        'employment_start_date' => $employee->employment_start_date,
+    ]);
+
+    $updateResponse->assertOk()->assertJson(['status' => 1]);
+    expect($employee->fresh()->verifyPin('9999'))->toBeTrue();
+    expect($employee->fresh()->verifyPin('5678'))->toBeFalse();
+});
+
 
 
 
