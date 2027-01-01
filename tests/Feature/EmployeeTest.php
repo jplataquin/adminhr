@@ -1640,6 +1640,65 @@ it('rejects employee create or update when portal_pin is not 6 digits', function
     expect($response->json('data.portal_pin'))->not->toBeEmpty();
 });
 
+it('displays approved payroll entries in the payslip tab on employee record', function () {
+    $employee = createTestEmployee($this->user);
+
+    // Create an approved payroll record and entry
+    $approvedRecord = \App\Models\PayrollRecord::create([
+        'date_from' => '2026-05-01',
+        'date_to' => '2026-05-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => \App\Models\PayrollRecord::STATUS_APPROVED,
+    ]);
+
+    $approvedEntry = \App\Models\PayrollEntry::create([
+        'payroll_record_id' => $approvedRecord->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => 25000,
+        'gross_allowance' => 2000,
+        'days' => 13,
+        'net_basic' => 25000,
+        'net_allowance' => 2000,
+    ]);
+
+    // Create a draft payroll record and entry (should not be in payslips list)
+    $draftRecord = \App\Models\PayrollRecord::create([
+        'date_from' => '2026-05-16',
+        'date_to' => '2026-05-31',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => \App\Models\PayrollRecord::STATUS_DRAFT,
+    ]);
+
+    $draftEntry = \App\Models\PayrollEntry::create([
+        'payroll_record_id' => $draftRecord->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => 25000,
+        'gross_allowance' => 2000,
+        'days' => 13,
+        'net_basic' => 25000,
+        'net_allowance' => 2000,
+    ]);
+
+    $response = $this->actingAs($this->user)->get("/employee/{$employee->id}");
+    $response->assertOk();
+
+    // Check tab presence
+    $response->assertSee('tab-id="payslip"', false);
+    $response->assertSee('Payslip');
+
+    // Check approved entry is rendered
+    $response->assertSee('May 01, 2026 - May 15, 2026');
+    $response->assertSee("Record #{$approvedRecord->id}");
+    $response->assertSee('₱ 27,000.00'); // Gross pay: 25000 + 2000
+
+    // Check draft entry is NOT rendered in the payslip table
+    $response->assertDontSee("Record #{$draftRecord->id}");
+    $response->assertDontSee('May 16, 2026 - May 31, 2026');
+});
+
+
 
 
 

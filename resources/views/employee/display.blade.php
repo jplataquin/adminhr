@@ -9,7 +9,7 @@
 
         @php
             $currentTab = $active_tab ?? request('tab', 'data');
-            if (!in_array($currentTab, ['data', 'compensation', 'deductions', 'ledgers', 'options'])) {
+            if (!in_array($currentTab, ['data', 'compensation', 'deductions', 'ledgers', 'payslip', 'options'])) {
                 $currentTab = 'data';
             }
         @endphp
@@ -36,6 +36,14 @@
                             Ledgers
                             @if(isset($ledgers) && $ledgers->count() > 0)
                                 <span class="badge bg-secondary ms-1">{{ $ledgers->count() }}</span>
+                            @endif
+                        </c-tab>
+                    </li>
+                    <li class="nav-item">
+                        <c-tab tab-id="payslip" target="#employee_payslip_display_view" class="nav-link {{ $currentTab === 'payslip' ? 'active' : '' }}">
+                            Payslip
+                            @if(isset($payslips) && $payslips->count() > 0)
+                                <span class="badge bg-secondary ms-1">{{ $payslips->count() }}</span>
                             @endif
                         </c-tab>
                     </li>
@@ -505,6 +513,71 @@
             @endif
         </div>
 
+        <div class="tabs {{ $currentTab === 'payslip' ? '' : 'd-none' }} p-4" id="employee_payslip_display_view">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h5 class="mb-1">Employee Payslips</h5>
+                    <div class="text-muted small">View approved payroll records and issued payslips for this employee.</div>
+                </div>
+            </div>
+
+            @if(isset($payslips) && $payslips->count() > 0)
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-nowrap" id="employee-payslips-table" style="width: max-content; min-width: 100%;">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>Payroll Period</th>
+                                <th>Pay Type</th>
+                                <th class="text-end">Gross Pay</th>
+                                <th class="text-end">Deductions</th>
+                                <th class="text-end">Net Pay</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($payslips as $payslip)
+                                @php
+                                    $record = $payslip->payrollRecord;
+                                    $period = $record ? ($record->date_from->format('M d, Y') . ' - ' . $record->date_to->format('M d, Y')) : 'N/A';
+                                @endphp
+                                <tr>
+                                    <td>{{ $payslip->id }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ $period }}</div>
+                                        @if($record)
+                                            <div class="text-muted small">Record #{{ $record->id }}</div>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ $record->pay_type ?? 'Regular' }}</span>
+                                    </td>
+                                    <td class="text-end fw-semibold text-primary">₱ {{ number_format($payslip->gross_pay, 2) }}</td>
+                                    <td class="text-end text-danger">₱ {{ number_format($payslip->total_employee_deductions, 2) }}</td>
+                                    <td class="text-end fw-bold text-success">₱ {{ number_format($payslip->net_pay, 2) }}</td>
+                                    <td class="text-center">
+                                        @if($record)
+                                            <a href="{{ route('payroll.display', $record->id) }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-eye me-1"></i> View Payroll Record
+                                            </a>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="text-center py-5 text-muted" id="employee-payslips-empty">
+                    <i class="bi bi-receipt display-4 text-secondary mb-3 d-block"></i>
+                    <h5 class="fw-semibold">No Approved Payslips</h5>
+                    <p class="text-muted small">This employee does not have any approved payroll entries yet.</p>
+                </div>
+            @endif
+        </div>
+
         <div class="tabs {{ $currentTab === 'options' ? '' : 'd-none' }} p-4" id="employee_options_display_view">
             <div class="card bg-body-tertiary">
                 <div class="card-body">
@@ -543,6 +616,8 @@
                             'employee_deductions_display_view': 'employee_deductions_display_view',
                             'ledgers': 'employee_ledgers_display_view',
                             'employee_ledgers_display_view': 'employee_ledgers_display_view',
+                            'payslip': 'employee_payslip_display_view',
+                            'employee_payslip_display_view': 'employee_payslip_display_view',
                             'options': 'employee_options_display_view',
                             'employee_options_display_view': 'employee_options_display_view'
                         };

@@ -16,6 +16,8 @@ use App\Models\Ledger;
 use App\Models\LedgerAccount;
 use App\Models\DeductionType;
 use App\Models\EmployeeDeduction;
+use App\Models\PayrollEntry;
+use App\Models\PayrollRecord;
 use App\Rules\UploadExists;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
@@ -88,6 +90,15 @@ class EmployeeController extends Controller
             'compensations'              => $compensations,
             'deductions'                 => $deductions,
             'deductionTypes'             => $deductionTypes,
+            'payslips'                   => PayrollEntry::where('employee_id', $employee->id)
+                                                ->whereHas('payrollRecord', function ($q) {
+                                                    $q->where('status', PayrollRecord::STATUS_APPROVED);
+                                                })
+                                                ->with(['payrollRecord', 'deductions'])
+                                                ->get()
+                                                ->sortByDesc(function ($entry) {
+                                                    return $entry->payrollRecord?->date_from;
+                                                }),
             'active_tab'                 => request('tab', 'data'),
         ]);
     }
