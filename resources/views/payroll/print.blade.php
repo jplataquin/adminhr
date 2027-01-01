@@ -342,17 +342,7 @@
             }
         @endphp
 
-        @foreach($entriesDivisionGroups as $divisionName => $departments)
-            <div class="division-title">
-                DIVISION: {{ strtoupper($divisionName) }}
-            </div>
-
-            @foreach($departments as $deptName => $deptEntries)
-                <div class="department-title">
-                    DEPARTMENT: {{ strtoupper($deptName) }} ({{ count($deptEntries) }} {{ count($deptEntries) === 1 ? 'Entry' : 'Entries' }})
-                </div>
-
-                <table>
+        <table>
                     <thead>
                         <tr>
                             <th style="width: 25px;">#</th>
@@ -379,8 +369,24 @@
                             <th class="text-end">Net Pay</th>
                         </tr>
                     </thead>
+            @foreach($entriesDivisionGroups as $divisionName => $departments)
+                <tbody>
+                    <tr class="division-row">
+                        <td colspan="100%" style="font-weight: bold; background-color: #f8f9fa;">
+                            DIVISION: {{ strtoupper($divisionName) }}
+                        </td>
+                    </tr>
+                </tbody>
+                @foreach($departments as $deptName => $deptEntries)
                     <tbody>
-                        @foreach($deptEntries as $index => $entry)
+                        <tr class="department-row">
+                            <td colspan="100%" style="font-weight: bold; background-color: #f1f3f5; padding-left: 20px;">
+                                DEPARTMENT: {{ strtoupper($deptName) }} ({{ count($deptEntries) }} {{ count($deptEntries) === 1 ? 'Entry' : 'Entries' }})
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tbody>
+@foreach($deptEntries as $index => $entry)
                             <tr>
                                 <td class="text-center">{{ $index + 1 }}</td>
                                 <td class="text-nowrap text-start">{{ $entry->employee->full_name ?? 'Employee #' . $entry->employee_id }}</td>
@@ -418,17 +424,8 @@
                                 <td class="text-end font-mono fw-bold">{{ number_format((float) $entry->net_pay, 2) }}</td>
                             </tr>
                         @endforeach
-                    </tbody>
-                    @php
-                        $deptGrossBasic = collect($deptEntries)->sum('gross_basic');
-                        $deptGrossAllowance = collect($deptEntries)->sum('gross_allowance');
-                        $deptNetBasic = collect($deptEntries)->sum('net_basic');
-                        $deptNetOvertime = collect($deptEntries)->sum('net_overtime');
-                        $deptNetAllowance = collect($deptEntries)->sum('net_allowance');
-                        $deptGrossPay = collect($deptEntries)->sum(fn($e) => $e->gross_pay);
-                        $deptNetPay = collect($deptEntries)->sum(fn($e) => $e->net_pay);
-                    @endphp
-                    <tfoot>
+                    
+
                         <tr>
                             <td colspan="2" class="text-start">SUB TOTAL</td>
                             <td class="text-end font-mono">{{ number_format($deptGrossBasic, 2) }}</td>
@@ -467,10 +464,11 @@
                             @endforeach
                             <td class="text-end font-mono">{{ number_format($deptNetPay, 2) }}</td>
                         </tr>
-                    </tfoot>
-                </table>
+                    
+                    </tbody>
+                @endforeach
             @endforeach
-        @endforeach
+                </table>
 
         {{-- Grand Total Summary Card --}}
         @php
@@ -579,33 +577,8 @@
                 <p>There are no active eligible employees matching this payroll's filters.</p>
             </div>
         @else
-            @foreach($divisionGroups as $divisionName => $departments)
-                <div class="division-title">
-                    DIVISION: {{ strtoupper($divisionName) }}
-                </div>
-
-                @foreach($departments as $deptName => $deptEmployees)
-                    <div class="department-title">
-                        DEPARTMENT: {{ strtoupper($deptName) }} ({{ count($deptEmployees) }} {{ count($deptEmployees) === 1 ? 'Employee' : 'Employees' }})
-                    </div>
-
-                    @php
-                        $deptDraftBasic = 0.0;
-                        $deptDraftAllowance = 0.0;
-                        $deptDraftHalfBasic = 0.0;
-                        $deptDraftHalfAllowance = 0.0;
-                        $deptDraftNetBasic = 0.0;
-                        $deptDraftNetAllowance = 0.0;
-                        $deptDraftGrossPay = 0.0;
-                        $deptDraftNetPay = 0.0;
-                        $deptDraftDeductions = [];
-                        foreach ($activeDeductionTypes as $dt) {
-                            $deptDraftDeductions[$dt->id] = ['ee' => 0.0, 'er' => 0.0];
-                        }
-                    @endphp
-
-                    <table>
-                        <thead>
+            <table>
+                    <thead>
                             <tr>
                                 <th style="width: 25px;">#</th>
                                 <th class="text-start">Employee Name</th>
@@ -636,8 +609,24 @@
                                 <th class="text-end">Est. Net Pay</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            @foreach($deptEmployees as $index => $emp)
+            @foreach($divisionGroups as $divisionName => $departments)
+                <tbody>
+                    <tr class="division-row">
+                        <td colspan="100%" style="font-weight: bold; background-color: #f8f9fa;">
+                            DIVISION: {{ strtoupper($divisionName) }}
+                        </td>
+                    </tr>
+                </tbody>
+                @foreach($departments as $deptName => $deptEmployees)
+                    <tbody>
+                        <tr class="department-row">
+                            <td colspan="100%" style="font-weight: bold; background-color: #f1f3f5; padding-left: 20px;">
+                                DEPARTMENT: {{ strtoupper($deptName) }} ({{ count($deptEmployees) }} {{ count($deptEmployees) === 1 ? 'Employee' : 'Employees' }})
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tbody>
+@foreach($deptEmployees as $index => $emp)
                                 @php
                                     $basic = (float) ($emp->activeCompensation?->basic ?? 0);
                                     $allowance = (float) ($emp->activeCompensation?->allowance ?? 0);
@@ -727,8 +716,8 @@
                                     <td class="text-end font-mono fw-bold">{{ number_format($estNetPay, 2) }}</td>
                                 </tr>
                             @endforeach
-                        </tbody>
-                        <tfoot>
+                        
+
                             <tr>
                                 <td colspan="4" class="text-start">SUB TOTAL</td>
                                 <td class="text-end font-mono">{{ number_format($deptDraftBasic, 2) }}</td>
@@ -759,10 +748,11 @@
                                 @endforeach
                                 <td class="text-end font-mono">{{ number_format($deptDraftNetPay, 2) }}</td>
                             </tr>
-                        </tfoot>
-                    </table>
+                        
+                    </tbody>
                 @endforeach
             @endforeach
+                </table>
 
             {{-- Draft Grand Total Summary Card --}}
             <div class="grand-total-card">

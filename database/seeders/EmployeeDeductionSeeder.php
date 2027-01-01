@@ -27,27 +27,74 @@ class EmployeeDeductionSeeder extends Seeder
                 'name' => 'SSS Contribution',
                 'type' => DeductionType::TYPE_STATUTORY,
                 'priority' => 1,
-                'employee_formula' => 'Basic * 0.045',
-                'employer_formula' => 'Basic * 0.095',
+                'employee_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                    . "// Map salary to 2025 MSC brackets (₱5,000 min, ₱35,000 max in ₱500 steps)\n"
+                    . "let msc = Math.min(35000, Math.max(5000, Math.round(salary / 500) * 500));\n\n"
+                    . "// Compute 5% employee monthly share (covers Regular SSS + WISP)\n"
+                    . "let eeMonthly = msc * 0.05;\n\n"
+                    . "// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\n"
+                    . "CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly;",
+                'employer_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                    . "// Map salary to 2025 MSC brackets (₱5,000 min, ₱35,000 max in ₱500 steps)\n"
+                    . "let msc = Math.min(35000, Math.max(5000, Math.round(salary / 500) * 500));\n\n"
+                    . "// Determine EC (Employees' Compensation): ₱10 if MSC < ₱15,000; ₱30 if MSC >= ₱15,000\n"
+                    . "let ec = msc >= 15000 ? 30 : 10;\n\n"
+                    . "// Compute 10% employer share (covers Regular SSS + WISP) and add EC premium\n"
+                    . "let erMonthly = (msc * 0.10) + ec;\n\n"
+                    . "// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\n"
+                    . "CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly;",
                 'description' => 'Social Security System statutory contribution',
+                'disable_employer_share' => false,
                 'is_active' => true,
             ],
             [
                 'name' => 'PhilHealth',
                 'type' => DeductionType::TYPE_STATUTORY,
                 'priority' => 2,
-                'employee_formula' => 'Basic * 0.025',
-                'employer_formula' => 'Basic * 0.025',
+                'employee_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                    . "// Bound salary to PhilHealth statutory floor (₱10,000) and ceiling (₱100,000)\n"
+                    . "let base = Math.min(100000, Math.max(10000, salary));\n\n"
+                    . "// Compute 2.5% employee monthly share\n"
+                    . "let eeMonthly = base * 0.025;\n\n"
+                    . "// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\n"
+                    . "CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly;",
+                'employer_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                    . "// Bound salary to PhilHealth statutory floor (₱10,000) and ceiling (₱100,000)\n"
+                    . "let base = Math.min(100000, Math.max(10000, salary));\n\n"
+                    . "// Compute 2.5% employer counterpart monthly share\n"
+                    . "let erMonthly = base * 0.025;\n\n"
+                    . "// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\n"
+                    . "CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly;",
                 'description' => 'PhilHealth national health insurance contribution',
+                'disable_employer_share' => false,
                 'is_active' => true,
             ],
             [
                 'name' => 'Pag-IBIG Contribution',
                 'type' => DeductionType::TYPE_STATUTORY,
                 'priority' => 3,
-                'employee_formula' => '200',
-                'employer_formula' => '200',
+                'employee_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                    . "// Cap salary basis to Pag-IBIG maximum compensation ceiling of ₱10,000\n"
+                    . "let base = Math.min(10000, salary);\n\n"
+                    . "// Employee rate: 1% if income <= ₱1,500, or 2% if income > ₱1,500 (max ₱200/mo)\n"
+                    . "let eeMonthly = base <= 1500 ? (base * 0.01) : (base * 0.02);\n\n"
+                    . "// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\n"
+                    . "CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly;",
+                'employer_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                    . "// Cap salary basis to Pag-IBIG maximum compensation ceiling of ₱10,000\n"
+                    . "let base = Math.min(10000, salary);\n\n"
+                    . "// Employer counterpart rate is fixed at 2% of the salary basis (max ₱200/mo)\n"
+                    . "let erMonthly = base * 0.02;\n\n"
+                    . "// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\n"
+                    . "CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly;",
                 'description' => 'Home Development Mutual Fund contribution',
+                'disable_employer_share' => false,
                 'is_active' => true,
             ],
             [
@@ -88,7 +135,7 @@ class EmployeeDeductionSeeder extends Seeder
         ];
 
         foreach ($standardTypes as $typeData) {
-            DeductionType::firstOrCreate(
+            DeductionType::updateOrCreate(
                 ['name' => $typeData['name']],
                 $typeData
             );
