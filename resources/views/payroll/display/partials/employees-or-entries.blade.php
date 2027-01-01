@@ -284,6 +284,15 @@
                                                 </tr>
                                             @endforeach
                                         
+                                        @php
+                                            $deptGrossBasic = collect($deptEntries)->sum('gross_basic');
+                                            $deptGrossAllowance = collect($deptEntries)->sum('gross_allowance');
+                                            $deptNetBasic = collect($deptEntries)->sum('net_basic');
+                                            $deptNetOvertime = collect($deptEntries)->sum('net_overtime');
+                                            $deptNetAllowance = collect($deptEntries)->sum('net_allowance');
+                                            $deptGrossPay = collect($deptEntries)->sum(fn($e) => $e->gross_pay);
+                                            $deptNetPay = collect($deptEntries)->sum(fn($e) => $e->net_pay);
+                                        @endphp
 
                                             <tr class="fw-bold bg-body-tertiary department-subtotal">
                                                 <td class="sticky-entries-num"></td>
@@ -516,6 +525,86 @@
                                                 @include('payroll.display.partials.employee-row', ['emp' => $emp, 'index' => $index])
                                             @endforeach
                                         
+                                        @php
+                                            $deptTotalBasic = 0;
+                                            $deptTotalAllowance = 0;
+                                            $deptTotalHalfBasic = 0;
+                                            $deptTotalHalfAllowance = 0;
+                                            $deptTotalNetBasic = 0;
+                                            $deptTotalNetOvertime = 0;
+                                            $deptTotalNetAllowance = 0;
+                                            $deptTotalGrossPay = 0;
+                                            $deptTotalNetPay = 0;
+                                            $deptDeductionTotals = [];
+
+                                            foreach ($deptEmployees as $emp) {
+                                                $b = (float) ($emp->activeCompensation?->basic ?? 0);
+                                                $a = (float) ($emp->activeCompensation?->allowance ?? 0);
+                                                $hb = round($b / 2, 2);
+                                                $ha = round($a / 2, 2);
+                                                $deptTotalBasic += $b;
+                                                $deptTotalAllowance += $a;
+                                                $deptTotalHalfBasic += $hb;
+                                                $deptTotalHalfAllowance += $ha;
+
+                                                if ($isMonthly) {
+                                                    $dailyBasic = $workingDaysPerYear > 0 ? (($b * 12) / $workingDaysPerYear) : $b;
+                                                    $dailyAllowance = $workingDaysPerYear > 0 ? (($a * 12) / $workingDaysPerYear) : $a;
+                                                    if ($calcType === \App\Models\PayrollRecord::CALC_BIMONTHLY) {
+                                                        $nb = $hb;
+                                                        $no = 0.0;
+                                                        $na = $ha;
+                                                    } elseif ($calcType === \App\Models\PayrollRecord::CALC_MONTHLY) {
+                                                        $nb = $b;
+                                                        $no = 0.0;
+                                                        $na = $a;
+                                                    } else {
+                                                        $basisDays = max(0, (float) $calculatedRegularDays);
+                                                        $nb = round($dailyBasic * $basisDays, 2);
+                                                        $no = 0.0;
+                                                        $na = round($dailyAllowance * $basisDays, 2);
+                                                    }
+                                                } else {
+                                                    $nb = 0;
+                                                    $no = 0;
+                                                    $na = 0;
+                                                }
+
+                                                $gp = round($nb + $no + $na, 2);
+                                                $deptTotalNetBasic += $nb;
+                                                $deptTotalNetOvertime += $no;
+                                                $deptTotalNetAllowance += $na;
+                                                $deptTotalGrossPay += $gp;
+
+                                                $empTotalEeDed = 0;
+                                                foreach ($activeDeductionTypes as $dt) {
+                                                    $empDed = $emp->activeDeductions->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
+                                                    $eeAmt = 0;
+                                                    $erAmt = 0;
+                                                    if ($empDed) {
+                                                        if ($empDed->auto_calculate_employee_share && $empDed->deductionType) {
+                                                            $eeAmt = $empDed->deductionType->evaluateEmployeeFormula($b, $a, $emp->activeCompensation?->type ?? 'Monthly', null, $nb, $na);
+                                                        } else {
+                                                            $eeAmt = (float) $empDed->amount_employee;
+                                                        }
+
+                                                        if (!$dt->disable_employer_share) {
+                                                            if ($empDed->auto_calculate_employer_share && $empDed->deductionType) {
+                                                                $erAmt = $empDed->deductionType->evaluateEmployerFormula($b, $a, $emp->activeCompensation?->type ?? 'Monthly', null, $nb, $na);
+                                                            } else {
+                                                                $erAmt = (float) $empDed->amount_employer;
+                                                            }
+                                                        }
+                                                    }
+
+                                                    $empTotalEeDed += $eeAmt;
+                                                    $deptDeductionTotals[$dt->id]['ee'] = ($deptDeductionTotals[$dt->id]['ee'] ?? 0) + $eeAmt;
+                                                    $deptDeductionTotals[$dt->id]['er'] = ($deptDeductionTotals[$dt->id]['er'] ?? 0) + $erAmt;
+                                                }
+
+                                                $deptTotalNetPay += max(0, $gp - $empTotalEeDed);
+                                            }
+                                        @endphp
 
                                             <tr class="fw-bold bg-body-tertiary department-subtotal">
                                                 <td class="sticky-col-action"></td>
