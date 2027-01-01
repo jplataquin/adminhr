@@ -138,6 +138,7 @@ Route::middleware('auth')->group(function () {
             'pendingLedgerEntries' => \App\Models\LedgerEntry::whereIn('status', ['PEND', 'RDEL'])->count(),
             'pendingBulkLedgerEntries' => \App\Models\BulkLedgerEntry::where('status', 'PEND')->count(),
             'pendingEmployeeCompensations' => \App\Models\EmployeeCompensation::where('status', \App\Models\EmployeeCompensation::STATUS_PENDING)->count(),
+            'pendingEmployeeDeductions' => \App\Models\EmployeeDeduction::where('status', \App\Models\EmployeeDeduction::STATUS_PENDING)->count(),
         ]);
     })->middleware('permission:ledger.review|employees.review|alerts.review')->name('review');
 
@@ -160,10 +161,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/bulk-ledger-entry/{id}', [App\Http\Controllers\Review\BulkLedgerEntryController::class, 'display'])->name('review.bulk-ledger-entry');
         });
 
-        //Employee Compensations
+        //Employee Compensations & Deductions
         Route::middleware('permission:employees.review')->group(function () {
             Route::get('/employee-compensations', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'list'])->name('review.employee-compensations');
             Route::get('/employee-compensation/{id}', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'display'])->name('review.employee-compensation');
+            Route::get('/employee-deductions', [App\Http\Controllers\Review\EmployeeDeductionController::class, 'list'])->name('review.employee-deductions');
+            Route::get('/employee-deduction/{id}', [App\Http\Controllers\Review\EmployeeDeductionController::class, 'display'])->name('review.employee-deduction');
         });
     });
 });
