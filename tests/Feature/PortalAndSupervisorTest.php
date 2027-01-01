@@ -360,13 +360,13 @@ it('logs in an employee via employee ID and valid PIN without needing email', fu
         'firstname' => 'Field',
         'lastname' => 'Worker',
         'email' => null, // No email
-        'portal_pin' => '1234',
+        'portal_pin' => '123456',
         'employment_status' => 'REGU',
     ]);
 
     $response = $this->post(route('portal.login.pin'), [
         'employee_id' => $employee->id,
-        'pin' => '1234',
+        'pin' => '123456',
     ]);
 
     $response->assertRedirect(route('portal.dashboard'));
@@ -379,13 +379,13 @@ it('denies login via employee ID with incorrect PIN', function () {
         'firstname' => 'Field',
         'lastname' => 'Worker',
         'email' => null,
-        'portal_pin' => '1234',
+        'portal_pin' => '123456',
         'employment_status' => 'REGU',
     ]);
 
     $response = $this->from(route('portal.login'))->post(route('portal.login.pin'), [
         'employee_id' => $employee->id,
-        'pin' => '9999', // Wrong PIN
+        'pin' => '999999', // Wrong PIN
     ]);
 
     $response->assertSessionHasErrors('pin');
@@ -397,13 +397,13 @@ it('denies login via employee ID when employment status is inactive', function (
         'firstname' => 'Terminated',
         'lastname' => 'Worker',
         'email' => null,
-        'portal_pin' => '1234',
+        'portal_pin' => '123456',
         'employment_status' => 'TRMN',
     ]);
 
     $response = $this->from(route('portal.login'))->post(route('portal.login.pin'), [
         'employee_id' => $employee->id,
-        'pin' => '1234',
+        'pin' => '123456',
     ]);
 
     $response->assertSessionHasErrors('employee_id');
@@ -421,7 +421,25 @@ it('denies login via employee ID when employee has no PIN set', function () {
 
     $response = $this->from(route('portal.login'))->post(route('portal.login.pin'), [
         'employee_id' => $employee->id,
-        'pin' => '1234',
+        'pin' => '123456',
+    ]);
+
+    $response->assertSessionHasErrors('pin');
+    expect(Auth::guard('employee')->check())->toBeFalse();
+});
+
+it('rejects portal pin login when PIN is not 6 digits', function () {
+    $employee = createPortalEmployee([
+        'firstname' => 'ShortPin',
+        'lastname' => 'Worker',
+        'email' => null,
+        'portal_pin' => '123456',
+        'employment_status' => 'REGU',
+    ]);
+
+    $response = $this->from(route('portal.login'))->post(route('portal.login.pin'), [
+        'employee_id' => $employee->id,
+        'pin' => '12345', // 5 digits
     ]);
 
     $response->assertSessionHasErrors('pin');

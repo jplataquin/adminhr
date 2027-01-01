@@ -74,9 +74,9 @@
                                 <label for="pin" class="form-label">Portal PIN</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-key"></i></span>
-                                    <input type="password" name="pin" id="pin" class="form-control @error('pin') is-invalid @enderror" required placeholder="4 to 6-digit PIN" maxlength="12">
+                                    <input type="password" name="pin" id="pin" class="form-control @error('pin') is-invalid @enderror" required placeholder="6-digit PIN" maxlength="6" minlength="6" pattern="[0-9]{6}" inputmode="numeric">
                                 </div>
-                                <div class="form-text small text-secondary">Assigned by HR for employees without corporate email.</div>
+                                <div class="form-text small text-secondary">Mandatory 6-digit PIN assigned by HR.</div>
                             </div>
 
                             <div class="d-grid gap-2 mt-4">
