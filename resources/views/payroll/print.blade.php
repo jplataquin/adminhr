@@ -348,16 +348,17 @@
                             <th style="width: 25px;">#</th>
                             <th class="text-start">Employee Name</th>
                             <th class="text-end">Gross Basic</th>
-                            <th class="text-end">Gross Allow.</th>
+                            <th class="text-end">Gross Allowance</th>
                             @if($isBimonthly)
                                 <th class="text-end">Half-Basic</th>
-                                <th class="text-end">Half-Allow.</th>
+                                <th class="text-end">Half-Allowance</th>
                             @endif
                             <th class="text-center">{{ $daysColumnLabel }}</th>
                             <th class="text-end">Net Basic</th>
-                            <th class="text-end">Net OT</th>
-                            <th class="text-end">Net Allow.</th>
+                            <th class="text-end">Net Overtime</th>
+                            <th class="text-end">Net Allowance</th>
                             <th class="text-end">Gross Pay</th>
+                            <th class="text-end">Taxable Income</th>
                             @foreach($activeDeductionTypes as $dt)
                                 @if(!$dt->disable_employer_share)
                                     <th class="text-end">{{ $dt->name }} (EE)</th>
@@ -386,7 +387,7 @@
                         </tr>
                     </tbody>
                     <tbody>
-@foreach($deptEntries as $index => $entry)
+                        @foreach($deptEntries as $index => $entry)
                             <tr>
                                 <td class="text-center">{{ $index + 1 }}</td>
                                 <td class="text-nowrap text-start">{{ $entry->employee->full_name ?? 'Employee #' . $entry->employee_id }}</td>
@@ -401,6 +402,7 @@
                                 <td class="text-end font-mono">{{ number_format((float) ($entry->net_overtime ?? 0), 2) }}</td>
                                 <td class="text-end font-mono">{{ number_format((float) $entry->net_allowance, 2) }}</td>
                                 <td class="text-end font-mono fw-bold">{{ number_format((float) $entry->gross_pay, 2) }}</td>
+                                <td class="text-end font-mono">{{ number_format((float) $entry->taxable_income, 2) }}</td>
                                 @foreach($activeDeductionTypes as $dt)
                                     @php
                                         $ded = $entry->deductions->first(fn($d) => $d->employeeDeduction?->deduction_type_id == $dt->id || $d->employeeDeduction?->type === $dt->name);
@@ -453,6 +455,7 @@
                             <td class="text-end font-mono">{{ number_format($deptNetOvertime, 2) }}</td>
                             <td class="text-end font-mono">{{ number_format($deptNetAllowance, 2) }}</td>
                             <td class="text-end font-mono">{{ number_format($deptGrossPay, 2) }}</td>
+                            <td class="text-end font-mono">{{ number_format($deptTaxableIncome, 2) }}</td>
                             @foreach($activeDeductionTypes as $dt)
                                 @php
                                     $eeSum = 0;
@@ -488,6 +491,7 @@
             $overallNetOvertime = (float) $entries->sum('net_overtime');
             $overallNetAllowance = (float) $entries->sum('net_allowance');
             $overallGrossPay = (float) $entries->sum(fn($e) => $e->gross_pay);
+            $overallTaxableIncome = (float) $entries->sum('taxable_income');
             $overallNetPay = (float) $entries->sum(fn($e) => $e->net_pay);
         @endphp
 
@@ -497,15 +501,16 @@
                 <thead>
                     <tr>
                         <th class="text-end">Total Gross Basic</th>
-                        <th class="text-end">Total Gross Allow.</th>
+                        <th class="text-end">Total Gross Allowance</th>
                         @if($isBimonthly)
                             <th class="text-end">Total Half-Basic</th>
-                            <th class="text-end">Total Half-Allow.</th>
+                            <th class="text-end">Total Half-Allowance</th>
                         @endif
                         <th class="text-end">Total Net Basic</th>
-                        <th class="text-end">Total Net OT</th>
-                        <th class="text-end">Total Net Allow.</th>
+                        <th class="text-end">Total Net Overtime</th>
+                        <th class="text-end">Total Net Allowance</th>
                         <th class="text-end">Total Gross Pay</th>
+                        <th class="text-end">Total Taxable Income</th>
                         @foreach($activeDeductionTypes as $dt)
                             @if(!$dt->disable_employer_share)
                                 <th class="text-end">{{ $dt->name }} (EE)</th>
@@ -533,6 +538,7 @@
                         <td class="text-end font-mono">{{ number_format($overallNetOvertime, 2) }}</td>
                         <td class="text-end font-mono">{{ number_format($overallNetAllowance, 2) }}</td>
                         <td class="text-end font-mono">{{ number_format($overallGrossPay, 2) }}</td>
+                        <td class="text-end font-mono">{{ number_format($overallTaxableIncome, 2) }}</td>
                         @foreach($activeDeductionTypes as $dt)
                             @php
                                 $totalEe = 0;
@@ -572,8 +578,10 @@
             $totalDraftHalfBasic = 0.0;
             $totalDraftHalfAllowance = 0.0;
             $totalDraftNetBasic = 0.0;
+            $totalDraftNetOvertime = 0.0;
             $totalDraftNetAllowance = 0.0;
             $totalDraftGrossPay = 0.0;
+            $totalDraftTaxableIncome = 0.0;
             $totalDraftNetPay = 0.0;
             $totalDraftDeductions = [];
             foreach ($activeDeductionTypes as $dt) {
@@ -593,21 +601,23 @@
                                 <th style="width: 25px;">#</th>
                                 <th class="text-start">Employee Name</th>
                                 <th class="text-start">Position</th>
-                                <th class="text-center">Status</th>
+                                <th class="text-center">Employment Status</th>
                                 <th class="text-end">Basic Pay</th>
                                 <th class="text-end">Allowance</th>
                                 @if($isBimonthly)
                                     <th class="text-end">Half-Basic</th>
-                                    <th class="text-end">Half-Allow.</th>
+                                    <th class="text-end">Half-Allowance</th>
                                 @endif
-                                @if($isMonthly && $calcType === \App\Models\PayrollRecord::CALC_PRO_RATA)
-                                    <th class="text-center">Reg Days</th>
+                                @if(!$isMonthly || $calcType === \App\Models\PayrollRecord::CALC_PRO_RATA)
+                                    <th class="text-center">Regular Days</th>
                                 @endif
-                                @if($isMonthly)
-                                    <th class="text-end">Net Basic</th>
-                                    <th class="text-end">Net Allow.</th>
-                                @endif
+                                <th class="text-center">Overtime Days</th>
+                                <th class="text-center">{{ $daysColumnLabel }}</th>
+                                <th class="text-end">Net Basic</th>
+                                <th class="text-end">Net Overtime</th>
+                                <th class="text-end">Net Allowance</th>
                                 <th class="text-end">Gross Pay</th>
+                                <th class="text-end">Taxable Income</th>
                                 @foreach($activeDeductionTypes as $dt)
                                     @if(!$dt->disable_employer_share)
                                         <th class="text-end">{{ $dt->name }} (EE)</th>
@@ -616,7 +626,7 @@
                                         <th class="text-end">{{ $dt->name }}</th>
                                     @endif
                                 @endforeach
-                                <th class="text-end">Est. Net Pay</th>
+                                <th class="text-end">Net Pay</th>
                             </tr>
                         </thead>
             @foreach($divisionGroups as $divisionName => $departments)
@@ -711,8 +721,10 @@
                                     $totalDraftHalfBasic += $hb;
                                     $totalDraftHalfAllowance += $ha;
                                     $totalDraftNetBasic += $netBasic;
+                                    $totalDraftNetOvertime += 0.0;
                                     $totalDraftNetAllowance += $netAllowance;
                                     $totalDraftGrossPay += $grossPay;
+                                    $totalDraftTaxableIncome += $taxableIncome;
                                 @endphp
                                 <tr>
                                     <td class="text-center">{{ $index + 1 }}</td>
@@ -725,19 +737,36 @@
                                         <td class="text-end font-mono">{{ number_format($hb, 2) }}</td>
                                         <td class="text-end font-mono">{{ number_format($ha, 2) }}</td>
                                     @endif
-                                    @if($isMonthly && $calcType === \App\Models\PayrollRecord::CALC_PRO_RATA)
+                                    @if(!$isMonthly || $calcType === \App\Models\PayrollRecord::CALC_PRO_RATA)
                                         <td class="text-center font-mono">{{ $calculatedRegularDays }}</td>
                                     @endif
-                                    @if($isMonthly)
-                                        <td class="text-end font-mono">{{ number_format($netBasic, 2) }}</td>
-                                        <td class="text-end font-mono">{{ number_format($netAllowance, 2) }}</td>
-                                    @endif
+                                    <td class="text-center font-mono">0</td>
+                                    <td class="text-center font-mono">0</td>
+                                    <td class="text-end font-mono">{{ number_format($netBasic, 2) }}</td>
+                                    <td class="text-end font-mono">{{ number_format(0, 2) }}</td>
+                                    <td class="text-end font-mono">{{ number_format($netAllowance, 2) }}</td>
                                     <td class="text-end font-mono fw-bold">{{ number_format($grossPay, 2) }}</td>
+                                    <td class="text-end font-mono">{{ number_format($taxableIncome, 2) }}</td>
                                     @foreach($activeDeductionTypes as $dt)
                                         @php
                                             $empDed = $emp->activeDeductions->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
-                                            $eeAmt = (float) ($empDed?->amount ?? 0);
-                                            $erAmt = (float) ($empDed?->amount_employer ?? 0);
+                                            $eeAmt = 0.0;
+                                            $erAmt = 0.0;
+                                            if ($empDed) {
+                                                if ($empDed->auto_calculate_employee_share && $empDed->deductionType) {
+                                                    $eeAmt = (float) $empDed->deductionType->evaluateEmployeeFormula($basic, $allowance, $emp->activeCompensation?->type ?? 'Monthly', null, $netBasic, $netAllowance, $calcType, $taxableIncome);
+                                                } else {
+                                                    $eeAmt = (float) ($empDed->amount_employee ?? $empDed->amount ?? 0);
+                                                }
+
+                                                if (!$dt->disable_employer_share) {
+                                                    if ($empDed->auto_calculate_employer_share && $empDed->deductionType) {
+                                                        $erAmt = (float) $empDed->deductionType->evaluateEmployerFormula($basic, $allowance, $emp->activeCompensation?->type ?? 'Monthly', null, $netBasic, $netAllowance, $calcType, $taxableIncome);
+                                                    } else {
+                                                        $erAmt = (float) $empDed->amount_employer;
+                                                    }
+                                                }
+                                            }
                                             $empEeDeductions += $eeAmt;
                                             $deptDraftDeductions[$dt->id]['ee'] += $eeAmt;
                                             $deptDraftDeductions[$dt->id]['er'] += $erAmt;
@@ -769,14 +798,16 @@
                                     <td class="text-end font-mono">{{ number_format($deptDraftHalfBasic, 2) }}</td>
                                     <td class="text-end font-mono">{{ number_format($deptDraftHalfAllowance, 2) }}</td>
                                 @endif
-                                @if($isMonthly && $calcType === \App\Models\PayrollRecord::CALC_PRO_RATA)
-                                    <td class="text-center">-</td>
+                                @if(!$isMonthly || $calcType === \App\Models\PayrollRecord::CALC_PRO_RATA)
+                                    <td class="text-center font-mono">-</td>
                                 @endif
-                                @if($isMonthly)
-                                    <td class="text-end font-mono">{{ number_format($deptDraftNetBasic, 2) }}</td>
-                                    <td class="text-end font-mono">{{ number_format($deptDraftNetAllowance, 2) }}</td>
-                                @endif
+                                <td class="text-center font-mono">-</td>
+                                <td class="text-center font-mono">-</td>
+                                <td class="text-end font-mono">{{ number_format($deptDraftNetBasic, 2) }}</td>
+                                <td class="text-end font-mono">{{ number_format($deptDraftNetOvertime, 2) }}</td>
+                                <td class="text-end font-mono">{{ number_format($deptDraftNetAllowance, 2) }}</td>
                                 <td class="text-end font-mono">{{ number_format($deptDraftGrossPay, 2) }}</td>
+                                <td class="text-end font-mono">{{ number_format($deptDraftTaxableIncome, 2) }}</td>
                                 @foreach($activeDeductionTypes as $dt)
                                     @php
                                         $eeSum = $deptDraftDeductions[$dt->id]['ee'];
@@ -807,13 +838,13 @@
                             <th class="text-end">Total Allowance</th>
                             @if($isBimonthly)
                                 <th class="text-end">Total Half-Basic</th>
-                                <th class="text-end">Total Half-Allow.</th>
+                                <th class="text-end">Total Half-Allowance</th>
                             @endif
-                            @if($isMonthly)
-                                <th class="text-end">Total Net Basic</th>
-                                <th class="text-end">Total Net Allow.</th>
-                            @endif
+                            <th class="text-end">Total Net Basic</th>
+                            <th class="text-end">Total Net Overtime</th>
+                            <th class="text-end">Total Net Allowance</th>
                             <th class="text-end">Total Gross Pay</th>
+                            <th class="text-end">Total Taxable Income</th>
                             @foreach($activeDeductionTypes as $dt)
                                 @if(!$dt->disable_employer_share)
                                     <th class="text-end">{{ $dt->name }} (EE)</th>
@@ -822,7 +853,7 @@
                                     <th class="text-end">{{ $dt->name }}</th>
                                 @endif
                             @endforeach
-                            <th class="text-end">Total Est. Net Pay</th>
+                            <th class="text-end">Total Net Pay</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -833,11 +864,11 @@
                                 <td class="text-end font-mono">{{ number_format($totalDraftHalfBasic, 2) }}</td>
                                 <td class="text-end font-mono">{{ number_format($totalDraftHalfAllowance, 2) }}</td>
                             @endif
-                            @if($isMonthly)
-                                <td class="text-end font-mono">{{ number_format($totalDraftNetBasic, 2) }}</td>
-                                <td class="text-end font-mono">{{ number_format($totalDraftNetAllowance, 2) }}</td>
-                            @endif
+                            <td class="text-end font-mono">{{ number_format($totalDraftNetBasic, 2) }}</td>
+                            <td class="text-end font-mono">{{ number_format($totalDraftNetOvertime, 2) }}</td>
+                            <td class="text-end font-mono">{{ number_format($totalDraftNetAllowance, 2) }}</td>
                             <td class="text-end font-mono">{{ number_format($totalDraftGrossPay, 2) }}</td>
+                            <td class="text-end font-mono">{{ number_format($totalDraftTaxableIncome, 2) }}</td>
                             @foreach($activeDeductionTypes as $dt)
                                 @php
                                     $totalEe = $totalDraftDeductions[$dt->id]['ee'];

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Review;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee;
 use App\Models\EmployeeDeduction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class EmployeeDeductionController extends Controller
 {
@@ -15,13 +17,19 @@ class EmployeeDeductionController extends Controller
         return view('review.employee_deduction.list');
     }
 
-    public function display($id)
+    public function display($employeeId)
     {
-        $id = (int) $id;
-        $deduction = EmployeeDeduction::with(['employee', 'creator', 'approver', 'rejecter', 'deductionType'])->findOrFail($id);
+        $employeeId = (int) $employeeId;
+        $employee = Employee::with(['department.division', 'position'])->findOrFail($employeeId);
+        
+        $pendingDeductions = EmployeeDeduction::with(['creator', 'deductionType'])
+            ->where('employee_id', $employeeId)
+            ->where('status', EmployeeDeduction::STATUS_PENDING)
+            ->get();
 
         return view('review.employee_deduction.display', [
-            'deduction' => $deduction,
+            'employee' => $employee,
+            'pendingDeductions' => $pendingDeductions,
         ]);
     }
 
@@ -30,21 +38,19 @@ class EmployeeDeductionController extends Controller
         $page = (int) $request->input('page', 1);
         $limit = (int) $request->input('limit', 10);
         $queryText = trim((string) $request->input('query', ''));
-        $status = $request->input('status', EmployeeDeduction::STATUS_PENDING);
-
-        $query = EmployeeDeduction::with(['employee', 'creator', 'deductionType']);
-
-        if ($status !== null && $status !== '') {
-            $query->where('status', $status);
-        }
+        
+        $query = Employee::whereHas('deductions', function ($q) {
+            $q->where('status', EmployeeDeduction::STATUS_PENDING);
+        })
+        ->withCount(['deductions as pending_count' => function ($q) {
+            $q->where('status', EmployeeDeduction::STATUS_PENDING);
+        }])
+        ->with(['department.division', 'position']);
 
         if ($queryText !== '') {
             $query->where(function ($q) use ($queryText) {
-                $q->whereHas('employee', function ($eq) use ($queryText) {
-                    $eq->where('firstname', 'like', "%{$queryText}%")
-                        ->orWhere('lastname', 'like', "%{$queryText}%");
-                })->orWhere('type', 'like', "%{$queryText}%")
-                  ->orWhere('description', 'like', "%{$queryText}%");
+                $q->where('firstname', 'like', "%{$queryText}%")
+                  ->orWhere('lastname', 'like', "%{$queryText}%");
             });
         }
 
@@ -66,67 +72,89 @@ class EmployeeDeductionController extends Controller
 
     public function _approve(Request $request)
     {
-        $id = (int) $request->input('id');
-        $deduction = EmployeeDeduction::find($id);
+        $employeeId = (int) $request->input('employee_id');
+        $deductions = EmployeeDeduction::where('employee_id', $employeeId)
+            ->where('status', EmployeeDeduction::STATUS_PENDING)
+            ->get();
 
-        if (!$deduction) {
-            return response()->json([
-                'status' => -2,
-                'message' => 'Record not found',
-                'data' => ['Deduction' => ['Record not found']],
-            ]);
-        }
-
-        if ($deduction->status !== EmployeeDeduction::STATUS_PENDING) {
+        if ($deductions->isEmpty()) {
             return response()->json([
                 'status' => 0,
-                'message' => 'Cannot approve deduction with status ' . $deduction->status,
+                'message' => 'No pending deductions found for this employee.',
                 'data' => [],
             ]);
         }
 
-        $deduction->status = EmployeeDeduction::STATUS_ACTIVE;
-        $deduction->approved_by = Auth::id();
-        $deduction->approved_at = Carbon::now();
-        $deduction->save();
+        DB::beginTransaction();
+        try {
+            $now = Carbon::now();
+            $userId = Auth::id();
 
-        return response()->json([
-            'status' => 1,
-            'message' => 'Deduction approved and activated successfully.',
-            'data' => $deduction->load(['employee', 'creator', 'approver', 'deductionType']),
-        ]);
+            foreach ($deductions as $deduction) {
+                $deduction->status = EmployeeDeduction::STATUS_ACTIVE;
+                $deduction->approved_by = $userId;
+                $deduction->approved_at = $now;
+                $deduction->save(); // This automatically triggers the saving hook to deactivate older records of the same type!
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'status' => 1,
+                'message' => count($deductions) . ' deduction(s) approved and activated successfully.',
+                'data' => [],
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'status' => -1,
+                'message' => 'An error occurred while approving deductions.',
+                'error' => $e->getMessage()
+            ]);
+        }
     }
 
     public function _reject(Request $request)
     {
-        $id = (int) $request->input('id');
-        $deduction = EmployeeDeduction::find($id);
+        $employeeId = (int) $request->input('employee_id');
+        $deductions = EmployeeDeduction::where('employee_id', $employeeId)
+            ->where('status', EmployeeDeduction::STATUS_PENDING)
+            ->get();
 
-        if (!$deduction) {
-            return response()->json([
-                'status' => -2,
-                'message' => 'Record not found',
-                'data' => ['Deduction' => ['Record not found']],
-            ]);
-        }
-
-        if ($deduction->status !== EmployeeDeduction::STATUS_PENDING) {
+        if ($deductions->isEmpty()) {
             return response()->json([
                 'status' => 0,
-                'message' => 'Cannot reject deduction with status ' . $deduction->status,
+                'message' => 'No pending deductions found for this employee.',
                 'data' => [],
             ]);
         }
 
-        $deduction->status = EmployeeDeduction::STATUS_REJECTED;
-        $deduction->rejected_by = Auth::id();
-        $deduction->rejected_at = Carbon::now();
-        $deduction->save();
+        DB::beginTransaction();
+        try {
+            $now = Carbon::now();
+            $userId = Auth::id();
 
-        return response()->json([
-            'status' => 1,
-            'message' => 'Deduction rejected successfully.',
-            'data' => $deduction->load(['employee', 'creator', 'rejecter', 'deductionType']),
-        ]);
+            foreach ($deductions as $deduction) {
+                $deduction->status = EmployeeDeduction::STATUS_REJECTED;
+                $deduction->rejected_by = $userId;
+                $deduction->rejected_at = $now;
+                $deduction->save();
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'status' => 1,
+                'message' => count($deductions) . ' deduction(s) rejected successfully.',
+                'data' => [],
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'status' => -1,
+                'message' => 'An error occurred while rejecting deductions.',
+                'error' => $e->getMessage()
+            ]);
+        }
     }
 }

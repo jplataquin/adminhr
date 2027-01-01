@@ -9,17 +9,8 @@
 
         <div class="card-body p-4">
             <div class="row g-3 mb-4">
-                <div class="col-md-8">
-                    <input type="text" id="search" class="form-control" placeholder="Search by employee name, deduction type, description...">
-                </div>
-                <div class="col-md-4">
-                    <select id="status_filter" class="form-select">
-                        <option value="Pending" selected>Pending Review (Pending)</option>
-                        <option value="Active">Active (Active)</option>
-                        <option value="Rejected">Rejected (Rejected)</option>
-                        <option value="Inactive">Inactive (Inactive)</option>
-                        <option value="">All Statuses</option>
-                    </select>
+                <div class="col-md-12">
+                    <input type="text" id="search" class="form-control" placeholder="Search by employee name...">
                 </div>
             </div>
 
@@ -27,21 +18,17 @@
                 <table class="table table-hover align-middle mb-0" id="review-deductions-table">
                     <thead class="table-dark">
                         <tr>
-                            <th>ID</th>
-                            <th>Employee</th>
-                            <th>Deduction Type</th>
-                            <th class="text-end">EE Share</th>
-                            <th class="text-end">ER Share</th>
-                            <th class="text-end">Total Amount</th>
-                            <th>Status</th>
-                            <th>Submitted By</th>
-                            <th>Date</th>
+                            <th>#</th>
+                            <th>Employee Name</th>
+                            <th>Position</th>
+                            <th>Department / Division</th>
+                            <th class="text-center">Pending Deductions</th>
                             <th class="text-center">Action</th>
                         </tr>
                     </thead>
                     <tbody id="list">
                         <tr>
-                            <td colspan="10" class="text-center text-muted py-4">Loading...</td>
+                            <td colspan="6" class="text-center text-muted py-4">Loading...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -64,24 +51,22 @@
 
         const listEl = document.getElementById('list');
         const searchInput = document.getElementById('search');
-        const statusFilter = document.getElementById('status_filter');
         const prevBtn = document.getElementById('prev-page');
         const nextBtn = document.getElementById('next-page');
         const paginationInfo = document.getElementById('pagination-info');
 
         function loadData() {
-            listEl.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">Loading...</td></tr>';
+            listEl.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Loading...</td></tr>';
 
             const params = new URLSearchParams({
                 page: currentPage,
                 limit: limit,
                 query: searchInput.value.trim(),
-                status: statusFilter.value,
             });
 
             $_GET('/api/review/employee-deductions?' + params.toString()).then(reply => {
                 if (reply.status <= 0) {
-                    listEl.innerHTML = '<tr><td colspan="10" class="text-center text-danger py-4">Failed to load data.</td></tr>';
+                    listEl.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4">Failed to load data.</td></tr>';
                     return;
                 }
 
@@ -89,14 +74,14 @@
                 totalCount = reply.data.total_count || 0;
 
                 if (rows.length === 0) {
-                    listEl.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">No deductions pending review.</td></tr>';
+                    listEl.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No employees with pending deductions.</td></tr>';
                 } else {
                     listEl.innerHTML = '';
-                    rows.forEach(item => {
+                    rows.forEach((emp, index) => {
                         const tr = document.createElement('tr');
                         tr.className = 'cursor-pointer';
                         tr.onclick = (e) => {
-                            const url = '/review/employee-deduction/' + item.id;
+                            const url = '/review/employee-deduction/' + emp.id;
                             if (e.ctrlKey || e.metaKey) {
                                 window.open(url, '_blank');
                             } else {
@@ -104,40 +89,24 @@
                             }
                         };
 
-                        const statusBadge = item.status === 'Active'
-                            ? '<span class="badge bg-success">Active</span>'
-                            : (item.status === 'Pending'
-                                ? '<span class="badge bg-warning text-dark">Pending</span>'
-                                : (item.status === 'Rejected'
-                                    ? '<span class="badge bg-danger">Rejected</span>'
-                                    : '<span class="badge bg-secondary">' + item.status + '</span>'));
-
-                        const empName = item.employee
-                            ? (item.employee.firstname + ' ' + (item.employee.lastname || '')).trim()
-                            : 'Employee #' + item.employee_id;
-
-                        const eeShare = parseFloat(item.amount_employee || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                        const erShare = parseFloat(item.amount_employer || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                        const totalAmount = (parseFloat(item.amount_employee || 0) + parseFloat(item.amount_employer || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-                        const eeBadge = item.auto_calculate_employee_share ? '<span class="badge bg-secondary me-1 small">Auto</span>' : '';
-                        const erBadge = item.auto_calculate_employer_share ? '<span class="badge bg-secondary me-1 small">Auto</span>' : '';
-
-                        const submittedBy = item.creator ? item.creator.name : '-';
-                        const dateStr = item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : '-';
+                        const empName = (emp.firstname + ' ' + (emp.lastname || '')).trim();
+                        const position = emp.position ? emp.position.name : '-';
+                        const dept = emp.department ? emp.department.name : '-';
+                        const division = (emp.department && emp.department.division) ? ' (' + emp.department.division.name + ')' : '';
+                        const pendingCount = emp.pending_count || 0;
 
                         tr.innerHTML = `
-                            <td>${item.id}</td>
+                            <td>${emp.id}</td>
                             <td class="fw-semibold">${empName}</td>
-                            <td><span class="badge bg-info text-dark">${item.type}</span></td>
-                            <td class="text-end font-mono text-danger">${eeBadge}₱ ${eeShare}</td>
-                            <td class="text-end font-mono text-primary">${erBadge}₱ ${erShare}</td>
-                            <td class="text-end font-mono fw-bold">₱ ${totalAmount}</td>
-                            <td>${statusBadge}</td>
-                            <td>${submittedBy}</td>
-                            <td class="text-muted small">${dateStr}</td>
+                            <td>${position}</td>
+                            <td>${dept}${division}</td>
                             <td class="text-center">
-                                <a href="/review/employee-deduction/${item.id}" class="btn btn-outline-primary btn-sm py-0 px-2">Review</a>
+                                <span class="badge bg-warning text-dark fs-6">${pendingCount} Pending</span>
+                            </td>
+                            <td class="text-center">
+                                <a href="/review/employee-deduction/${emp.id}" class="btn btn-outline-primary btn-sm py-1 px-3">
+                                    <i class="bi bi-shield-check me-1"></i> Review
+                                </a>
                             </td>
                         `;
                         listEl.appendChild(tr);
@@ -146,7 +115,7 @@
 
                 updatePagination();
             }).catch(err => {
-                listEl.innerHTML = '<tr><td colspan="10" class="text-center text-danger py-4">An error occurred while loading deductions.</td></tr>';
+                listEl.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4">An error occurred while loading employees.</td></tr>';
             });
         }
 
@@ -186,11 +155,6 @@
                 currentPage = 1;
                 loadData();
             }, 300);
-        });
-
-        statusFilter.addEventListener('change', () => {
-            currentPage = 1;
-            loadData();
         });
 
         loadData();
