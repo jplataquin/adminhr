@@ -189,6 +189,7 @@
                                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 variable-chip" data-insert="NetBasic"><code>NetBasic</code></button>
                                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 variable-chip" data-insert="NetAllowance"><code>NetAllowance</code></button>
                                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 variable-chip" data-insert="CalculationType"><code>CalculationType</code></button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 variable-chip" data-insert="TaxableIncome"><code>TaxableIncome</code></button>
                                         <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 variable-chip" data-insert="Math.min("><code>Math.min()</code></button>
                                         <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 variable-chip" data-insert="Math.max("><code>Math.max()</code></button>
                                         <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 variable-chip" data-insert="Math.round("><code>Math.round()</code></button>
@@ -236,7 +237,7 @@
                                 <div id="collapseHelper" class="accordion-collapse collapse" aria-labelledby="headingHelper" data-bs-parent="#formulaHelperAccordion">
                                     <div class="accordion-body p-3 small">
                                         <div class="row g-3">
-                                            <div class="col-md-4">
+                                            <div class="col-md-3">
                                                 <div class="border rounded p-2 h-100">
                                                     <div class="fw-bold text-primary mb-1">SSS Contribution (2025)</div>
                                                     <p class="text-muted mb-2" style="font-size: 0.75rem;">15% rate, ₱5k min MSC, ₱35k max MSC in ₱500 steps + EC.</p>
@@ -245,21 +246,30 @@
                                                     </button>
                                                 </div>
                                             </div>
-                                            <div class="col-md-4">
+                                            <div class="col-md-3">
                                                 <div class="border rounded p-2 h-100">
                                                     <div class="fw-bold text-primary mb-1">PhilHealth (2025)</div>
                                                     <p class="text-muted mb-2" style="font-size: 0.75rem;">5% total (2.5% EE / 2.5% ER), ₱10k floor, ₱100k ceiling.</p>
                                                     <button type="button" class="btn btn-outline-primary btn-sm w-100 py-1" style="font-size: 0.75rem;" onclick="loadTemplate('philhealth')">
-                                                        <i class="bi bi-clipboard-plus me-1"></i> Insert PhilHealth Template
+                                                        <i class="bi bi-clipboard-plus me-1"></i> Insert PhilHealth
                                                     </button>
                                                 </div>
                                             </div>
-                                            <div class="col-md-4">
+                                            <div class="col-md-3">
                                                 <div class="border rounded p-2 h-100">
                                                     <div class="fw-bold text-primary mb-1">Pag-IBIG / HDMF</div>
                                                     <p class="text-muted mb-2" style="font-size: 0.75rem;">2% rate capped at ₱10,000 CAMC (max ₱200/mo).</p>
                                                     <button type="button" class="btn btn-outline-primary btn-sm w-100 py-1" style="font-size: 0.75rem;" onclick="loadTemplate('pagibig')">
-                                                        <i class="bi bi-clipboard-plus me-1"></i> Insert Pag-IBIG Template
+                                                        <i class="bi bi-clipboard-plus me-1"></i> Insert Pag-IBIG
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="border rounded p-2 h-100">
+                                                    <div class="fw-bold text-primary mb-1">BIR Tax (TRAIN)</div>
+                                                    <p class="text-muted mb-2" style="font-size: 0.75rem;">Graduated tax table based on <code>TaxableIncome</code>.</p>
+                                                    <button type="button" class="btn btn-outline-primary btn-sm w-100 py-1" style="font-size: 0.75rem;" onclick="loadTemplate('tax')">
+                                                        <i class="bi bi-clipboard-plus me-1"></i> Insert Tax Template
                                                     </button>
                                                 </div>
                                             </div>
@@ -302,23 +312,27 @@
                     </p>
 
                     <div class="row g-3 mb-4 p-3 rounded border">
-                        <div class="col-md-3">
-                            <label for="test_basic" class="form-label small fw-bold">Sample Basic Salary (₱)</label>
+                        <div class="col-md-2">
+                            <label for="test_basic" class="form-label small fw-bold">Basic Salary</label>
                             <input type="number" id="test_basic" class="form-control" value="25000" step="0.01" min="0">
                         </div>
-                        <div class="col-md-3">
-                            <label for="test_allowance" class="form-label small fw-bold">Sample Allowance (₱)</label>
+                        <div class="col-md-2">
+                            <label for="test_allowance" class="form-label small fw-bold">Allowance</label>
                             <input type="number" id="test_allowance" class="form-control" value="2000" step="0.01" min="0">
                         </div>
                         <div class="col-md-3">
-                            <label for="test_rate_type" class="form-label small fw-bold">Sample Rate Type</label>
+                            <label for="test_taxable_income" class="form-label small fw-bold">Taxable Income</label>
+                            <input type="number" id="test_taxable_income" class="form-control" value="" placeholder="Optional" step="0.01" min="0">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="test_rate_type" class="form-label small fw-bold">Rate Type</label>
                             <select id="test_rate_type" class="form-select">
                                 <option value="Monthly" selected>Monthly</option>
                                 <option value="Daily">Daily</option>
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label for="test_calculation_type" class="form-label small fw-bold">Sample Calculation Type</label>
+                            <label for="test_calculation_type" class="form-label small fw-bold">Calculation Type</label>
                             <select id="test_calculation_type" class="form-select">
                                 <option value="Bimonthly" selected>Bimonthly</option>
                                 <option value="Monthly">Monthly</option>
@@ -405,6 +419,10 @@
             pagibig: {
                 employee: "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\nlet salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n// Cap salary basis to Pag-IBIG maximum compensation ceiling of ₱10,000\nlet base = Math.min(10000, salary);\n\n// Employee rate: 1% if income <= ₱1,500, or 2% if income > ₱1,500 (max ₱200/mo)\nlet eeMonthly = base <= 1500 ? (base * 0.01) : (base * 0.02);\n\n// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\nCalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly;",
                 employer: "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\nlet salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n// Cap salary basis to Pag-IBIG maximum compensation ceiling of ₱10,000\nlet base = Math.min(10000, salary);\n\n// Employer counterpart rate is fixed at 2% of the salary basis (max ₱200/mo)\nlet erMonthly = base * 0.02;\n\n// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\nCalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly;"
+            },
+            tax: {
+                employee: "// Determine monthly taxable income (scale bimonthly cutoff to monthly equivalent)\nlet monthlyTaxable = CalculationType === 'Bimonthly' ? (TaxableIncome * 2) : TaxableIncome;\n\n// Calculate monthly tax based on 2023+ BIR TRAIN Law graduated tax brackets\nlet tax = 0;\nif (monthlyTaxable <= 20833.33) {\n    tax = 0;\n} else if (monthlyTaxable <= 33333.33) {\n    tax = (monthlyTaxable - 20833.33) * 0.15;\n} else if (monthlyTaxable <= 66666.67) {\n    tax = 1875 + ((monthlyTaxable - 33333.33) * 0.20);\n} else if (monthlyTaxable <= 166666.67) {\n    tax = 8541.67 + ((monthlyTaxable - 66666.67) * 0.25);\n} else if (monthlyTaxable <= 666666.67) {\n    tax = 33541.67 + ((monthlyTaxable - 166666.67) * 0.30);\n} else {\n    tax = 183541.67 + ((monthlyTaxable - 666666.67) * 0.35);\n}\n\n// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount\nCalculationType === 'Bimonthly' ? (tax / 2) : tax;",
+                employer: ""
             }
         };
 
@@ -425,7 +443,7 @@
             }
             const enableEmployerSwitch = document.getElementById('enable_employer_share');
             if (enableEmployerSwitch) {
-                enableEmployerSwitch.checked = true;
+                enableEmployerSwitch.checked = (type !== 'tax');
             }
         }
 
@@ -537,6 +555,7 @@
                         allowance: document.getElementById('test_allowance').value || 0,
                         rate_type: document.getElementById('test_rate_type').value || 'Monthly',
                         calculation_type: document.getElementById('test_calculation_type')?.value || 'Bimonthly',
+                        taxable_income: document.getElementById('test_taxable_income')?.value || '',
                         _token: '{{ csrf_token() }}'
                     };
 

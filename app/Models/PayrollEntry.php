@@ -30,6 +30,7 @@ class PayrollEntry extends Model
         'net_basic',
         'net_overtime',
         'net_allowance',
+        'taxable_income',
     ];
 
     /**
@@ -48,6 +49,7 @@ class PayrollEntry extends Model
             'net_basic' => 'decimal:2',
             'net_overtime' => 'decimal:2',
             'net_allowance' => 'decimal:2',
+            'taxable_income' => 'decimal:2',
         ];
     }
 

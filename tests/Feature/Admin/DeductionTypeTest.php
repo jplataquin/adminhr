@@ -428,6 +428,41 @@ test('deduction formulas evaluate RateType variable taken from latest approved c
         ->and($monthlyEmployeeEval['employer'])->toBe(750.00);
 });
 
+test('test-formula endpoint evaluates formulas using TaxableIncome variable', function () {
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => 'TaxableIncome * 0.10',
+        'employer_formula' => 'TaxableIncome * 0.15',
+        'basic' => 10000,
+        'allowance' => 2000,
+        'taxable_income' => 5000,
+        'rate_type' => 'Monthly',
+        'calculation_type' => 'Bimonthly',
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employee_result' => 500.00,
+        'employer_result' => 750.00,
+    ]);
+});
+
+test('test-formula endpoint defaults TaxableIncome to NetBasic + NetAllowance if not explicitly provided', function () {
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => 'TaxableIncome * 0.10',
+        'basic' => 10000,
+        'allowance' => 2000,
+        'net_basic' => 8000,
+        'net_allowance' => 1000,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employee_result' => 900.00, // (8000 + 1000) * 0.10
+    ]);
+});
+
 test('test-formula endpoint evaluates RateType from request or employee context', function () {
     // 1. Direct rate_type in request
     $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [

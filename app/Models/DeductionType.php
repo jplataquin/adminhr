@@ -95,7 +95,8 @@ class DeductionType extends Model
         ?\ScriptLite\Engine $engine = null,
         ?float $netBasic = null,
         ?float $netAllowance = null,
-        ?string $calculationType = null
+        ?string $calculationType = null,
+        ?float $taxableIncome = null
     ): float {
         if (empty($this->employee_formula)) {
             return 0.0;
@@ -123,6 +124,7 @@ class DeductionType extends Model
         $resolvedNetBasic = $netBasic !== null ? $netBasic : $basic;
         $resolvedNetAllowance = $netAllowance !== null ? $netAllowance : $allowance;
         $resolvedCalculationType = $calculationType ?? 'Pro Rata';
+        $resolvedTaxableIncome = $taxableIncome !== null ? $taxableIncome : ($resolvedNetBasic + $resolvedNetAllowance);
 
         $engine = $engine ?? new \ScriptLite\Engine();
         $result = $engine->eval($this->employee_formula, [
@@ -132,6 +134,7 @@ class DeductionType extends Model
             'NetBasic' => $resolvedNetBasic,
             'NetAllowance' => $resolvedNetAllowance,
             'CalculationType' => $resolvedCalculationType,
+            'TaxableIncome' => $resolvedTaxableIncome,
         ]);
 
         return is_numeric($result) ? (float) $result : 0.0;
@@ -144,7 +147,8 @@ class DeductionType extends Model
         ?\ScriptLite\Engine $engine = null,
         ?float $netBasic = null,
         ?float $netAllowance = null,
-        ?string $calculationType = null
+        ?string $calculationType = null,
+        ?float $taxableIncome = null
     ): float {
         if (empty($this->employer_formula)) {
             return 0.0;
@@ -172,6 +176,7 @@ class DeductionType extends Model
         $resolvedNetBasic = $netBasic !== null ? $netBasic : $basic;
         $resolvedNetAllowance = $netAllowance !== null ? $netAllowance : $allowance;
         $resolvedCalculationType = $calculationType ?? 'Pro Rata';
+        $resolvedTaxableIncome = $taxableIncome !== null ? $taxableIncome : ($resolvedNetBasic + $resolvedNetAllowance);
 
         $engine = $engine ?? new \ScriptLite\Engine();
         $result = $engine->eval($this->employer_formula, [
@@ -181,6 +186,7 @@ class DeductionType extends Model
             'NetBasic' => $resolvedNetBasic,
             'NetAllowance' => $resolvedNetAllowance,
             'CalculationType' => $resolvedCalculationType,
+            'TaxableIncome' => $resolvedTaxableIncome,
         ]);
 
         return is_numeric($result) ? (float) $result : 0.0;
@@ -193,24 +199,32 @@ class DeductionType extends Model
         ?\ScriptLite\Engine $engine = null,
         ?float $netBasic = null,
         ?float $netAllowance = null,
-        ?string $calculationType = null
+        ?string $calculationType = null,
+        ?float $taxableIncome = null
     ): float {
-        return $this->evaluateEmployeeFormula($basic, $allowance, $rateType, $engine, $netBasic, $netAllowance, $calculationType);
+        return $this->evaluateEmployeeFormula($basic, $allowance, $rateType, $engine, $netBasic, $netAllowance, $calculationType, $taxableIncome);
     }
 
-    public function evaluateForEmployee(Employee $employee, ?\ScriptLite\Engine $engine = null): array
-    {
+    public function evaluateForEmployee(
+        Employee $employee,
+        ?\ScriptLite\Engine $engine = null,
+        ?float $netBasic = null,
+        ?float $netAllowance = null,
+        ?string $calculationType = null,
+        ?float $taxableIncome = null
+    ): array {
         $comp = $employee->latestApprovedCompensation();
         $basic = $comp ? (float) $comp->basic : 0.0;
         $allowance = $comp && $comp->allowance ? (float) $comp->allowance : 0.0;
         $rateType = $comp ? $comp->type : 'Monthly';
 
         return [
-            'employee' => $this->evaluateEmployeeFormula($basic, $allowance, $rateType, $engine),
-            'employer' => $this->evaluateEmployerFormula($basic, $allowance, $rateType, $engine),
+            'employee' => $this->evaluateEmployeeFormula($basic, $allowance, $rateType, $engine, $netBasic, $netAllowance, $calculationType, $taxableIncome),
+            'employer' => $this->evaluateEmployerFormula($basic, $allowance, $rateType, $engine, $netBasic, $netAllowance, $calculationType, $taxableIncome),
             'rate_type' => $rateType,
             'basic' => $basic,
             'allowance' => $allowance,
+            'taxable_income' => $taxableIncome,
         ];
     }
 }

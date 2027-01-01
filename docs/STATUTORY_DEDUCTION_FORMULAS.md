@@ -16,6 +16,7 @@ When evaluating deduction formulas, the following variables are automatically in
 | `NetBasic` | `float` | Net basic pay for the payroll cutoff after attendance, absences, and unpaid leaves. |
 | `NetAllowance` | `float` | Net allowance for the payroll cutoff. |
 | `CalculationType` | `string` | Payroll calculation mode (`'Bimonthly'`, `'Monthly'`, or `'Pro Rata'`). |
+| `TaxableIncome` | `float` | Computed taxable base (Gross Pay minus pre-tax statutory deductions). Evaluated automatically in processing order. |
 
 ---
 
@@ -149,6 +150,40 @@ let erMonthly = (msc * 0.10) + ec;
 
 // Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount
 CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly;
+```
+
+---
+
+## 4. BIR Withholding Tax (TRAIN Law)
+
+* **Statutory Basis:** Republic Act No. 10963 (TRAIN Law), effective 2023 onwards.
+* **Tax Base:** Based entirely on the `TaxableIncome` variable, which is automatically calculated by the system as `(Gross Pay - Total Statutory Employee Deductions)`.
+* **Note:** For this calculation to be accurate, the **Withholding Tax** deduction type must have a lower priority (e.g., `Priority 4`) than SSS, PhilHealth, and Pag-IBIG.
+
+### Employee Formula (ScriptLite)
+
+```javascript
+// Determine monthly taxable income (scale bimonthly cutoff to monthly equivalent)
+let monthlyTaxable = CalculationType === 'Bimonthly' ? (TaxableIncome * 2) : TaxableIncome;
+
+// Calculate monthly tax based on 2023+ BIR TRAIN Law graduated tax brackets
+let tax = 0;
+if (monthlyTaxable <= 20833.33) {
+    tax = 0;
+} else if (monthlyTaxable <= 33333.33) {
+    tax = (monthlyTaxable - 20833.33) * 0.15;
+} else if (monthlyTaxable <= 66666.67) {
+    tax = 1875 + ((monthlyTaxable - 33333.33) * 0.20);
+} else if (monthlyTaxable <= 166666.67) {
+    tax = 8541.67 + ((monthlyTaxable - 66666.67) * 0.25);
+} else if (monthlyTaxable <= 666666.67) {
+    tax = 33541.67 + ((monthlyTaxable - 166666.67) * 0.30);
+} else {
+    tax = 183541.67 + ((monthlyTaxable - 666666.67) * 0.35);
+}
+
+// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount
+CalculationType === 'Bimonthly' ? (tax / 2) : tax;
 ```
 
 ---
