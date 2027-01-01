@@ -147,7 +147,11 @@
     </td>
     @php
         $totalPreTaxDeductions = 0.00;
-        $sortedActiveDeductions = $emp->activeDeductions->sortBy(fn($d) => $d->deductionType?->priority ?? 999);
+        $sortedActiveDeductions = $emp->activeDeductions
+            ->sortByDesc('id')
+            ->sortByDesc('approved_at')
+            ->unique(fn($d) => $d->deduction_type_id ?: $d->type)
+            ->sortBy(fn($d) => $d->deductionType?->priority ?? 999);
     @endphp
     @foreach($sortedActiveDeductions as $empDed)
         @php
@@ -172,7 +176,11 @@
     </td>
     @foreach($activeDeductionTypes as $dt)
         @php
-            $empDed = $emp->activeDeductions->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
+            $empDed = $emp->activeDeductions
+                ->where('status', \App\Models\EmployeeDeduction::STATUS_ACTIVE)
+                ->sortByDesc('id')
+                ->sortByDesc('approved_at')
+                ->first(fn($d) => $d->deduction_type_id == $dt->id || $d->type === $dt->name);
             $eeAmount = null;
             $erAmount = null;
             if ($empDed) {

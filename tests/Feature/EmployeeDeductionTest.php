@@ -609,3 +609,61 @@ test('employee record deduction tab renders table with all active deduction type
     $response->assertSee('configure-deduction-btn');
     $response->assertSee('data-deduction-type-id="' . $unconfiguredType->id . '"', false);
 });
+
+test('activating a new deduction deactivates previous active deduction of the same type', function () {
+    $deductionType = DeductionType::firstOrCreate(
+        ['name' => 'Company Loan'],
+        ['description' => 'Employee loan', 'is_active' => true]
+    );
+
+    $checker = User::factory()->create(['is_admin' => true]);
+
+    // First deduction: approved and active
+    $ded1 = EmployeeDeduction::create([
+        'employee_id' => $this->employee->id,
+        'deduction_type_id' => $deductionType->id,
+        'type' => 'Company Loan',
+        'amount_employee' => 1000.00,
+        'amount_employer' => 0.00,
+        'status' => EmployeeDeduction::STATUS_ACTIVE,
+        'approved_by' => $checker->id,
+        'approved_at' => now()->subDays(10),
+        'created_by' => $this->user->id,
+    ]);
+
+    expect($ded1->status)->toBe('Active');
+
+    // Second deduction of same type: submitted as Pending
+    $ded2 = EmployeeDeduction::create([
+        'employee_id' => $this->employee->id,
+        'deduction_type_id' => $deductionType->id,
+        'type' => 'Company Loan',
+        'amount_employee' => 1500.00,
+        'amount_employer' => 0.00,
+        'status' => EmployeeDeduction::STATUS_PENDING,
+        'created_by' => $this->user->id,
+    ]);
+
+    // While ded2 is pending, ded1 remains active
+    $ded1->refresh();
+    expect($ded1->status)->toBe('Active');
+
+    // Now approve ded2 via Review API
+    $approveResponse = $this->actingAs($checker)->postJson('/api/review/employee-deduction/approve', [
+        'id' => $ded2->id,
+    ]);
+    $approveResponse->assertOk();
+
+    // Verify ded2 is Active and ded1 was automatically set to Inactive
+    $ded1->refresh();
+    $ded2->refresh();
+
+    expect($ded2->status)->toBe('Active')
+        ->and($ded1->status)->toBe('Inactive');
+
+    // Verify employee activeDeductions only returns the latest approved deduction
+    $activeDeds = $this->employee->activeDeductions()->get();
+    expect($activeDeds)->toHaveCount(1)
+        ->and($activeDeds->first()->id)->toBe($ded2->id)
+        ->and((float) $activeDeds->first()->amount_employee)->toBe(1500.00);
+});

@@ -558,6 +558,9 @@ class Employee extends Model implements AuthenticatableContract
 
     public function activeDeductions()
     {
-        return $this->hasMany(EmployeeDeduction::class, 'employee_id')->where('status', EmployeeDeduction::STATUS_ACTIVE);
+        return $this->hasMany(EmployeeDeduction::class, 'employee_id')
+            ->where('status', EmployeeDeduction::STATUS_ACTIVE)
+            ->orderByDesc('approved_at')
+            ->orderByDesc('id');
     }
 }

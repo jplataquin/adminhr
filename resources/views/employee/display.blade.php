@@ -222,10 +222,15 @@
                     <tbody>
                         @foreach($allDeductionTypes as $index => $dt)
                             @php
-                                $deduction = $deductions ? $deductions->first(fn($d) => $d->deduction_type_id == $dt->id || strtolower($d->type) === strtolower($dt->name)) : null;
-                                if ($deduction) {
-                                    $matchedDeductionIds[] = $deduction->id;
+                                $matchingDeductions = $deductions ? $deductions->filter(fn($d) => $d->deduction_type_id == $dt->id || strtolower($d->type) === strtolower($dt->name)) : collect();
+                                foreach ($matchingDeductions as $m) {
+                                    $matchedDeductionIds[] = $m->id;
                                 }
+
+                                // Prioritize: Latest approved Active, then latest Pending, then latest record
+                                $deduction = $matchingDeductions->where('status', 'Active')->sortByDesc('approved_at')->sortByDesc('id')->first()
+                                    ?? $matchingDeductions->where('status', 'Pending')->sortByDesc('id')->first()
+                                    ?? $matchingDeductions->sortByDesc('id')->first();
                             @endphp
                             @if($deduction)
                                 @php

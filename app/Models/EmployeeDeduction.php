@@ -79,6 +79,29 @@ class EmployeeDeduction extends Model
             }
         });
 
+        static::saving(function (EmployeeDeduction $deduction) {
+            if (in_array(strtoupper((string) $deduction->status), ['ACTIVE', 'ACTV'])) {
+                // Ensure only the latest approved record of the same deduction type is active for this employee
+                $query = static::where('employee_id', $deduction->employee_id)
+                    ->where('id', '!=', $deduction->id ?? 0)
+                    ->whereIn('status', [self::STATUS_ACTIVE, 'Active', 'ACTV']);
+
+                if (!empty($deduction->deduction_type_id)) {
+                    $query->where(function ($q) use ($deduction) {
+                        $q->where('deduction_type_id', $deduction->deduction_type_id)
+                          ->orWhere('type', $deduction->type);
+                    });
+                } else {
+                    $query->where('type', $deduction->type);
+                }
+
+                $query->update([
+                    'status' => self::STATUS_INACTIVE,
+                    'updated_by' => Auth::id() ?? $deduction->updated_by,
+                ]);
+            }
+        });
+
         static::deleting(function (EmployeeDeduction $deduction) {
             if (Auth::check() && empty($deduction->deleted_by)) {
                 $deduction->deleted_by = Auth::id();
