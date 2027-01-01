@@ -34,12 +34,13 @@
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
+                            <thead>
                                 <tr>
                                     <th class="px-4" style="width: 80px;">ID</th>
                                     <th>Division</th>
                                     <th>Department Code</th>
                                     <th>Department Name</th>
+                                    <th>Department Head</th>
                                     <th>Created At</th>
                                     <th class="text-end px-4" style="width: 200px;">Actions</th>
                                 </tr>
@@ -57,6 +58,16 @@
                                         </td>
                                         <td>
                                             <strong class="text-white">{{ $department->name }}</strong>
+                                        </td>
+                                        <td>
+                                            @if($department->supervisor)
+                                                <div class="d-flex align-items-center gap-1">
+                                                    <i class="bi bi-person-badge text-info"></i>
+                                                    <span>{{ $department->supervisor->full_name }}</span>
+                                                </div>
+                                            @else
+                                                <span class="text-secondary small">Unassigned</span>
+                                            @endif
                                         </td>
                                         <td class="small text-white-50">
                                             {{ $department->created_at->format('M d, Y H:i') }}

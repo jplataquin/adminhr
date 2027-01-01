@@ -205,14 +205,72 @@ class Employee extends Model implements AuthenticatableContract
         return $this->belongsTo(Employee::class, 'supervisor_employee_id')->withTrashed();
     }
 
+    public function getEffectiveSupervisorAttribute(): ?Employee
+    {
+        // 1. Direct explicit supervisor assignment (Override)
+        if ($this->supervisor_employee_id) {
+            return $this->supervisor;
+        }
+
+        // 2. Department supervisor fallback
+        if ($this->department && $this->department->supervisor_employee_id && $this->department->supervisor_employee_id != $this->id) {
+            return $this->department->supervisor;
+        }
+
+        // 3. Division supervisor fallback
+        if ($this->division && $this->division->supervisor_employee_id && $this->division->supervisor_employee_id != $this->id) {
+            return $this->division->supervisor;
+        }
+
+        return null;
+    }
+
     public function subordinates()
     {
-        return $this->hasMany(Employee::class, 'supervisor_employee_id');
+        return $this->subordinatesQuery();
+    }
+
+    public function getSubordinatesAttribute()
+    {
+        return $this->subordinatesQuery()->get();
+    }
+
+    public function subordinatesQuery()
+    {
+        $supervisorId = $this->id;
+
+        return static::query()
+            ->where('id', '!=', $supervisorId)
+            ->where(function ($query) use ($supervisorId) {
+                // 1. Explicit direct subordinates
+                $query->where('supervisor_employee_id', $supervisorId)
+                    // 2. Department subordinates (where no explicit supervisor override exists)
+                    ->orWhere(function ($deptQuery) use ($supervisorId) {
+                        $deptQuery->whereNull('supervisor_employee_id')
+                            ->whereHas('department', function ($dq) use ($supervisorId) {
+                                $dq->where('supervisor_employee_id', $supervisorId);
+                            });
+                    })
+                    // 3. Division subordinates (where no explicit supervisor override exists and no other department supervisor exists)
+                    ->orWhere(function ($divQuery) use ($supervisorId) {
+                        $divQuery->whereNull('supervisor_employee_id')
+                            ->whereHas('division', function ($dvq) use ($supervisorId) {
+                                $dvq->where('supervisor_employee_id', $supervisorId);
+                            })
+                            ->where(function ($subDivQuery) use ($supervisorId) {
+                                $subDivQuery->whereNull('department_id')
+                                    ->orWhereDoesntHave('department', function ($dq) use ($supervisorId) {
+                                        $dq->whereNotNull('supervisor_employee_id')
+                                           ->where('supervisor_employee_id', '!=', $supervisorId);
+                                    });
+                            });
+                    });
+            });
     }
 
     public function isSupervisor(): bool
     {
-        return $this->subordinates()->exists();
+        return $this->subordinatesQuery()->exists();
     }
 
     public function getYearlyLeaveCreditsFormattedAttribute(): ?string

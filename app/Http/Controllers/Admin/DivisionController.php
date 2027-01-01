@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Division;
+use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -11,19 +12,21 @@ class DivisionController extends Controller
 {
     public function index()
     {
-        $divisions = Division::paginate(15);
+        $divisions = Division::with('supervisor')->paginate(15);
         return view('admin.divisions.index', compact('divisions'));
     }
 
     public function create()
     {
-        return view('admin.divisions.create');
+        $employees = Employee::orderBy('firstname')->orderBy('lastname')->get();
+        return view('admin.divisions.create', compact('employees'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
             'name' => 'required|string|max:255',
+            'supervisor_employee_id' => 'nullable|exists:employees,id',
             'code' => [
                 'required',
                 'string',
@@ -35,6 +38,7 @@ class DivisionController extends Controller
         Division::create([
             'name' => $request->name,
             'code' => strtoupper($request->code),
+            'supervisor_employee_id' => $request->supervisor_employee_id ?: null,
         ]);
 
         return redirect()->route('admin.divisions.index')->with('success', 'Division created successfully.');
@@ -42,13 +46,15 @@ class DivisionController extends Controller
 
     public function edit(Division $division)
     {
-        return view('admin.divisions.edit', compact('division'));
+        $employees = Employee::orderBy('firstname')->orderBy('lastname')->get();
+        return view('admin.divisions.edit', compact('division', 'employees'));
     }
 
     public function update(Request $request, Division $division)
     {
         $request->validate([
             'name' => 'required|string|max:255',
+            'supervisor_employee_id' => 'nullable|exists:employees,id',
             'code' => [
                 'required',
                 'string',
@@ -60,6 +66,7 @@ class DivisionController extends Controller
         $division->update([
             'name' => $request->name,
             'code' => strtoupper($request->code),
+            'supervisor_employee_id' => $request->supervisor_employee_id ?: null,
         ]);
 
         return redirect()->route('admin.divisions.index')->with('success', 'Division updated successfully.');

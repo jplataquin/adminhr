@@ -49,6 +49,19 @@
                                     <div class="form-text small text-muted">Enter a descriptive name for this division.</div>
                                 </div>
 
+                                <div class="mb-4">
+                                    <label for="supervisor_employee_id" class="form-label small font-weight-bold">Division Head / Supervisor</label>
+                                    <select class="form-select" id="supervisor_employee_id" name="supervisor_employee_id">
+                                        <option value="">-- No Supervisor Assigned --</option>
+                                        @foreach ($employees as $emp)
+                                            <option value="{{ $emp->id }}" {{ old('supervisor_employee_id') == $emp->id ? 'selected' : '' }}>
+                                                {{ $emp->full_name }} ({{ $emp->position?->name ?? 'Employee' }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <div class="form-text small text-muted">Direct division employees (and departments without their own supervisor) will report to this head.</div>
+                                </div>
+
                                 <div class="d-flex justify-content-end gap-2">
                                     <a href="{{ route('admin.divisions.index') }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
                                     <button type="submit" class="btn btn-success btn-sm">Create Division</button>

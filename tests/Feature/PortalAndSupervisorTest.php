@@ -27,9 +27,9 @@ function createPortalEmployee(array $attributes = []): Employee {
     $employee->current_address = '123 St';
     $employee->permanent_address = '123 St';
     $employee->educational_attainment = 'BD';
-    $employee->position_id = $position->id;
-    $employee->division_id = $division->id;
-    $employee->department_id = $department->id;
+    $employee->position_id = $attributes['position_id'] ?? $position->id;
+    $employee->division_id = $attributes['division_id'] ?? $division->id;
+    $employee->department_id = array_key_exists('department_id', $attributes) ? $attributes['department_id'] : $department->id;
     $employee->employment_status = $attributes['employment_status'] ?? 'REGU';
     $employee->duty_status = 'ONDU';
     $employee->email = $attributes['email'] ?? 'jane.doe@example.com';
@@ -189,4 +189,165 @@ it('allows employees to logout from the portal', function () {
 
     $response->assertRedirect(route('portal.login'));
     expect(Auth::guard('employee')->check())->toBeFalse();
+});
+
+it('inherits supervisor from department head when employee has no individual override', function () {
+    $deptHead = createPortalEmployee([
+        'firstname' => 'Dept',
+        'lastname' => 'Head',
+        'email' => 'depthead@example.com',
+    ]);
+
+    $creator = User::first() ?? User::factory()->create();
+    $division = Division::first();
+    $department = Department::create([
+        'division_id' => $division->id,
+        'code' => 'DEPT_TEST',
+        'name' => 'Test Department',
+        'supervisor_employee_id' => $deptHead->id,
+        'created_by' => $creator->id,
+    ]);
+
+    $employee = createPortalEmployee([
+        'firstname' => 'Staff',
+        'lastname' => 'Member',
+        'email' => 'staff@example.com',
+        'department_id' => $department->id,
+        'supervisor_employee_id' => null,
+    ]);
+
+    expect($deptHead->isSupervisor())->toBeTrue();
+    expect($employee->effective_supervisor->id)->toBe($deptHead->id);
+    expect($deptHead->subordinates->pluck('id')->all())->toContain($employee->id);
+});
+
+it('inherits supervisor from division head when department has no supervisor', function () {
+    $divHead = createPortalEmployee([
+        'firstname' => 'Div',
+        'lastname' => 'Head',
+        'email' => 'divhead@example.com',
+    ]);
+
+    $creator = User::first() ?? User::factory()->create();
+    $division = Division::create([
+        'code' => 'DIV_TEST',
+        'name' => 'Test Division',
+        'supervisor_employee_id' => $divHead->id,
+        'created_by' => $creator->id,
+    ]);
+
+    $department = Department::create([
+        'division_id' => $division->id,
+        'code' => 'DEPT_NO_SUP',
+        'name' => 'Department With No Head',
+        'supervisor_employee_id' => null,
+        'created_by' => $creator->id,
+    ]);
+
+    $employee = createPortalEmployee([
+        'firstname' => 'Div',
+        'lastname' => 'Staff',
+        'email' => 'divstaff@example.com',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'supervisor_employee_id' => null,
+    ]);
+
+    expect($divHead->isSupervisor())->toBeTrue();
+    expect($employee->effective_supervisor->id)->toBe($divHead->id);
+    expect($divHead->subordinates->pluck('id')->all())->toContain($employee->id);
+});
+
+it('prioritizes explicit supervisor override over department supervisor', function () {
+    $deptHead = createPortalEmployee([
+        'firstname' => 'Dept',
+        'lastname' => 'Boss',
+        'email' => 'deptboss@example.com',
+    ]);
+
+    $specialSupervisor = createPortalEmployee([
+        'firstname' => 'Special',
+        'lastname' => 'Lead',
+        'email' => 'special@example.com',
+    ]);
+
+    $creator = User::first() ?? User::factory()->create();
+    $division = Division::first();
+    $department = Department::create([
+        'division_id' => $division->id,
+        'code' => 'DEPT_OVR',
+        'name' => 'Override Department',
+        'supervisor_employee_id' => $deptHead->id,
+        'created_by' => $creator->id,
+    ]);
+
+    $employee = createPortalEmployee([
+        'firstname' => 'Special',
+        'lastname' => 'Staff',
+        'email' => 'specialstaff@example.com',
+        'department_id' => $department->id,
+        'supervisor_employee_id' => $specialSupervisor->id, // Individual override!
+    ]);
+
+    // Employee must report to the special supervisor, NOT the department head
+    expect($employee->effective_supervisor->id)->toBe($specialSupervisor->id);
+    expect($specialSupervisor->subordinates->pluck('id')->all())->toContain($employee->id);
+    expect($deptHead->subordinates->pluck('id')->all())->not->toContain($employee->id);
+});
+
+it('allows admin to set supervisor when creating and updating a department', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $division = Division::first();
+    $employee = createPortalEmployee(['email' => 'deptadminhead@example.com']);
+
+    // Create department with supervisor
+    $response = $this->actingAs($admin)->post(route('admin.departments.store'), [
+        'division_id' => $division->id,
+        'code' => 'NEWDEPT',
+        'name' => 'New Department',
+        'supervisor_employee_id' => $employee->id,
+    ]);
+
+    $response->assertRedirect(route('admin.departments.index'));
+    $department = Department::where('code', 'NEWDEPT')->first();
+    expect($department)->not->toBeNull();
+    expect($department->supervisor_employee_id)->toBe($employee->id);
+
+    // Update department to clear supervisor
+    $updateResponse = $this->actingAs($admin)->put(route('admin.departments.update', $department->id), [
+        'division_id' => $division->id,
+        'code' => 'NEWDEPT',
+        'name' => 'New Department Updated',
+        'supervisor_employee_id' => '',
+    ]);
+
+    $updateResponse->assertRedirect(route('admin.departments.index'));
+    expect($department->fresh()->supervisor_employee_id)->toBeNull();
+});
+
+it('allows admin to set supervisor when creating and updating a division', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $employee = createPortalEmployee(['email' => 'divadminhead@example.com']);
+
+    // Create division with supervisor
+    $response = $this->actingAs($admin)->post(route('admin.divisions.store'), [
+        'code' => 'NEWDIV',
+        'name' => 'New Division',
+        'supervisor_employee_id' => $employee->id,
+    ]);
+
+    $response->assertRedirect(route('admin.divisions.index'));
+    $division = Division::where('code', 'NEWDIV')->first();
+    expect($division)->not->toBeNull();
+    expect($division->supervisor_employee_id)->toBe($employee->id);
+
+    // Update division to clear supervisor
+    $updateResponse = $this->actingAs($admin)->put(route('admin.divisions.update', $division->id), [
+        'code' => 'NEWDIV',
+        'name' => 'New Division Updated',
+        'supervisor_employee_id' => '',
+    ]);
+
+    $updateResponse->assertRedirect(route('admin.divisions.index'));
+    expect($division->fresh()->supervisor_employee_id)->toBeNull();
 });
