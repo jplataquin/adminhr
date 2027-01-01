@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\Position;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Employee>
@@ -67,6 +68,7 @@ class EmployeeFactory extends Factory
             'division_id' => $division->id,
             'department_id' => $department->id,
             'position_id' => $position->id,
+            'portal_pin' => Hash::make('123456'),
             'yearly_leave_credits' => fake()->randomElement([0.0, 5.0, 10.0, 12.5, 15.0]),
             'sss' => fake()->numerify('##-#######-#'),
             'philhealth' => fake()->numerify('############'),
