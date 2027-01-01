@@ -278,6 +278,29 @@ test('create and edit views render Test Formulas button and test modal', functio
     $editResponse->assertSee('test_calculation_type');
 });
 
+test('create and edit views use full width layout and include syntax highlighting assets', function () {
+    $type = DeductionType::create([
+        'name' => 'Syntax Highlight Test',
+        'type' => 'Statutory',
+        'priority' => 1,
+        'employee_formula' => 'Basic * 0.05',
+        'employer_formula' => 'Basic * 0.10',
+        'is_active' => true,
+    ]);
+
+    $createResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.create'));
+    $createResponse->assertOk()
+        ->assertSee('container-fluid')
+        ->assertSee('codemirror')
+        ->assertSee('variable-chip');
+
+    $editResponse = $this->actingAs($this->admin)->get(route('admin.deduction-types.edit', $type->id));
+    $editResponse->assertOk()
+        ->assertSee('container-fluid')
+        ->assertSee('codemirror')
+        ->assertSee('variable-chip');
+});
+
 test('deduction formulas evaluate CalculationType variable', function () {
     $deductionType = DeductionType::create([
         'name' => 'Calculation Type Dependent Deduction',
@@ -403,6 +426,41 @@ test('deduction formulas evaluate RateType variable taken from latest approved c
     expect($monthlyEmployeeEval['rate_type'])->toBe('Monthly')
         ->and($monthlyEmployeeEval['employee'])->toBe(750.00)
         ->and($monthlyEmployeeEval['employer'])->toBe(750.00);
+});
+
+test('test-formula endpoint evaluates formulas using TaxableIncome variable', function () {
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => 'TaxableIncome * 0.10',
+        'employer_formula' => 'TaxableIncome * 0.15',
+        'basic' => 10000,
+        'allowance' => 2000,
+        'taxable_income' => 5000,
+        'rate_type' => 'Monthly',
+        'calculation_type' => 'Bimonthly',
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employee_result' => 500.00,
+        'employer_result' => 750.00,
+    ]);
+});
+
+test('test-formula endpoint defaults TaxableIncome to NetBasic + NetAllowance if not explicitly provided', function () {
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => 'TaxableIncome * 0.10',
+        'basic' => 10000,
+        'allowance' => 2000,
+        'net_basic' => 8000,
+        'net_allowance' => 1000,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employee_result' => 900.00, // (8000 + 1000) * 0.10
+    ]);
 });
 
 test('test-formula endpoint evaluates RateType from request or employee context', function () {

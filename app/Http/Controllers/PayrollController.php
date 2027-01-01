@@ -360,22 +360,19 @@ class PayrollController extends Controller
                 $netAllowance = round($dailyAllowance * $days, 2);
             }
 
-            $entry = PayrollEntry::create([
-                'payroll_record_id'        => $record->id,
-                'employee_id'              => $employee->id,
-                'employee_compensation_id' => $comp?->id,
-                'gross_basic'              => $basic,
-                'half_basic'               => $halfBasic,
-                'gross_allowance'          => $allowance,
-                'half_allowance'           => $halfAllowance,
-                'days'                     => $days,
-                'net_basic'                => $netBasic,
-                'net_overtime'             => $netOvertime,
-                'net_allowance'            => $netAllowance,
-            ]);
+            // Calculate gross pay
+            $grossPay = round($netBasic + $netOvertime + $netAllowance, 2);
 
-            // Create payroll deduction entries (evaluating formula with ScriptLite if set to auto calculate)
-            foreach ($employee->activeDeductions as $empDed) {
+            // Sort employee active deductions by deduction type priority so pre-tax statutory deductions evaluate first
+            $sortedActiveDeductions = $employee->activeDeductions->sortBy(function ($empDed) {
+                return $empDed->deductionType?->priority ?? 999;
+            });
+
+            // We track pre-tax employee deductions (statutory contributions)
+            $totalPreTaxDeductions = 0.00;
+            $entryDeductionPayloads = [];
+
+            foreach ($sortedActiveDeductions as $empDed) {
                 if (!empty($excludedDeductionTypeIds) && (
                     in_array((int) $empDed->deduction_type_id, $excludedDeductionTypeIds, true) ||
                     ($empDed->deductionType && in_array((int) $empDed->deductionType->id, $excludedDeductionTypeIds, true))
@@ -383,8 +380,10 @@ class PayrollController extends Controller
                     continue;
                 }
 
+                $currentTaxableIncome = max(0.00, round($grossPay - $totalPreTaxDeductions, 2));
+
                 if ($empDed->auto_calculate_employee_share && $empDed->deductionType) {
-                    $dedAmount = $empDed->deductionType->evaluateEmployeeFormula($basic, $allowance, $comp?->type ?? 'Monthly', null, $netBasic, $netAllowance, $record->calculation_type);
+                    $dedAmount = $empDed->deductionType->evaluateEmployeeFormula($basic, $allowance, $comp?->type ?? 'Monthly', null, $netBasic, $netAllowance, $record->calculation_type, $currentTaxableIncome);
                 } else {
                     $dedAmount = (float) $empDed->amount_employee;
                 }
@@ -392,7 +391,7 @@ class PayrollController extends Controller
                 $erAmount = 0.00;
                 if (!$empDed->deductionType?->disable_employer_share) {
                     if ($empDed->auto_calculate_employer_share && $empDed->deductionType) {
-                        $erAmount = $empDed->deductionType->evaluateEmployerFormula($basic, $allowance, $comp?->type ?? 'Monthly', null, $netBasic, $netAllowance, $record->calculation_type);
+                        $erAmount = $empDed->deductionType->evaluateEmployerFormula($basic, $allowance, $comp?->type ?? 'Monthly', null, $netBasic, $netAllowance, $record->calculation_type, $currentTaxableIncome);
                     } else {
                         $erAmount = (float) $empDed->amount_employer;
                     }
@@ -419,14 +418,44 @@ class PayrollController extends Controller
                     }
                 }
 
+                // If statutory deduction and not tax, add to pre-tax deductions
+                if ($dt && $dt->type === \App\Models\DeductionType::TYPE_STATUTORY && stripos($dt->name, 'Tax') === false) {
+                    $totalPreTaxDeductions += $dedAmount;
+                }
+
                 if ($dedAmount > 0 || $erAmount > 0) {
-                    PayrollDeduction::create([
-                        'payroll_entry_id'      => $entry->id,
+                    $entryDeductionPayloads[] = [
                         'employee_deduction_id' => $empDed->id,
                         'amount'                => round($dedAmount, 2),
                         'amount_employer'       => round($erAmount, 2),
-                    ]);
+                    ];
                 }
+            }
+
+            $finalTaxableIncome = max(0.00, round($grossPay - $totalPreTaxDeductions, 2));
+
+            $entry = PayrollEntry::create([
+                'payroll_record_id'        => $record->id,
+                'employee_id'              => $employee->id,
+                'employee_compensation_id' => $comp?->id,
+                'gross_basic'              => $basic,
+                'half_basic'               => $halfBasic,
+                'gross_allowance'          => $allowance,
+                'half_allowance'           => $halfAllowance,
+                'days'                     => $days,
+                'net_basic'                => $netBasic,
+                'net_overtime'             => $netOvertime,
+                'net_allowance'            => $netAllowance,
+                'taxable_income'           => $finalTaxableIncome,
+            ]);
+
+            foreach ($entryDeductionPayloads as $dedPayload) {
+                PayrollDeduction::create([
+                    'payroll_entry_id'      => $entry->id,
+                    'employee_deduction_id' => $dedPayload['employee_deduction_id'],
+                    'amount'                => $dedPayload['amount'],
+                    'amount_employer'       => $dedPayload['amount_employer'],
+                ]);
             }
         }
 

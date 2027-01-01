@@ -11,7 +11,12 @@ class Division extends Model
 
     protected $table = 'divisions';
 
-    protected $fillable = ['name', 'code'];
+    protected $fillable = ['name', 'code', 'supervisor_employee_id'];
+
+    public function supervisor()
+    {
+        return $this->belongsTo(Employee::class, 'supervisor_employee_id')->withTrashed();
+    }
 
     public function departments()
     {

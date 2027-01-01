@@ -313,4 +313,29 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::resource('/tokens', App\Http\Controllers\Admin\TokenController::class)->only(['index', 'create', 'store', 'destroy']);
 });
 
+/*
+|--------------------------------------------------------------------------
+| Employee Portal & Supervisor Portal Routes
+|--------------------------------------------------------------------------
+*/
+
+// Guest Portal Routes
+Route::prefix('portal')->name('portal.')->group(function () {
+    Route::get('/login', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'sendMagicLink'])->name('login.send');
+    Route::post('/login/pin', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'loginWithPin'])->name('login.pin');
+    Route::get('/verify/{id}/{hash}', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'verify'])->name('verify');
+});
+
+// Authenticated Employee Portal Routes
+Route::middleware('auth:employee')->group(function () {
+    Route::post('/portal/logout', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'logout'])->name('portal.logout');
+    Route::get('/portal/dashboard', [App\Http\Controllers\Portal\DashboardController::class, 'index'])->name('portal.dashboard');
+
+    // Dedicated Supervisor Routes
+    Route::middleware('is_supervisor')->prefix('supervisor')->name('supervisor.')->group(function () {
+        Route::get('/dashboard', [App\Http\Controllers\Supervisor\DashboardController::class, 'index'])->name('dashboard');
+    });
+});
+
 require __DIR__.'/auth.php';

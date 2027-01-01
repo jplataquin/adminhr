@@ -62,6 +62,19 @@
                                     <div class="form-text small text-muted">Enter a descriptive name for this department. Use " - " for a default/dummy department.</div>
                                 </div>
 
+                                <div class="mb-4">
+                                    <label for="supervisor_employee_id" class="form-label small font-weight-bold">Department Head / Supervisor</label>
+                                    <select class="form-select" id="supervisor_employee_id" name="supervisor_employee_id">
+                                        <option value="">-- No Supervisor Assigned --</option>
+                                        @foreach ($employees as $emp)
+                                            <option value="{{ $emp->id }}" {{ old('supervisor_employee_id') == $emp->id ? 'selected' : '' }}>
+                                                {{ $emp->full_name }} ({{ $emp->position?->name ?? 'Employee' }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <div class="form-text small text-muted">All employees in this department will automatically report to this supervisor (unless overridden individually).</div>
+                                </div>
+
                                 <div class="d-flex justify-content-end gap-2">
                                     <a href="{{ route('admin.departments.index') }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
                                     <button type="submit" class="btn btn-info text-dark btn-sm font-weight-bold">Create Department</button>
