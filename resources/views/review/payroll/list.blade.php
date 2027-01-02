@@ -23,8 +23,8 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" id="review-payrolls-table">
-                    <thead class="table-dark">
+                <table class="table table-hover align-middle mb-0 text-nowrap" id="review-payrolls-table" style="width: max-content; min-width: 100%;">
+                    <thead class="table-dark text-nowrap">
                         <tr>
                             <th>ID</th>
                             <th>Pay Type</th>
@@ -95,7 +95,7 @@
                     listEl.innerHTML = '';
                     rows.forEach(item => {
                         const tr = document.createElement('tr');
-                        tr.className = 'cursor-pointer';
+                        tr.className = 'cursor-pointer text-nowrap';
                         tr.onclick = (e) => {
                             const url = '/review/payroll/' + item.id;
                             if (e.ctrlKey || e.metaKey) {

@@ -129,8 +129,8 @@
                     <div class="text-muted small">Individual compensation and deductions breakdown per employee.</div>
                 </div>
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" id="review-payroll-entries-table">
-                        <thead class="table-dark">
+                    <table class="table table-hover align-middle mb-0 text-nowrap" id="review-payroll-entries-table" style="width: max-content; min-width: 100%;">
+                        <thead class="table-dark text-nowrap">
                             <tr>
                                 <th>#</th>
                                 <th>Employee Name</th>
@@ -145,7 +145,7 @@
                                 <th class="text-end">Net Pay</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="text-nowrap">
                             @forelse($record->entries as $index => $entry)
                                 <tr>
                                     <td>{{ $index + 1 }}</td>
@@ -176,7 +176,7 @@
                             @endforelse
                         </tbody>
                         @if($record->entries->isNotEmpty())
-                            <tfoot class="table-group-divider fw-bold bg-body-tertiary">
+                            <tfoot class="table-group-divider fw-bold bg-body-tertiary text-nowrap">
                                 <tr>
                                     <td colspan="5" class="text-uppercase small text-muted">Grand Total</td>
                                     <td class="text-end font-mono">₱ {{ number_format($totalBasic, 2) }}</td>
