@@ -1782,17 +1782,21 @@ it('opens a dedicated payslip print page using simple tables', function () {
     $printResponse = $this->actingAs($this->user)->get("/employee/{$employee->id}/payslip/{$payslip->id}/print");
     $printResponse->assertOk();
 
-    // Verify simple table sections
+    // Verify simple table sections and essential data for 1/4 A4 payslip
     $printResponse->assertSee('Payslip Print Preview');
-    $printResponse->assertSee('1. Employee Information');
-    $printResponse->assertSee('2. Earnings &amp; Compensation', false);
-    $printResponse->assertSee('3. Itemized Deductions');
-    $printResponse->assertSee('4. Net Pay Summary');
-    $printResponse->assertSee('Prepared By');
-    $printResponse->assertSee('Approved By');
-    $printResponse->assertSee('Received By / Employee');
+    $printResponse->assertSee('EMPLOYEE PAYSLIP');
+    $printResponse->assertSee('1/4 A4 Size');
+    $printResponse->assertSee('Earnings');
+    $printResponse->assertSee('Deductions');
+    $printResponse->assertSee('NET TAKE-HOME PAY');
+    $printResponse->assertSee('Received by:');
     $printResponse->assertSee($employee->full_name);
-    $printResponse->assertSee('₱ 34,000.00');
+    $printResponse->assertSee('₱ 34,000.00'); // Gross pay
+
+    // Verify non-essential metadata is omitted
+    $printResponse->assertDontSee("Payroll Record #{$approvedRecord->id}");
+    $printResponse->assertDontSee('Calculation Mode');
+    $printResponse->assertDontSee('Taxable Income (Basis)');
 });
 
 
