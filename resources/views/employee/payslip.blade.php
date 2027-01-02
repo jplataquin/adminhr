@@ -34,9 +34,9 @@
                 </span>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <button type="button" onclick="window.print()" class="btn btn-outline-primary btn-sm">
+                <a href="{{ route('employee.payslip.print', [$employee->id, $payslip->id]) }}" target="_blank" class="btn btn-outline-primary btn-sm">
                     <i class="bi bi-printer me-1"></i> Print Payslip
-                </button>
+                </a>
                 @if($record)
                     <a href="{{ route('payroll.display', $record->id) }}" class="btn btn-outline-secondary btn-sm" target="_blank">
                         <i class="bi bi-table me-1"></i> Full Payroll Sheet

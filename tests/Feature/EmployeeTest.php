@@ -1751,6 +1751,50 @@ it('opens a dedicated page showing employee payslip in vertical table format', f
     $this->actingAs($this->user)->get("/employee/{$otherEmployee->id}/payslip/{$payslip->id}")->assertNotFound();
 });
 
+it('opens a dedicated payslip print page using simple tables', function () {
+    $employee = createTestEmployee($this->user);
+
+    $approvedRecord = \App\Models\PayrollRecord::create([
+        'date_from' => '2026-05-01',
+        'date_to' => '2026-05-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => \App\Models\PayrollRecord::STATUS_APPROVED,
+    ]);
+
+    $payslip = \App\Models\PayrollEntry::create([
+        'payroll_record_id' => $approvedRecord->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => 30000,
+        'gross_allowance' => 2500,
+        'days' => 0,
+        'net_basic' => 30000,
+        'net_overtime' => 1500,
+        'net_allowance' => 2500,
+    ]);
+
+    // Check link in the dedicated payslip display page
+    $payslipResponse = $this->actingAs($this->user)->get("/employee/{$employee->id}/payslip/{$payslip->id}");
+    $payslipResponse->assertOk();
+    $payslipResponse->assertSee(route('employee.payslip.print', [$employee->id, $payslip->id]));
+
+    // Access dedicated print page
+    $printResponse = $this->actingAs($this->user)->get("/employee/{$employee->id}/payslip/{$payslip->id}/print");
+    $printResponse->assertOk();
+
+    // Verify simple table sections
+    $printResponse->assertSee('Payslip Print Preview');
+    $printResponse->assertSee('1. Employee Information');
+    $printResponse->assertSee('2. Earnings &amp; Compensation', false);
+    $printResponse->assertSee('3. Itemized Deductions');
+    $printResponse->assertSee('4. Net Pay Summary');
+    $printResponse->assertSee('Prepared By');
+    $printResponse->assertSee('Approved By');
+    $printResponse->assertSee('Received By / Employee');
+    $printResponse->assertSee($employee->full_name);
+    $printResponse->assertSee('₱ 34,000.00');
+});
+
 
 
 
