@@ -37,6 +37,11 @@
                     <i class="bi bi-pencil-square me-1"></i> Edit Filters
                 </button>
             @endif
+            @if(strtoupper($record->status) === 'DRAFT')
+                <button type="button" class="btn btn-outline-danger btn-sm" id="btn-delete-payroll-record">
+                    <i class="bi bi-trash me-1"></i> Delete
+                </button>
+            @endif
         </div>
     </div>
     <div class="row g-3">
@@ -278,6 +283,58 @@
                     }
                 }
                 alert(msg);
+            });
+        }
+    </script>
+@endif
+
+@if(strtoupper($record->status) === 'DRAFT')
+    <script>
+        const btnDeleteRecord = document.getElementById('btn-delete-payroll-record');
+        if (btnDeleteRecord) {
+            btnDeleteRecord.addEventListener('click', function() {
+                const executeDelete = () => {
+                    if (window.$ui && window.$ui.blockUI) {
+                        window.$ui.blockUI();
+                    }
+                    const postFn = window.$_POST || function(url, data) {
+                        return fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                            },
+                            body: JSON.stringify(data)
+                        }).then(res => res.json());
+                    };
+
+                    postFn('/api/payroll/delete', { id: {{ $record->id }} })
+                        .then(reply => {
+                            if (window.$ui && window.$ui.unblockUI) {
+                                window.$ui.unblockUI();
+                            }
+                            if (reply.status <= 0) {
+                                alert(reply.message || 'Error deleting payroll record');
+                                return;
+                            }
+                            window.location.href = '{{ route('payroll') }}';
+                        })
+                        .catch(err => {
+                            if (window.$ui && window.$ui.unblockUI) {
+                                window.$ui.unblockUI();
+                            }
+                            alert('An unexpected error occurred while deleting the record.');
+                        });
+                };
+
+                if (window.$ui && typeof window.$ui.confirm === 'function') {
+                    window.$ui.confirm('Are you sure you want to delete this DRAFT payroll record? This action cannot be undone.', 'Delete Payroll Record').then(result => {
+                        if (result) executeDelete();
+                    });
+                } else if (confirm('Are you sure you want to delete this DRAFT payroll record? This action cannot be undone.')) {
+                    executeDelete();
+                }
             });
         }
     </script>

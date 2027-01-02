@@ -152,6 +152,24 @@ class PayrollRecord extends Model
     ];
 
     /**
+     * The "booted" method of the model.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (PayrollRecord $record) {
+            if (strtoupper($record->status) !== self::STATUS_DRAFT) {
+                return false;
+            }
+
+            foreach ($record->entries as $entry) {
+                $entry->deductions()->delete();
+                $entry->delete();
+            }
+            $record->exclusions()->delete();
+        });
+    }
+
+    /**
      * Backward-compatible accessor for rate_type.
      */
     public function getRateTypeAttribute(): ?string

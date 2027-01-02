@@ -76,6 +76,7 @@ Route::middleware('auth')->group(function () {
     // Payroll
     Route::get('/payroll', [App\Http\Controllers\PayrollController::class, 'list'])->name('payroll');
     Route::get('/payroll/{id}', [App\Http\Controllers\PayrollController::class, 'display'])->name('payroll.display');
+    Route::delete('/payroll/{id}', [App\Http\Controllers\PayrollController::class, 'destroy'])->name('payroll.destroy');
     Route::get('/payroll/{id}/print', [App\Http\Controllers\PayrollController::class, 'print'])->name('payroll.print');
     Route::get('/payroll/{id}/payslips/print', [App\Http\Controllers\PayrollController::class, 'printAllPayslips'])->name('payroll.payslips.print');
 

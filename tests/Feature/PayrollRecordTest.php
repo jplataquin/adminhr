@@ -362,3 +362,68 @@ it('does not show print payslips 2x2 grid button on unapproved draft payroll rec
     $response->assertDontSee('Print Payslips (2x2)');
 });
 
+it('allows deleting a payroll record with status DRAFT and cascades related records', function () {
+    $user = User::factory()->create();
+    $employee = \App\Models\Employee::factory()->create();
+
+    $draftRecord = PayrollRecord::create([
+        'date_from' => '2026-07-01',
+        'date_to' => '2026-07-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_DRAFT,
+        'created_by' => $user->id,
+    ]);
+
+    $entry = \App\Models\PayrollEntry::create([
+        'payroll_record_id' => $draftRecord->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => 15000.00,
+        'gross_allowance' => 1000.00,
+        'days' => 0,
+        'net_basic' => 15000.00,
+        'net_allowance' => 1000.00,
+    ]);
+
+    $exclusion = \App\Models\PayrollRecordExclusion::create([
+        'payroll_record_id' => $draftRecord->id,
+        'employee_id' => $employee->id,
+    ]);
+
+    $result = $draftRecord->delete();
+
+    expect($result)->toBeTrue();
+    $this->assertDatabaseMissing('payroll_records', ['id' => $draftRecord->id]);
+    $this->assertDatabaseMissing('payroll_entries', ['id' => $entry->id]);
+    $this->assertDatabaseMissing('payroll_record_exclusions', ['id' => $exclusion->id]);
+});
+
+it('prevents deleting a payroll record when status is not DRAFT', function () {
+    $user = User::factory()->create();
+
+    $nonDraftStatuses = [
+        PayrollRecord::STATUS_PENDING,
+        PayrollRecord::STATUS_APPROVED,
+        PayrollRecord::STATUS_REJECTED,
+    ];
+
+    foreach ($nonDraftStatuses as $status) {
+        $record = PayrollRecord::create([
+            'date_from' => '2026-08-01',
+            'date_to' => '2026-08-15',
+            'rate_type' => 'monthly',
+            'pay_type' => 'Regular',
+            'status' => $status,
+            'created_by' => $user->id,
+        ]);
+
+        $result = $record->delete();
+
+        expect($result)->toBeFalse();
+        $this->assertDatabaseHas('payroll_records', [
+            'id' => $record->id,
+            'status' => $status,
+        ]);
+    }
+});
+

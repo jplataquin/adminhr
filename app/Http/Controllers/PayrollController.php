@@ -125,6 +125,83 @@ class PayrollController extends Controller
         ]);
     }
 
+    /**
+     * Delete a payroll record in DRAFT status via API.
+     */
+    public function _delete(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id' => ['required', 'integer', 'exists:payroll_records,id'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => -2,
+                'message' => 'Failed Validation',
+                'data'    => $validator->messages(),
+            ], 422);
+        }
+
+        $record = PayrollRecord::find($request->input('id'));
+        if (!$record) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'Record not found',
+            ], 404);
+        }
+
+        if (strtoupper($record->status) !== PayrollRecord::STATUS_DRAFT) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'Only payroll records with status DRAFT can be deleted.',
+            ], 422);
+        }
+
+        if (!$record->delete()) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'Failed to delete payroll record.',
+            ], 500);
+        }
+
+        return response()->json([
+            'status'  => 1,
+            'message' => 'Payroll record deleted successfully.',
+            'data'    => ['id' => (int) $request->input('id')],
+        ]);
+    }
+
+    /**
+     * Delete a payroll record in DRAFT status via route parameter.
+     */
+    public function destroy(Request $request, $id)
+    {
+        $record = PayrollRecord::findOrFail((int) $id);
+
+        if (strtoupper($record->status) !== PayrollRecord::STATUS_DRAFT) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'status'  => 0,
+                    'message' => 'Only payroll records with status DRAFT can be deleted.',
+                ], 422);
+            }
+
+            return redirect()->back()->with('error', 'Only payroll records with status DRAFT can be deleted.');
+        }
+
+        $record->delete();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'status'  => 1,
+                'message' => 'Payroll record deleted successfully.',
+                'data'    => ['id' => (int) $id],
+            ]);
+        }
+
+        return redirect()->route('payroll')->with('success', 'Payroll record deleted successfully.');
+    }
+
     public function generateEntries(Request $request, $id)
     {
         $record = PayrollRecord::findOrFail($id);

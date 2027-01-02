@@ -3521,3 +3521,121 @@ it('displays Employee Rate Type and dedicated Calculation Type field in the Reco
     ]);
 });
 
+it('allows deleting a DRAFT payroll record via POST /api/payroll/delete', function () {
+    $record = PayrollRecord::create([
+        'date_from' => '2026-11-01',
+        'date_to' => '2026-11-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_DRAFT,
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->postJson('/api/payroll/delete', [
+        'id' => $record->id,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'message' => 'Payroll record deleted successfully.',
+    ]);
+
+    $this->assertDatabaseMissing('payroll_records', ['id' => $record->id]);
+});
+
+it('allows deleting a DRAFT payroll record via DELETE /payroll/{id}', function () {
+    $record = PayrollRecord::create([
+        'date_from' => '2026-11-16',
+        'date_to' => '2026-11-30',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_DRAFT,
+        'created_by' => $this->user->id,
+    ]);
+
+    $response = $this->actingAs($this->user)->deleteJson("/payroll/{$record->id}");
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'message' => 'Payroll record deleted successfully.',
+    ]);
+
+    $this->assertDatabaseMissing('payroll_records', ['id' => $record->id]);
+});
+
+it('rejects deletion of non-DRAFT payroll records via API and returns 422', function () {
+    $statuses = [
+        PayrollRecord::STATUS_PENDING,
+        PayrollRecord::STATUS_APPROVED,
+        PayrollRecord::STATUS_REJECTED,
+    ];
+
+    foreach ($statuses as $status) {
+        $record = PayrollRecord::create([
+            'date_from' => '2026-12-01',
+            'date_to' => '2026-12-15',
+            'rate_type' => 'monthly',
+            'pay_type' => 'Regular',
+            'status' => $status,
+            'created_by' => $this->user->id,
+        ]);
+
+        $postResponse = $this->actingAs($this->user)->postJson('/api/payroll/delete', [
+            'id' => $record->id,
+        ]);
+        $postResponse->assertStatus(422);
+        $postResponse->assertJson([
+            'status' => 0,
+            'message' => 'Only payroll records with status DRAFT can be deleted.',
+        ]);
+
+        $delResponse = $this->actingAs($this->user)->deleteJson("/payroll/{$record->id}");
+        $delResponse->assertStatus(422);
+        $delResponse->assertJson([
+            'status' => 0,
+            'message' => 'Only payroll records with status DRAFT can be deleted.',
+        ]);
+
+        $this->assertDatabaseHas('payroll_records', ['id' => $record->id]);
+    }
+});
+
+it('renders delete button on list view and display view for DRAFT records and hides it for non-DRAFT records', function () {
+    $draftRecord = PayrollRecord::create([
+        'date_from' => '2026-12-16',
+        'date_to' => '2026-12-31',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_DRAFT,
+        'created_by' => $this->user->id,
+    ]);
+
+    $approvedRecord = PayrollRecord::create([
+        'date_from' => '2026-12-16',
+        'date_to' => '2026-12-31',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_APPROVED,
+        'created_by' => $this->user->id,
+    ]);
+
+    // List view: check delete button present for draft and absent for approved
+    $listResponse = $this->actingAs($this->user)->get('/payroll');
+    $listResponse->assertOk();
+    $listResponse->assertSee('btn-delete-payroll', false);
+    $listResponse->assertSee("data-id=\"{$draftRecord->id}\"", false);
+    $listResponse->assertDontSee("data-id=\"{$approvedRecord->id}\"", false);
+
+    // Display view for DRAFT
+    $draftDisplayResponse = $this->actingAs($this->user)->get("/payroll/{$draftRecord->id}");
+    $draftDisplayResponse->assertOk();
+    $draftDisplayResponse->assertSee('id="btn-delete-payroll-record"', false);
+
+    // Display view for APPROVED
+    $approvedDisplayResponse = $this->actingAs($this->user)->get("/payroll/{$approvedRecord->id}");
+    $approvedDisplayResponse->assertOk();
+    $approvedDisplayResponse->assertDontSee('id="btn-delete-payroll-record"', false);
+});
+

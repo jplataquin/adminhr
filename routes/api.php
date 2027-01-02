@@ -24,6 +24,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/payroll/{id}/generate-entries', [App\Http\Controllers\PayrollController::class, 'generateEntries']);
     Route::post('/payroll/{id}/exclude-employee/{employee_id}', [App\Http\Controllers\PayrollController::class, 'excludeEmployee']);
     Route::post('/payroll/{id}/include-employee/{employee_id}', [App\Http\Controllers\PayrollController::class, 'includeEmployee']);
+    Route::post('/payroll/delete', [App\Http\Controllers\PayrollController::class, '_delete']);
+    Route::delete('/payroll/{id}', [App\Http\Controllers\PayrollController::class, 'destroy']);
 
     //Employees
     Route::middleware('permission:employees.create')->group(function () {
