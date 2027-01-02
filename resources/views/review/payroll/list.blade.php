@@ -121,7 +121,7 @@
                             <td><span class="badge bg-secondary">${item.employment_status}</span></td>
                             <td class="text-center"><span class="badge bg-info text-dark">${item.entries_count}</span></td>
                             <td class="text-end font-mono text-muted small">${item.total_gross_fmt}</td>
-                            <td class="text-end font-mono text-danger small">${item.total_deductions_fmt}</td>
+                            <td class="text-end font-mono text-deduction small">${item.total_deductions_fmt}</td>
                             <td class="text-end font-mono fw-bold text-success">${item.total_net_fmt}</td>
                             <td>${statusBadge}</td>
                             <td class="small text-muted">${item.created_by_name}</td>

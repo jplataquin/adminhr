@@ -204,10 +204,10 @@
                                                 <th class="text-end text-secondary" style="min-width: 130px; white-space: nowrap;">Taxable Income</th>
                                                 @foreach($activeDeductionTypes as $dt)
                                                     @if(!$dt->disable_employer_share)
-                                                        <th class="text-end pe-2 text-danger" style="white-space: nowrap;">{{ $dt->name }} (Employee)</th>
+                                                        <th class="text-end pe-2 text-deduction" style="white-space: nowrap;">{{ $dt->name }} (Employee)</th>
                                                         <th class="text-end pe-2 text-info" style="white-space: nowrap;">{{ $dt->name }} (Employer)</th>
                                                     @else
-                                                        <th class="text-end pe-2 text-danger" style="white-space: nowrap;">{{ $dt->name }}</th>
+                                                        <th class="text-end pe-2 text-deduction" style="white-space: nowrap;">{{ $dt->name }}</th>
                                                     @endif
                                                 @endforeach
                                                 <th class="text-end pe-3 text-primary fw-bold" style="white-space: nowrap;">Net Pay</th>
@@ -267,7 +267,7 @@
                                                             $ded = $entry->deductions->first(fn($d) => $d->employeeDeduction?->deduction_type_id == $dt->id || $d->employeeDeduction?->type === $dt->name);
                                                         @endphp
                                                         @if(!$dt->disable_employer_share)
-                                                            <td class="text-end font-mono text-danger pe-2">
+                                                            <td class="text-end font-mono text-deduction pe-2">
                                                                 {{ $ded && $ded->amount > 0 ? number_format((float) $ded->amount, 2) : '' }}
                                                             </td>
                                                             <td class="text-end font-mono text-info pe-2">
@@ -277,7 +277,7 @@
                                                                 {{ $erAmt > 0 ? number_format($erAmt, 2) : '' }}
                                                             </td>
                                                         @else
-                                                            <td class="text-end font-mono text-danger pe-2">
+                                                            <td class="text-end font-mono text-deduction pe-2">
                                                                 {{ $ded && $ded->amount > 0 ? number_format((float) $ded->amount, 2) : '' }}
                                                             </td>
                                                         @endif
@@ -329,14 +329,14 @@
                                                         }
                                                     @endphp
                                                     @if(!$dt->disable_employer_share)
-                                                        <td class="text-end font-mono text-danger pe-2">
+                                                        <td class="text-end font-mono text-deduction pe-2">
                                                             {{ $eeSum > 0 ? number_format($eeSum, 2) : '-' }}
                                                         </td>
                                                         <td class="text-end font-mono text-info pe-2">
                                                             {{ $erSum > 0 ? number_format($erSum, 2) : '-' }}
                                                         </td>
                                                     @else
-                                                        <td class="text-end font-mono text-danger pe-2">
+                                                        <td class="text-end font-mono text-deduction pe-2">
                                                             {{ $eeSum > 0 ? number_format($eeSum, 2) : '-' }}
                                                         </td>
                                                     @endif
@@ -484,10 +484,10 @@
                                                 <th class="text-end text-secondary" style="min-width: 130px; white-space: nowrap;">Taxable Income</th>
                                                 @foreach($activeDeductionTypes as $dt)
                                                     @if(!$dt->disable_employer_share)
-                                                        <th class="text-end pe-2 text-danger deduction-col-{{ $dt->id }}" style="white-space: nowrap;">{{ $dt->name }} (Employee)</th>
+                                                        <th class="text-end pe-2 text-deduction deduction-col-{{ $dt->id }}" style="white-space: nowrap;">{{ $dt->name }} (Employee)</th>
                                                         <th class="text-end pe-2 text-info deduction-col-{{ $dt->id }}" style="white-space: nowrap;">{{ $dt->name }} (Employer)</th>
                                                     @else
-                                                        <th class="text-end pe-2 text-danger deduction-col-{{ $dt->id }}" style="white-space: nowrap;">{{ $dt->name }}</th>
+                                                        <th class="text-end pe-2 text-deduction deduction-col-{{ $dt->id }}" style="white-space: nowrap;">{{ $dt->name }}</th>
                                                     @endif
                                                 @endforeach
                                                 <th class="text-end pe-3 text-primary fw-bold" style="white-space: nowrap;">Net Pay</th>
@@ -638,14 +638,14 @@
                                                 <td class="text-end font-mono text-success dept-total-gross-pay">{{ number_format($deptTotalGrossPay, 2) }}</td>
                                                 @foreach($activeDeductionTypes as $dt)
                                                     @if(!$dt->disable_employer_share)
-                                                        <td class="text-end font-mono text-danger pe-2 deduction-col-{{ $dt->id }}">
+                                                        <td class="text-end font-mono text-deduction pe-2 deduction-col-{{ $dt->id }}">
                                                             {{ ($deptDeductionTotals[$dt->id]['ee'] ?? 0) > 0 ? number_format($deptDeductionTotals[$dt->id]['ee'], 2) : '-' }}
                                                         </td>
                                                         <td class="text-end font-mono text-info pe-2 deduction-col-{{ $dt->id }}">
                                                             {{ ($deptDeductionTotals[$dt->id]['er'] ?? 0) > 0 ? number_format($deptDeductionTotals[$dt->id]['er'], 2) : '-' }}
                                                         </td>
                                                     @else
-                                                        <td class="text-end font-mono text-danger pe-2 deduction-col-{{ $dt->id }}">
+                                                        <td class="text-end font-mono text-deduction pe-2 deduction-col-{{ $dt->id }}">
                                                             {{ ($deptDeductionTotals[$dt->id]['ee'] ?? 0) > 0 ? number_format($deptDeductionTotals[$dt->id]['ee'], 2) : '-' }}
                                                         </td>
                                                     @endif
@@ -1508,10 +1508,10 @@
                             @foreach($activeDeductionTypes as $dt)
                                 <tr class="deduction-summary-row-{{ $dt->id }}">
                                     <td class="ps-3">
-                                        <span class="fw-semibold text-danger">{{ $dt->name }}</span>
+                                        <span class="fw-semibold text-deduction">{{ $dt->name }}</span>
                                     </td>
                                     <td class="text-end font-mono text-muted">-</td>
-                                    <td class="text-end font-mono text-danger deduction-ee-summary-val" data-deduction-id="{{ $dt->id }}" id="overall-ded-ee-{{ $dt->id }}">
+                                    <td class="text-end font-mono text-deduction deduction-ee-summary-val" data-deduction-id="{{ $dt->id }}" id="overall-ded-ee-{{ $dt->id }}">
                                         {{ ($overallDeductionTotals[$dt->id]['ee'] ?? 0) > 0 ? number_format($overallDeductionTotals[$dt->id]['ee'], 2) : '-' }}
                                     </td>
                                     <td class="text-end font-mono text-info pe-3 deduction-er-summary-val" data-deduction-id="{{ $dt->id }}" id="overall-ded-er-{{ $dt->id }}">
@@ -1526,7 +1526,7 @@
                             <tr class="table-group-divider bg-body-tertiary">
                                 <td class="ps-3 fw-bold">Total Deductions</td>
                                 <td class="text-end font-mono text-muted">-</td>
-                                <td class="text-end font-mono fw-bold text-danger" id="overall-total-ee-deductions-row">{{ number_format($overallTotalEeDeductions, 2) }}</td>
+                                <td class="text-end font-mono fw-bold text-deduction" id="overall-total-ee-deductions-row">{{ number_format($overallTotalEeDeductions, 2) }}</td>
                                 <td class="text-end font-mono fw-bold text-info pe-3" id="overall-total-er-contributions-row">{{ number_format($overallTotalErContributions, 2) }}</td>
                             </tr>
                             <tr class="fw-bold bg-body-tertiary border-top border-primary border-2">

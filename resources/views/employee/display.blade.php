@@ -554,7 +554,7 @@
                                         <span class="badge bg-secondary">{{ $record->pay_type ?? 'Regular' }}</span>
                                     </td>
                                     <td class="text-end fw-semibold text-primary">₱ {{ number_format($payslip->gross_pay, 2) }}</td>
-                                    <td class="text-end text-danger">₱ {{ number_format($payslip->total_employee_deductions, 2) }}</td>
+                                    <td class="text-end text-deduction">₱ {{ number_format($payslip->total_employee_deductions, 2) }}</td>
                                     <td class="text-end fw-bold text-success">₱ {{ number_format($payslip->net_pay, 2) }}</td>
                                     <td class="text-center" onclick="event.stopPropagation()">
                                         <a href="{{ $payslipUrl }}" class="btn btn-sm btn-outline-primary me-1">

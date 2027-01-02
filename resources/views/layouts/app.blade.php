@@ -16,6 +16,13 @@
         
         @vite(['resources/css/app.scss', 'resources/js/app.js'])
 
+        <style>
+            .text-deduction,
+            .text-deductions {
+                color: #f0afaf !important;
+            }
+        </style>
+
         <script type="text/javascript">
             window.$base_url = '{{ url('') }}';
         </script>

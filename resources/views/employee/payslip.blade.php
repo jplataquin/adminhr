@@ -194,7 +194,7 @@
                                             </th>
                                             <td>
                                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
-                                                    <span class="font-mono text-danger">₱ {{ number_format($ded->amount, 2) }}</span>
+                                                    <span class="font-mono text-deduction">₱ {{ number_format($ded->amount, 2) }}</span>
                                                     @if((float)$ded->amount_employer > 0)
                                                         <span class="text-muted small">(Employer Share: ₱ {{ number_format($ded->amount_employer, 2) }})</span>
                                                     @endif
@@ -208,8 +208,8 @@
                                         </tr>
                                     @endforelse
                                     <tr class="table-group-divider">
-                                        <th class="bg-body-tertiary fw-bold text-danger">Total Deductions</th>
-                                        <td class="font-mono fw-bold fs-5 text-danger">₱ {{ number_format($payslip->total_employee_deductions, 2) }}</td>
+                                        <th class="bg-body-tertiary fw-bold text-deduction">Total Deductions</th>
+                                        <td class="font-mono fw-bold fs-5 text-deduction">₱ {{ number_format($payslip->total_employee_deductions, 2) }}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -226,7 +226,7 @@
                                     </tr>
                                     <tr>
                                         <th class="bg-body-tertiary">Total Deductions</th>
-                                        <td class="font-mono text-danger">(-) ₱ {{ number_format($payslip->total_employee_deductions, 2) }}</td>
+                                        <td class="font-mono text-deduction">(-) ₱ {{ number_format($payslip->total_employee_deductions, 2) }}</td>
                                     </tr>
                                     <tr class="border-top border-success border-2">
                                         <th class="bg-body-tertiary fw-bold fs-5 text-success">NET TAKE-HOME PAY</th>

@@ -207,7 +207,7 @@
             }
         @endphp
         @if(!$dt->disable_employer_share)
-            <td class="text-end font-mono text-danger pe-2 employee-deduction-cell deduction-col-{{ $dt->id }}" data-employee-id="{{ $emp->id }}" data-deduction-id="{{ $dt->id }}" data-share="employee" data-amount="{{ $eeAmount ?? 0 }}">
+            <td class="text-end font-mono text-deduction pe-2 employee-deduction-cell deduction-col-{{ $dt->id }}" data-employee-id="{{ $emp->id }}" data-deduction-id="{{ $dt->id }}" data-share="employee" data-amount="{{ $eeAmount ?? 0 }}">
                 @if($dt->enable_exceed_employee && $empDed !== null && $eeAmount !== null)
                     <div class="d-flex align-items-center justify-content-end gap-1">
                         @if($empDed->auto_calculate_employee_share)
@@ -268,7 +268,7 @@
                 @endif
             </td>
         @else
-            <td class="text-end font-mono text-danger pe-2 employee-deduction-cell deduction-col-{{ $dt->id }}" data-employee-id="{{ $emp->id }}" data-deduction-id="{{ $dt->id }}" data-amount="{{ $eeAmount ?? 0 }}">
+            <td class="text-end font-mono text-deduction pe-2 employee-deduction-cell deduction-col-{{ $dt->id }}" data-employee-id="{{ $emp->id }}" data-deduction-id="{{ $dt->id }}" data-amount="{{ $eeAmount ?? 0 }}">
                 @if($dt->enable_exceed_employee && $empDed !== null && $eeAmount !== null)
                     <div class="d-flex align-items-center justify-content-end gap-1">
                         @if($empDed->auto_calculate_employee_share)
