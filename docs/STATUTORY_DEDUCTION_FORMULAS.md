@@ -17,6 +17,7 @@ When evaluating deduction formulas, the following variables are automatically in
 | `NetAllowance` | `float` | Net allowance for the payroll cutoff. |
 | `CalculationType` | `string` | Payroll calculation mode (`'Bimonthly'`, `'Monthly'`, or `'Pro Rata'`). |
 | `TaxableIncome` | `float` | Computed taxable base (Gross Pay minus pre-tax statutory deductions). Evaluated automatically in processing order. |
+| `DailyFactor` | `float` | Monthly multiplier factor for daily workers retrieved from the `DAILY_RATE_MONTH_FACTOR` System Registry setting (defaults to `26.0`). |
 
 ---
 
@@ -31,8 +32,8 @@ When evaluating deduction formulas, the following variables are automatically in
 ### Employee Formula (ScriptLite)
 
 ```javascript
-// Determine monthly salary (uses 26-day factor if employee is daily-rated)
-let salary = RateType === 'Daily' ? (Basic * 26) : Basic;
+// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)
+let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;
 
 // Bound salary to PhilHealth statutory floor (₱10,000) and ceiling (₱100,000)
 let base = Math.min(100000, Math.max(10000, salary));
@@ -47,8 +48,8 @@ RateType === 'Daily' ? (eeMonthly / 4) : (CalculationType === 'Bimonthly' ? (eeM
 ### Employer Formula (ScriptLite)
 
 ```javascript
-// Determine monthly salary (uses 26-day factor if employee is daily-rated)
-let salary = RateType === 'Daily' ? (Basic * 26) : Basic;
+// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)
+let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;
 
 // Bound salary to PhilHealth statutory floor (₱10,000) and ceiling (₱100,000)
 let base = Math.min(100000, Math.max(10000, salary));
@@ -72,8 +73,8 @@ RateType === 'Daily' ? (erMonthly / 4) : (CalculationType === 'Bimonthly' ? (erM
 ### Employee Formula (ScriptLite)
 
 ```javascript
-// Determine monthly salary (uses 26-day factor if employee is daily-rated)
-let salary = RateType === 'Daily' ? (Basic * 26) : Basic;
+// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)
+let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;
 
 // Cap salary basis to Pag-IBIG maximum compensation ceiling of ₱10,000
 let base = Math.min(10000, salary);
@@ -88,8 +89,8 @@ RateType === 'Daily' ? (eeMonthly / 4) : (CalculationType === 'Bimonthly' ? (eeM
 ### Employer Formula (ScriptLite)
 
 ```javascript
-// Determine monthly salary (uses 26-day factor if employee is daily-rated)
-let salary = RateType === 'Daily' ? (Basic * 26) : Basic;
+// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)
+let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;
 
 // Cap salary basis to Pag-IBIG maximum compensation ceiling of ₱10,000
 let base = Math.min(10000, salary);
@@ -120,8 +121,8 @@ RateType === 'Daily' ? (erMonthly / 4) : (CalculationType === 'Bimonthly' ? (erM
 ### Employee Formula (ScriptLite)
 
 ```javascript
-// Determine monthly salary (uses 26-day factor if employee is daily-rated)
-let salary = RateType === 'Daily' ? (Basic * 26) : Basic;
+// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)
+let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;
 
 // Map salary to 2025 MSC brackets (₱5,000 min, ₱35,000 max in ₱500 steps)
 let msc = Math.min(35000, Math.max(5000, Math.round(salary / 500) * 500));
@@ -136,8 +137,8 @@ RateType === 'Daily' ? (eeMonthly / 4) : (CalculationType === 'Bimonthly' ? (eeM
 ### Employer Formula (ScriptLite)
 
 ```javascript
-// Determine monthly salary (uses 26-day factor if employee is daily-rated)
-let salary = RateType === 'Daily' ? (Basic * 26) : Basic;
+// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)
+let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;
 
 // Map salary to 2025 MSC brackets (₱5,000 min, ₱35,000 max in ₱500 steps)
 let msc = Math.min(35000, Math.max(5000, Math.round(salary / 500) * 500));

@@ -52,7 +52,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employeeFormula)) {
             try {
-                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100]);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100, 'DailyFactor' => 26.0]);
             } catch (\Throwable $e) {
                 $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
@@ -60,7 +60,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employerFormula)) {
             try {
-                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100]);
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100, 'DailyFactor' => 26.0]);
             } catch (\Throwable $e) {
                 $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
             }
@@ -130,7 +130,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employeeFormula)) {
             try {
-                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100]);
+                $engine->eval($employeeFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100, 'DailyFactor' => 26.0]);
             } catch (\Throwable $e) {
                 $formulaErrors['employee_formula'] = 'Employee formula syntax error: ' . $e->getMessage();
             }
@@ -138,7 +138,7 @@ class DeductionTypeController extends Controller
 
         if (!empty($employerFormula)) {
             try {
-                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100]);
+                $engine->eval($employerFormula, ['Basic' => 1000, 'Allowance' => 100, 'RateType' => 'Monthly', 'NetBasic' => 1000, 'NetAllowance' => 100, 'CalculationType' => 'Bimonthly', 'TaxableIncome' => 1100, 'DailyFactor' => 26.0]);
             } catch (\Throwable $e) {
                 $formulaErrors['employer_formula'] = 'Employer formula syntax error: ' . $e->getMessage();
             }
@@ -191,6 +191,7 @@ class DeductionTypeController extends Controller
             'rate_type' => ['nullable', 'string'],
             'calculation_type' => ['nullable', 'string'],
             'employee_id' => ['nullable', 'exists:employees,id'],
+            'daily_factor' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $basic = (float) $request->input('basic', 0.0);
@@ -211,11 +212,18 @@ class DeductionTypeController extends Controller
         $calculationType = $request->input('calculation_type') ?: 'Bimonthly';
         $netBasic = (float) $request->input('net_basic', $basic);
         $netAllowance = (float) $request->input('net_allowance', $allowance);
-        
+
         $taxableIncome = $request->filled('taxable_income')
             ? (float) $request->input('taxable_income')
             : ($netBasic + $netAllowance);
-            
+
+        $dailyFactor = $request->filled('daily_factor')
+            ? (float) $request->input('daily_factor')
+            : (float) \App\Models\SystemRegistry::get('DAILY_RATE_MONTH_FACTOR', 26.0);
+        if ($dailyFactor <= 0) {
+            $dailyFactor = 26.0;
+        }
+
         $engine = new \ScriptLite\Engine();
 
         $data = [
@@ -226,6 +234,7 @@ class DeductionTypeController extends Controller
             'NetAllowance' => $netAllowance,
             'CalculationType' => $calculationType,
             'TaxableIncome' => $taxableIncome,
+            'DailyFactor' => $dailyFactor,
         ];
 
         $response = [

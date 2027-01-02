@@ -96,7 +96,8 @@ class DeductionType extends Model
         ?float $netBasic = null,
         ?float $netAllowance = null,
         ?string $calculationType = null,
-        ?float $taxableIncome = null
+        ?float $taxableIncome = null,
+        ?float $dailyFactor = null
     ): float {
         if (empty($this->employee_formula)) {
             return 0.0;
@@ -125,6 +126,10 @@ class DeductionType extends Model
         $resolvedNetAllowance = $netAllowance !== null ? $netAllowance : $allowance;
         $resolvedCalculationType = $calculationType ?? 'Pro Rata';
         $resolvedTaxableIncome = $taxableIncome !== null ? $taxableIncome : ($resolvedNetBasic + $resolvedNetAllowance);
+        $resolvedDailyFactor = $dailyFactor !== null ? $dailyFactor : (float) SystemRegistry::get('DAILY_RATE_MONTH_FACTOR', 26.0);
+        if ($resolvedDailyFactor <= 0) {
+            $resolvedDailyFactor = 26.0;
+        }
 
         $engine = $engine ?? new \ScriptLite\Engine();
         $result = $engine->eval($this->employee_formula, [
@@ -135,6 +140,7 @@ class DeductionType extends Model
             'NetAllowance' => $resolvedNetAllowance,
             'CalculationType' => $resolvedCalculationType,
             'TaxableIncome' => $resolvedTaxableIncome,
+            'DailyFactor' => $resolvedDailyFactor,
         ]);
 
         return is_numeric($result) ? (float) $result : 0.0;
@@ -148,7 +154,8 @@ class DeductionType extends Model
         ?float $netBasic = null,
         ?float $netAllowance = null,
         ?string $calculationType = null,
-        ?float $taxableIncome = null
+        ?float $taxableIncome = null,
+        ?float $dailyFactor = null
     ): float {
         if (empty($this->employer_formula)) {
             return 0.0;
@@ -177,6 +184,10 @@ class DeductionType extends Model
         $resolvedNetAllowance = $netAllowance !== null ? $netAllowance : $allowance;
         $resolvedCalculationType = $calculationType ?? 'Pro Rata';
         $resolvedTaxableIncome = $taxableIncome !== null ? $taxableIncome : ($resolvedNetBasic + $resolvedNetAllowance);
+        $resolvedDailyFactor = $dailyFactor !== null ? $dailyFactor : (float) SystemRegistry::get('DAILY_RATE_MONTH_FACTOR', 26.0);
+        if ($resolvedDailyFactor <= 0) {
+            $resolvedDailyFactor = 26.0;
+        }
 
         $engine = $engine ?? new \ScriptLite\Engine();
         $result = $engine->eval($this->employer_formula, [
@@ -187,6 +198,7 @@ class DeductionType extends Model
             'NetAllowance' => $resolvedNetAllowance,
             'CalculationType' => $resolvedCalculationType,
             'TaxableIncome' => $resolvedTaxableIncome,
+            'DailyFactor' => $resolvedDailyFactor,
         ]);
 
         return is_numeric($result) ? (float) $result : 0.0;

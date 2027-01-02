@@ -27,16 +27,16 @@ class EmployeeDeductionSeeder extends Seeder
                 'name' => 'SSS Contribution',
                 'type' => DeductionType::TYPE_STATUTORY,
                 'priority' => 1,
-                'employee_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
-                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                'employee_formula' => "// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;\n\n"
                     . "// Map salary to 2025 MSC brackets (₱5,000 min, ₱35,000 max in ₱500 steps)\n"
                     . "let msc = Math.min(35000, Math.max(5000, Math.round(salary / 500) * 500));\n\n"
                     . "// Compute 5% employee monthly share (covers Regular SSS + WISP)\n"
                     . "let eeMonthly = msc * 0.05;\n\n"
                     . "// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount\n"
                     . "RateType === 'Daily' ? (eeMonthly / 4) : (CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly);",
-                'employer_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
-                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                'employer_formula' => "// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;\n\n"
                     . "// Map salary to 2025 MSC brackets (₱5,000 min, ₱35,000 max in ₱500 steps)\n"
                     . "let msc = Math.min(35000, Math.max(5000, Math.round(salary / 500) * 500));\n\n"
                     . "// Determine EC (Employees' Compensation): ₱10 if MSC < ₱15,000; ₱30 if MSC >= ₱15,000\n"
@@ -53,16 +53,16 @@ class EmployeeDeductionSeeder extends Seeder
                 'name' => 'PhilHealth',
                 'type' => DeductionType::TYPE_STATUTORY,
                 'priority' => 2,
-                'employee_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
-                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                'employee_formula' => "// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;\n\n"
                     . "// Bound salary to PhilHealth statutory floor (₱10,000) and ceiling (₱100,000)\n"
                     . "let base = Math.min(100000, Math.max(10000, salary));\n\n"
                     . "// Compute 2.5% employee monthly share\n"
                     . "let eeMonthly = base * 0.025;\n\n"
                     . "// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount\n"
                     . "RateType === 'Daily' ? (eeMonthly / 4) : (CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly);",
-                'employer_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
-                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                'employer_formula' => "// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;\n\n"
                     . "// Bound salary to PhilHealth statutory floor (₱10,000) and ceiling (₱100,000)\n"
                     . "let base = Math.min(100000, Math.max(10000, salary));\n\n"
                     . "// Compute 2.5% employer counterpart monthly share\n"
@@ -77,16 +77,16 @@ class EmployeeDeductionSeeder extends Seeder
                 'name' => 'Pag-IBIG Contribution',
                 'type' => DeductionType::TYPE_STATUTORY,
                 'priority' => 3,
-                'employee_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
-                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                'employee_formula' => "// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;\n\n"
                     . "// Cap salary basis to Pag-IBIG maximum compensation ceiling of ₱10,000\n"
                     . "let base = Math.min(10000, salary);\n\n"
                     . "// Employee rate: 1% if income <= ₱1,500, or 2% if income > ₱1,500 (max ₱200/mo)\n"
                     . "let eeMonthly = base <= 1500 ? (base * 0.01) : (base * 0.02);\n\n"
                     . "// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount\n"
                     . "RateType === 'Daily' ? (eeMonthly / 4) : (CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly);",
-                'employer_formula' => "// Determine monthly salary (uses 26-day factor if employee is daily-rated)\n"
-                    . "let salary = RateType === 'Daily' ? (Basic * 26) : Basic;\n\n"
+                'employer_formula' => "// Determine monthly salary (uses DailyFactor from System Registry if employee is daily-rated)\n"
+                    . "let salary = RateType === 'Daily' ? (Basic * DailyFactor) : Basic;\n\n"
                     . "// Cap salary basis to Pag-IBIG maximum compensation ceiling of ₱10,000\n"
                     . "let base = Math.min(10000, salary);\n\n"
                     . "// Employer counterpart rate is fixed at 2% of the salary basis (max ₱200/mo)\n"

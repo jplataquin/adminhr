@@ -318,6 +318,46 @@ test('deduction formulas evaluate CalculationType variable', function () {
         ->and($monthlyEE)->toBe(1500.00);
 });
 
+test('deduction formulas evaluate DailyFactor variable from SystemRegistry or explicit argument', function () {
+    \App\Models\SystemRegistry::set('DAILY_RATE_MONTH_FACTOR', '26.0', 'float');
+
+    $deductionType = DeductionType::create([
+        'name' => 'Daily Factor Dependent Deduction',
+        'type' => 'Statutory',
+        'priority' => 1,
+        'employee_formula' => "RateType == 'Daily' ? (Basic * DailyFactor) * 0.025 : Basic * 0.025",
+        'employer_formula' => "RateType == 'Daily' ? (Basic * DailyFactor) * 0.025 : Basic * 0.025",
+        'is_active' => true,
+    ]);
+
+    // 1. Default DailyFactor (26.0): 1000 * 26 * 0.025 = 650.00
+    expect($deductionType->evaluateEmployeeFormula(1000.00, 0, 'Daily'))->toBe(650.00);
+
+    // 2. Dynamic change in SystemRegistry to 21.75 (5-day work week): 1000 * 21.75 * 0.025 = 543.75
+    \App\Models\SystemRegistry::set('DAILY_RATE_MONTH_FACTOR', '21.75', 'float');
+    expect($deductionType->evaluateEmployeeFormula(1000.00, 0, 'Daily'))->toBe(543.75);
+
+    // 3. Test test-formula endpoint with daily_factor
+    $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
+        'employee_formula' => "RateType == 'Daily' ? (Basic * DailyFactor) * 0.025 : Basic * 0.025",
+        'employer_formula' => "RateType == 'Daily' ? (Basic * DailyFactor) * 0.025 : Basic * 0.025",
+        'basic' => 1000.00,
+        'allowance' => 0.00,
+        'rate_type' => 'Daily',
+        'daily_factor' => 26.0,
+    ]);
+
+    $response->assertOk();
+    $response->assertJson([
+        'status' => 1,
+        'employee_result' => 650.00,
+        'employer_result' => 650.00,
+    ]);
+
+    // Restore to 26.0
+    \App\Models\SystemRegistry::set('DAILY_RATE_MONTH_FACTOR', '26.0', 'float');
+});
+
 test('test-formula endpoint evaluates CalculationType from request', function () {
     $response = $this->actingAs($this->admin)->postJson(route('admin.deduction-types.test-formula'), [
         'employee_formula' => "CalculationType == 'Bimonthly' ? (Basic * 0.04 / 2) : (Basic * 0.04)",
