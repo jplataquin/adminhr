@@ -12,8 +12,8 @@
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            font-size: 8.5px;
-            line-height: 1.25;
+            font-size: 9.5px;
+            line-height: 1.3;
             color: #111827;
             background-color: #f3f4f6;
             margin: 0;
@@ -117,7 +117,7 @@
         }
 
         .cell-header h1 {
-            font-size: 11px;
+            font-size: 13px;
             font-weight: 700;
             margin: 0 0 1px 0;
             text-transform: uppercase;
@@ -125,7 +125,7 @@
         }
 
         .cell-header .period {
-            font-size: 8px;
+            font-size: 9px;
             font-weight: 600;
             color: #374151;
             margin: 0;
@@ -141,8 +141,8 @@
         table.simple-table th,
         table.simple-table td {
             border: 1px solid #111827;
-            padding: 2.5px 4px;
-            font-size: 8px;
+            padding: 3.5px 5px;
+            font-size: 9px;
             vertical-align: middle;
         }
 
@@ -157,7 +157,7 @@
             background-color: #e5e7eb;
             font-weight: 700;
             text-transform: uppercase;
-            font-size: 8px;
+            font-size: 9px;
             letter-spacing: 0.3px;
             text-align: center;
         }
@@ -186,13 +186,13 @@
 
         .net-summary-table th {
             background-color: #e5e7eb;
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 700;
         }
 
         .net-summary-table td {
             background-color: #f9fafb;
-            font-size: 10.5px;
+            font-size: 11.5px;
         }
 
         .ack-section {
@@ -201,7 +201,7 @@
             border-top: 1px solid #9ca3af;
             display: flex;
             justify-content: space-between;
-            font-size: 7.5px;
+            font-size: 8px;
             color: #374151;
         }
 
