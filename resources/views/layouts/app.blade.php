@@ -28,11 +28,22 @@
                 color: #f0afaf !important;
             }
             .badge.bg-primary,
-            .badge.bg-primary-subtle,
-            .badge.text-bg-primary,
-            .badge[class*="bg-primary"],
-            .badge[class*="bg-primary"] * {
+            .badge.text-bg-primary {
                 color: #000000 !important;
+
+                * {
+                    color: #000000 !important;
+                }
+            }
+            .bg-primary-subtle,
+            .badge.bg-primary-subtle,
+            .badge.bg-primary-subtle.text-primary,
+            .text-primary-emphasis {
+                color: var(--bs-primary, #8bbeff) !important;
+
+                * {
+                    color: var(--bs-primary, #8bbeff) !important;
+                }
             }
         </style>
 

@@ -16,13 +16,26 @@ $primary: #8bbeff;
     --bs-link-hover-color: #b3d4ff;
 }
 
-/* Enforce black font color specifically for bg-primary badges */
+/* Enforce black font color specifically for solid bg-primary badges */
 .badge.bg-primary,
-.badge.bg-primary-subtle,
-.badge.text-bg-primary,
-.badge[class*="bg-primary"],
-.badge[class*="bg-primary"] * {
+.badge.text-bg-primary {
     color: #000000 !important;
+
+    * {
+        color: #000000 !important;
+    }
+}
+
+/* bg-primary-subtle should have font color the same as the primary color */
+.bg-primary-subtle,
+.badge.bg-primary-subtle,
+.badge.bg-primary-subtle.text-primary,
+.text-primary-emphasis {
+    color: var(--bs-primary, #8bbeff) !important;
+
+    * {
+        color: var(--bs-primary, #8bbeff) !important;
+    }
 }
 
 .drawer_modal_background{
