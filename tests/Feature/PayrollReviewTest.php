@@ -83,6 +83,21 @@ it('allows users with payroll.review permission to view review list and display'
         ->assertSee($this->employee->firstname);
 });
 
+it('allows reviewer to view ungenerated draft payroll record with eligible employees table', function () {
+    $record = PayrollRecord::create([
+        'date_from' => '2027-01-01',
+        'date_to' => '2027-01-15',
+        'rate_type' => 'monthly',
+        'status' => PayrollRecord::STATUS_DRAFT,
+        'created_by' => $this->admin->id,
+    ]);
+
+    $this->actingAs($this->reviewer)->get("/review/payroll/{$record->id}")
+        ->assertOk()
+        ->assertSee("Review Payroll Record #{$record->id}")
+        ->assertSee('Eligible Employees');
+});
+
 it('returns paginated pending payroll records via API', function () {
     $pending = PayrollRecord::create([
         'date_from' => '2027-01-01',

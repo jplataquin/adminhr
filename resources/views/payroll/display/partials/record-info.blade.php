@@ -20,11 +20,13 @@
             <a href="{{ route('payroll.print', $record->id) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-printer me-1"></i> Print
             </a>
-            @can('payroll.review')
-                <a href="/review/payroll/{{ $record->id }}" class="btn btn-outline-warning btn-sm">
-                    <i class="bi bi-shield-check me-1"></i> Review
-                </a>
-            @endcan
+            @if(!request()->routeIs('review.payroll.display'))
+                @can('payroll.review')
+                    <a href="/review/payroll/{{ $record->id }}" class="btn btn-outline-warning btn-sm">
+                        <i class="bi bi-shield-check me-1"></i> Review
+                    </a>
+                @endcan
+            @endif
             @if(!$hasEntries && strtoupper($record->status) === 'DRAFT')
                 <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editPayrollRecordModal">
                     <i class="bi bi-pencil-square me-1"></i> Edit Filters
@@ -79,6 +81,25 @@
             <label class="form-label text-muted small text-primary fw-bold">Calculated Regular Days</label>
             <div class="fw-bold text-primary">{{ $calculatedRegularDays }} Days</div>
         </div>
+        @if(strtoupper($record->status) === 'APPROVED')
+            <div class="col-md-3">
+                <label class="form-label text-muted small">Approved By</label>
+                <div class="fw-semibold text-success">{{ $record->approvedBy?->name ?? '-' }}</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small">Approved At</label>
+                <div>{{ $record->approved_at ? $record->approved_at->format('M d, Y h:i A') : '-' }}</div>
+            </div>
+        @elseif(strtoupper($record->status) === 'REJECTED')
+            <div class="col-md-3">
+                <label class="form-label text-muted small">Rejected By</label>
+                <div class="fw-semibold text-danger">{{ $record->rejectedBy?->name ?? '-' }}</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small">Rejected At</label>
+                <div>{{ $record->rejected_at ? $record->rejected_at->format('M d, Y h:i A') : '-' }}</div>
+            </div>
+        @endif
         @if(is_array($snapshot) && (!empty($snapshot['column_flags']) || !empty($snapshot['deduction_types'])))
             <div class="col-12 border-top pt-2 mt-1">
                 <label class="form-label text-muted small mb-1 d-block">Snapshotted Column Deductions &amp; Flags</label>

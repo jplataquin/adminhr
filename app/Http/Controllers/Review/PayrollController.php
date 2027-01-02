@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Review;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\PayrollController as BasePayrollController;
+use App\Models\DeductionType;
 use App\Models\PayrollRecord;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-class PayrollController extends Controller
+class PayrollController extends BasePayrollController
 {
     public function list()
     {
@@ -18,18 +19,42 @@ class PayrollController extends Controller
     public function display($id)
     {
         $id = (int) $id;
-        $record = PayrollRecord::with([
-            'createdBy',
-            'approvedBy',
-            'rejectedBy',
-            'entries.employee.department.division',
-            'entries.employee.position',
-            'entries.deductions.employeeDeduction.deductionType',
-        ])->findOrFail($id);
+        $record = PayrollRecord::with(['createdBy', 'approvedBy', 'rejectedBy'])->findOrFail($id);
+        $hasEntries = $record->entries()->exists();
+        $employeesByDivision = $this->getEligibleEmployeesByDivision($record);
+        $employeesByDepartment = $this->getEligibleEmployeesByDepartment($record);
+        $entries = $hasEntries
+            ? $record->entries()->with([
+                'employee.department.division',
+                'employee.division',
+                'employee.position',
+                'deductions.employeeDeduction.deductionType',
+            ])->get()
+            : collect();
+        $entriesByDivision = $hasEntries ? $this->getEntriesByDivision($record, $entries) : [];
+        $entriesByDepartment = $hasEntries ? $this->getEntriesByDepartment($record, $entries) : [];
+        $conflictingEmployees = !$hasEntries ? $this->getConflictingEmployees($record) : [];
 
-        return view('review.payroll.display', [
-            'record' => $record,
-        ]);
+        if ($hasEntries && ($snapshotted = $record->getSnapshotDeductionTypes(onlyToggled: true)) !== null) {
+            $activeDeductionTypes = $snapshotted;
+        } else {
+            $activeDeductionTypes = DeductionType::active()->ordered()->get();
+        }
+
+        $excludedEmployees = $record->exclusions()->with(['employee.position', 'excludedBy'])->get();
+
+        return view('review.payroll.display', compact(
+            'record',
+            'hasEntries',
+            'employeesByDivision',
+            'employeesByDepartment',
+            'entries',
+            'activeDeductionTypes',
+            'excludedEmployees',
+            'entriesByDivision',
+            'entriesByDepartment',
+            'conflictingEmployees'
+        ));
     }
 
     public function _list(Request $request)
