@@ -118,13 +118,18 @@
                     <div class="col-md-6">
                         <label for="portal_pin" class="form-label d-flex justify-content-between align-items-center">
                             <span>Portal PIN</span>
-                            @if(!empty($employee->portal_pin))
-                                <span class="badge bg-success small"><i class="bi bi-shield-check me-1"></i>PIN Configured</span>
-                            @else
-                                <span class="badge bg-secondary small">No PIN Set</span>
-                            @endif
+                            <div>
+                                @if(!empty($employee->portal_pin))
+                                    <span class="badge bg-success small me-1"><i class="bi bi-shield-check me-1"></i>PIN Configured</span>
+                                @else
+                                    <span class="badge bg-secondary small me-1">No PIN Set</span>
+                                @endif
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none d-none" id="btn_generate_edit_pin">
+                                    <i class="bi bi-magic me-1"></i>Auto-Generate
+                                </button>
+                            </div>
                         </label>
-                        <input type="password" id="portal_pin" class="form-control editable" disabled placeholder="Enter new 6-digit PIN to set/change" maxlength="6" minlength="6" pattern="[0-9]{6}">
+                        <input type="text" id="portal_pin" class="form-control editable font-mono" disabled placeholder="Enter new 6-digit PIN to set/change" maxlength="6" minlength="6" pattern="[0-9]{6}">
                         <div class="form-text small text-secondary">Mandatory 6-digit PIN used by employees to log in at /portal/login.</div>
                     </div>
 
@@ -273,11 +278,19 @@
             employment_start_date.addEventListener('input', updateEndDateMin);
             updateEndDateMin();
             
+            const btnGenerateEditPin = $id('btn_generate_edit_pin');
+            if (btnGenerateEditPin) {
+                btnGenerateEditPin.onclick = () => {
+                    portal_pin.value = Math.floor(100000 + Math.random() * 900000).toString();
+                };
+            }
+
             cancelBtn.onclick = (e)=>{
                 window.$back();
             }
 
             editBtn.onclick = (e)=>{
+                btnGenerateEditPin?.classList.remove('d-none');
                 $q('.editable').items().map(item=>{
                     if(typeof item.disabled == 'undefined'){
                         item.setAttribute('disabled',false);
@@ -300,6 +313,7 @@
 
                 cancelBtn.onclick = (e)=>{
                     e.preventDefault();
+                    btnGenerateEditPin?.classList.add('d-none');
                     editBtn.classList.remove('d-none');
                     updateBtn.classList.add('d-none');
 

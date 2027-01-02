@@ -631,9 +631,8 @@ class EmployeeController extends Controller
         $employee->emergency_contact_no     = $emergency_contact_no;
         $employee->created_by               = $user_id;
 
-        if (!empty($portal_pin)) {
-            $employee->portal_pin           = Hash::make($portal_pin);
-        }
+        $plainPin = !empty($portal_pin) ? $portal_pin : Employee::generatePin();
+        $employee->portal_pin = Hash::make($plainPin);
         
         $employee->save();
 
@@ -641,7 +640,8 @@ class EmployeeController extends Controller
             'status'    => 1,
             'message'   => '',
             'data'      => [
-                'id' => $employee->id,
+                'id'            => $employee->id,
+                'generated_pin' => $plainPin,
             ]
         ]);
 

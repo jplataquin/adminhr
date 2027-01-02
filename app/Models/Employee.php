@@ -36,6 +36,14 @@ class Employee extends Model implements AuthenticatableContract
         return Hash::check($pin, $this->portal_pin);
     }
 
+    /**
+     * Generate a random 6-digit PIN.
+     */
+    public static function generatePin(): string
+    {
+        return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    }
+
     protected function casts(): array
     {
         return [
@@ -45,6 +53,12 @@ class Employee extends Model implements AuthenticatableContract
 
     protected static function booted()
     {
+        static::creating(function (Employee $employee) {
+            if (empty($employee->portal_pin)) {
+                $employee->portal_pin = Hash::make(static::generatePin());
+            }
+        });
+
         static::created(function (Employee $employee) {
             $baseName = trim($employee->full_name);
             if (empty($baseName)) {

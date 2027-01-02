@@ -106,7 +106,19 @@
                         <x-text-input label="Mobile No." id="mobile_no"></x-text-input>
                     </div>
                     <div class="col-md-6">
-                        <x-text-input label="Portal PIN (Mandatory 6 digits for portal access)" id="portal_pin" type="password" maxlength="6" minlength="6" placeholder="6-digit PIN"></x-text-input>
+                        <label for="portal_pin" class="form-label d-flex justify-content-between align-items-center mb-1">
+                            <span>Portal PIN <span class="badge bg-primary-subtle border border-primary small ms-1">Auto-Generated</span></span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="btn_regenerate_pin">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Regenerate PIN
+                            </button>
+                        </label>
+                        <div class="input-group">
+                            <input type="text" id="portal_pin" class="form-control font-mono" maxlength="6" minlength="6" placeholder="6-digit PIN" pattern="[0-9]{6}">
+                            <button class="btn btn-outline-secondary" type="button" id="btn_toggle_pin" title="Toggle visibility">
+                                <i class="bi bi-eye" id="pin_toggle_icon"></i>
+                            </button>
+                        </div>
+                        <div class="form-text small text-secondary">Automatically generated for employee portal access. You can keep or regenerate this.</div>
                     </div>
 
                     <div class="col-md-6">
@@ -220,6 +232,37 @@
         employment_start_date.addEventListener('change', updateEndDateMin);
         employment_start_date.addEventListener('input', updateEndDateMin);
         updateEndDateMin();
+
+        const portalPinInput = $id('portal_pin');
+        const btnRegeneratePin = $id('btn_regenerate_pin');
+        const btnTogglePin = $id('btn_toggle_pin');
+        const pinToggleIcon = $id('pin_toggle_icon');
+
+        function generateRandomPin() {
+            return Math.floor(100000 + Math.random() * 900000).toString();
+        }
+
+        if (portalPinInput && !portalPinInput.value) {
+            portalPinInput.value = generateRandomPin();
+        }
+
+        if (btnRegeneratePin && portalPinInput) {
+            btnRegeneratePin.addEventListener('click', () => {
+                portalPinInput.value = generateRandomPin();
+            });
+        }
+
+        if (btnTogglePin && portalPinInput && pinToggleIcon) {
+            btnTogglePin.addEventListener('click', () => {
+                if (portalPinInput.type === 'text') {
+                    portalPinInput.type = 'password';
+                    pinToggleIcon.className = 'bi bi-eye-slash';
+                } else {
+                    portalPinInput.type = 'text';
+                    pinToggleIcon.className = 'bi bi-eye';
+                }
+            });
+        }
 
         cancelBtn.onclick = (e)=>{
             window.$url('/employees');

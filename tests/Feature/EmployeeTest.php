@@ -1799,6 +1799,71 @@ it('opens a dedicated payslip print page using simple tables', function () {
     $printResponse->assertDontSee('Taxable Income (Basis)');
 });
 
+it('automatically generates a 6-digit portal pin when creating an employee via admin api', function () {
+    $division = Division::first();
+    $department = Department::first();
+    $position = Position::first();
+
+    Storage::disk('local')->put('temp_uploads/photo_pin_test.jpg', 'dummy image content');
+
+    $response = $this->actingAs($this->user)->postJson('/api/employee/create', [
+        'photo' => 'photo_pin_test.jpg',
+        'prefix' => 'Mr.',
+        'birthdate' => '1995-05-15',
+        'firstname' => 'Auto',
+        'lastname' => 'PinUser',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 Main St',
+        'permanent_address' => '123 Main St',
+        'educational_attainment' => 'BD',
+        'position_id' => $position->id,
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-01-01',
+    ]);
+
+    $response->assertOk();
+    $response->assertJsonPath('status', 1);
+
+    $generatedPin = $response->json('data.generated_pin');
+    expect($generatedPin)->not->toBeNull();
+    expect(strlen($generatedPin))->toBe(6);
+    expect(ctype_digit($generatedPin))->toBeTrue();
+
+    $createdEmployee = Employee::find($response->json('data.id'));
+    expect($createdEmployee->verifyPin($generatedPin))->toBeTrue();
+});
+
+it('automatically generates a 6-digit portal pin on employee model creating event for future records', function () {
+    $division = Division::first();
+    $department = Department::first();
+    $position = Position::first();
+
+    $emp = Employee::create([
+        'firstname' => 'Future',
+        'lastname' => 'Record',
+        'birthdate' => '1990-01-01',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '456 Test Ave',
+        'permanent_address' => '456 Test Ave',
+        'educational_attainment' => 'BD',
+        'position_id' => $position->id,
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2023-01-01',
+        'created_by' => $this->user->id,
+    ]);
+
+    expect($emp->portal_pin)->not->toBeNull();
+    expect(strlen($emp->portal_pin))->toBeGreaterThan(20); // Hashed PIN
+});
+
 
 
 
