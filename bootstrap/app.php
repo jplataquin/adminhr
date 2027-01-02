@@ -14,6 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->statefulApi();
         $middleware->validateCsrfTokens(except: ['*']);
+        $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
+            if ($request->is('portal/*') || $request->is('supervisor/*')) {
+                return route('portal.login');
+            }
+            return route('login');
+        });
         $middleware->alias([
             'admin' => \App\Http\Middleware\IsAdmin::class,
             'is_supervisor' => \App\Http\Middleware\IsSupervisor::class,

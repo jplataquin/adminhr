@@ -326,6 +326,10 @@
 
                     @if (Route::has('login'))
                         <nav class="d-flex align-items-center gap-2">
+                            <a href="{{ Auth::guard('employee')->check() ? route('portal.dashboard') : route('portal.login') }}" class="btn-corporate-ghost btn-sm px-3 py-2">
+                                <i class="bi bi-person-badge me-1"></i>
+                                <span>Employee Portal</span>
+                            </a>
                             @auth
                                 <a href="{{ url('/dashboard') }}" class="btn-corporate-primary btn-sm px-3 py-2">
                                     <span>Dashboard</span>
@@ -333,7 +337,7 @@
                                 </a>
                             @else
                                 <a href="{{ route('login') }}" class="btn-corporate-primary btn-sm px-3 py-2">
-                                    Log in
+                                    Admin Sign In
                                 </a>
                             @endauth
                         </nav>
@@ -369,9 +373,13 @@
                             @else
                                 <a href="{{ route('login') }}" class="btn-corporate-primary">
                                     <i class="bi bi-box-arrow-in-right"></i>
-                                    <span>Sign In</span>
+                                    <span>Admin Sign In</span>
                                 </a>
                             @endauth
+                            <a href="{{ Auth::guard('employee')->check() ? route('portal.dashboard') : route('portal.login') }}" class="btn-corporate-ghost">
+                                <i class="bi bi-person-badge"></i>
+                                <span>Employee Portal</span>
+                            </a>
                         </div>
 
                         <div class="meta-divider"></div>
