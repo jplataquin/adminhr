@@ -489,6 +489,26 @@ test('employee deduction seeder sets 2025 statutory formulas for SSS, PhilHealth
         ->and($pagibig->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Monthly'))->toBe(200.0)
         ->and($pagibig->evaluateEmployeeFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(100.0)
         ->and($pagibig->evaluateEmployerFormula(25000.00, 0, 'Monthly', null, null, null, 'Bimonthly'))->toBe(100.0);
+
+    // Daily Rate Type evaluations (weekly 4-way split):
+    // Daily Basic = 1,000 (monthly projected = 26,000)
+    // SSS MSC 26,000: EE 1,300 monthly -> weekly / 4 = 325.0; ER 2,630 monthly -> weekly / 4 = 657.5
+    expect($sss->evaluateEmployeeFormula(1000.00, 0, 'Daily', null, null, null, 'Pro Rata'))->toBe(325.0)
+        ->and($sss->evaluateEmployerFormula(1000.00, 0, 'Daily', null, null, null, 'Pro Rata'))->toBe(657.5);
+
+    // PhilHealth 26,000: 2.5% = 650 monthly -> weekly / 4 = 162.5
+    expect($philhealth->evaluateEmployeeFormula(1000.00, 0, 'Daily', null, null, null, 'Pro Rata'))->toBe(162.5)
+        ->and($philhealth->evaluateEmployerFormula(1000.00, 0, 'Daily', null, null, null, 'Pro Rata'))->toBe(162.5);
+
+    // Pag-IBIG capped at 10k: 200 monthly -> weekly / 4 = 50.0
+    expect($pagibig->evaluateEmployeeFormula(1000.00, 0, 'Daily', null, null, null, 'Pro Rata'))->toBe(50.0)
+        ->and($pagibig->evaluateEmployerFormula(1000.00, 0, 'Daily', null, null, null, 'Pro Rata'))->toBe(50.0);
+
+    // Withholding Tax:
+    $tax = DeductionType::where('name', 'Withholding Tax')->first();
+    expect($tax)->not->toBeNull();
+    // Daily with 6,000 weekly taxable income (projected to 24,000 monthly): tax = (24,000 - 20,833.33) * 0.15 = 475.0005 -> weekly / 4 = 118.750125
+    expect(round($tax->evaluateEmployeeFormula(1000.00, 0, 'Daily', null, null, null, 'Pro Rata', 6000.00), 2))->toBe(118.75);
 });
 
 test('can approve a pending deduction via review API', function () {

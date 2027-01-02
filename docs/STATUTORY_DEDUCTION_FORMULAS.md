@@ -40,8 +40,8 @@ let base = Math.min(100000, Math.max(10000, salary));
 // Compute 2.5% employee monthly share
 let eeMonthly = base * 0.025;
 
-// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount
-CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly;
+// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount
+RateType === 'Daily' ? (eeMonthly / 4) : (CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly);
 ```
 
 ### Employer Formula (ScriptLite)
@@ -56,8 +56,8 @@ let base = Math.min(100000, Math.max(10000, salary));
 // Compute 2.5% employer counterpart monthly share
 let erMonthly = base * 0.025;
 
-// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount
-CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly;
+// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount
+RateType === 'Daily' ? (erMonthly / 4) : (CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly);
 ```
 
 ---
@@ -81,8 +81,8 @@ let base = Math.min(10000, salary);
 // Employee rate: 1% if income <= ₱1,500, or 2% if income > ₱1,500 (max ₱200/mo)
 let eeMonthly = base <= 1500 ? (base * 0.01) : (base * 0.02);
 
-// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount
-CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly;
+// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount
+RateType === 'Daily' ? (eeMonthly / 4) : (CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly);
 ```
 
 ### Employer Formula (ScriptLite)
@@ -97,8 +97,8 @@ let base = Math.min(10000, salary);
 // Employer counterpart rate is fixed at 2% of the salary basis (max ₱200/mo)
 let erMonthly = base * 0.02;
 
-// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount
-CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly;
+// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount
+RateType === 'Daily' ? (erMonthly / 4) : (CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly);
 ```
 
 ---
@@ -129,8 +129,8 @@ let msc = Math.min(35000, Math.max(5000, Math.round(salary / 500) * 500));
 // Compute 5% employee monthly share (covers Regular SSS + WISP)
 let eeMonthly = msc * 0.05;
 
-// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount
-CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly;
+// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount
+RateType === 'Daily' ? (eeMonthly / 4) : (CalculationType === 'Bimonthly' ? (eeMonthly / 2) : eeMonthly);
 ```
 
 ### Employer Formula (ScriptLite)
@@ -148,8 +148,8 @@ let ec = msc >= 15000 ? 30 : 10;
 // Compute 10% employer share (covers Regular SSS + WISP) and add EC premium
 let erMonthly = (msc * 0.10) + ec;
 
-// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount
-CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly;
+// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount
+RateType === 'Daily' ? (erMonthly / 4) : (CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly);
 ```
 
 ---
@@ -163,8 +163,8 @@ CalculationType === 'Bimonthly' ? (erMonthly / 2) : erMonthly;
 ### Employee Formula (ScriptLite)
 
 ```javascript
-// Determine monthly taxable income (scale bimonthly cutoff to monthly equivalent)
-let monthlyTaxable = CalculationType === 'Bimonthly' ? (TaxableIncome * 2) : TaxableIncome;
+// Determine monthly taxable income (scale weekly [x4] or bimonthly [x2] cutoff to monthly equivalent)
+let monthlyTaxable = RateType === 'Daily' ? (TaxableIncome * 4) : (CalculationType === 'Bimonthly' ? (TaxableIncome * 2) : TaxableIncome);
 
 // Calculate monthly tax based on 2023+ BIR TRAIN Law graduated tax brackets
 let tax = 0;
@@ -182,8 +182,8 @@ if (monthlyTaxable <= 20833.33) {
     tax = 183541.67 + ((monthlyTaxable - 666666.67) * 0.35);
 }
 
-// Split 50/50 if payroll is bimonthly (semi-monthly), otherwise full monthly amount
-CalculationType === 'Bimonthly' ? (tax / 2) : tax;
+// Split: / 4 for weekly daily rate, / 2 if bimonthly (semi-monthly), otherwise full monthly amount
+RateType === 'Daily' ? (tax / 4) : (CalculationType === 'Bimonthly' ? (tax / 2) : tax);
 ```
 
 ---
