@@ -458,3 +458,102 @@ it('seeds employees with default 6-digit portal PIN 123456 in EmployeeSeeder and
     expect($seededEmp->verifyPin('123456'))->toBeTrue();
     expect($seededEmp->verifyPin('654321'))->toBeFalse();
 });
+
+it('displays available approved payslips on the portal dashboard', function () {
+    $employee = createPortalEmployee([
+        'firstname' => 'Pedro',
+        'lastname' => 'Penduko',
+        'email' => 'pedro@example.com',
+        'employment_status' => 'REGU',
+    ]);
+
+    $approvedRecord = \App\Models\PayrollRecord::create([
+        'date_from' => '2026-06-01',
+        'date_to' => '2026-06-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => \App\Models\PayrollRecord::STATUS_APPROVED,
+    ]);
+
+    $payslip = \App\Models\PayrollEntry::create([
+        'payroll_record_id' => $approvedRecord->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => 25000,
+        'gross_allowance' => 2000,
+        'days' => 0,
+        'net_basic' => 25000,
+        'net_overtime' => 0,
+        'net_allowance' => 2000,
+    ]);
+
+    // Draft record for same employee should NOT appear
+    $draftRecord = \App\Models\PayrollRecord::create([
+        'date_from' => '2026-06-16',
+        'date_to' => '2026-06-30',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => \App\Models\PayrollRecord::STATUS_DRAFT,
+    ]);
+
+    \App\Models\PayrollEntry::create([
+        'payroll_record_id' => $draftRecord->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => 25000,
+        'gross_allowance' => 2000,
+        'days' => 0,
+        'net_basic' => 25000,
+        'net_overtime' => 0,
+        'net_allowance' => 2000,
+    ]);
+
+    $response = $this->actingAs($employee, 'employee')->get(route('portal.dashboard'));
+    $response->assertOk();
+
+    // Verify Available Payslips section
+    $response->assertSee('Available Payslips');
+    $response->assertSee('Jun 01, 2026 — Jun 15, 2026');
+    $response->assertSee('₱ 27,000.00'); // Gross pay: 25000 + 2000
+    $response->assertSee(route('portal.payslip.show', $payslip->id));
+    $response->assertSee(route('portal.payslip.print', $payslip->id));
+
+    // Verify draft is not rendered
+    $response->assertDontSee('Jun 16, 2026 — Jun 30, 2026');
+
+    // Access portal payslip view
+    $showResponse = $this->actingAs($employee, 'employee')->get(route('portal.payslip.show', $payslip->id));
+    $showResponse->assertOk();
+    $showResponse->assertSee('EMPLOYEE PAYSLIP');
+    $showResponse->assertSee($employee->full_name);
+    $showResponse->assertSee('₱ 27,000.00');
+
+    // Access portal payslip print view
+    $printResponse = $this->actingAs($employee, 'employee')->get(route('portal.payslip.print', $payslip->id));
+    $printResponse->assertOk();
+    $printResponse->assertSee('EMPLOYEE PAYSLIP');
+    $printResponse->assertSee('1/4 A4 Size');
+
+    // Verify another employee cannot view this payslip in the portal
+    $otherEmployee = createPortalEmployee([
+        'firstname' => 'Other',
+        'lastname' => 'Employee',
+        'email' => 'other.portal@example.com',
+        'employment_status' => 'REGU',
+    ]);
+
+    $this->actingAs($otherEmployee, 'employee')
+        ->get(route('portal.payslip.show', $payslip->id))
+        ->assertNotFound();
+});
+
+it('displays empty state on portal dashboard when no approved payslips exist', function () {
+    $employee = createPortalEmployee([
+        'firstname' => 'NoPayslip',
+        'lastname' => 'Emp',
+        'email' => 'nopayslip@example.com',
+        'employment_status' => 'REGU',
+    ]);
+
+    $response = $this->actingAs($employee, 'employee')->get(route('portal.dashboard'));
+    $response->assertOk();
+    $response->assertSee('No Payslips Available Yet');
+});

@@ -72,12 +72,72 @@
             </div>
         </div>
 
-        <div class="col-12">
+        <!-- Available Payslips Section -->
+        <div class="col-12" id="available-payslips">
             <div class="card border">
-                <div class="card-body p-4 text-center py-5">
-                    <i class="bi bi-hourglass-split display-4 text-secondary mb-3"></i>
-                    <h5>Upcoming Employee Services</h5>
-                    <p class="text-secondary mb-0">Viewing payslips, submitting leave requests, and more will be available soon.</p>
+                <div class="card-header bg-body py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-receipt me-2 text-primary"></i>Available Payslips</h5>
+                        <small class="text-secondary">Official approved payslips for your account</small>
+                    </div>
+                    @if($payslips->isNotEmpty())
+                        <span class="badge bg-primary-subtle text-primary border border-primary">
+                            {{ $payslips->count() }} Available
+                        </span>
+                    @endif
+                </div>
+                <div class="card-body p-0">
+                    @if($payslips->isNotEmpty())
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 text-nowrap" style="width: max-content; min-width: 100%;">
+                                <thead class="table-dark text-nowrap">
+                                    <tr>
+                                        <th>Cutoff Period</th>
+                                        <th>Pay Type</th>
+                                        <th class="text-end">Gross Pay</th>
+                                        <th class="text-end">Deductions</th>
+                                        <th class="text-end">Net Take-Home Pay</th>
+                                        <th class="text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-nowrap">
+                                    @foreach($payslips as $payslip)
+                                        @php
+                                            $record = $payslip->payrollRecord;
+                                            $period = $record ? ($record->date_from->format('M d, Y') . ' — ' . $record->date_to->format('M d, Y')) : 'N/A';
+                                            $showUrl = route('portal.payslip.show', $payslip->id);
+                                            $printUrl = route('portal.payslip.print', $payslip->id);
+                                        @endphp
+                                        <tr class="cursor-pointer" onclick="window.location.href='{{ $showUrl }}'">
+                                            <td>
+                                                <div class="fw-semibold">{{ $period }}</div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-primary-subtle text-primary border border-primary">{{ $record->pay_type ?? 'Regular' }}</span>
+                                            </td>
+                                            <td class="text-end font-mono text-primary fw-semibold">₱ {{ number_format($payslip->gross_pay, 2) }}</td>
+                                            <td class="text-end font-mono text-deduction">₱ {{ number_format($payslip->total_employee_deductions, 2) }}</td>
+                                            <td class="text-end font-mono text-success fw-bold fs-6">₱ {{ number_format($payslip->net_pay, 2) }}</td>
+                                            <td class="text-center" onclick="event.stopPropagation()">
+                                                <a href="{{ $showUrl }}" class="btn btn-sm btn-outline-primary me-1">
+                                                    <i class="bi bi-eye me-1"></i> View Payslip
+                                                </a>
+                                                <a href="{{ $printUrl }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Print Payslip (1/4 A4)">
+                                                    <i class="bi bi-printer"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        <div class="text-center py-5 text-secondary">
+                            <i class="bi bi-receipt display-4 text-secondary mb-3 d-block"></i>
+                            <h5 class="fw-semibold">No Payslips Available Yet</h5>
+                            <p class="text-secondary mb-0">Your approved payslips will appear here once payroll is processed.</p>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

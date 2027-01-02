@@ -341,6 +341,8 @@ Route::prefix('portal')->name('portal.')->group(function () {
 Route::middleware('auth:employee')->group(function () {
     Route::post('/portal/logout', [App\Http\Controllers\Portal\Auth\MagicLinkController::class, 'logout'])->name('portal.logout');
     Route::get('/portal/dashboard', [App\Http\Controllers\Portal\DashboardController::class, 'index'])->name('portal.dashboard');
+    Route::get('/portal/payslip/{id}', [App\Http\Controllers\Portal\PayslipController::class, 'show'])->name('portal.payslip.show');
+    Route::get('/portal/payslip/{id}/print', [App\Http\Controllers\Portal\PayslipController::class, 'print'])->name('portal.payslip.print');
 
     // Dedicated Supervisor Routes
     Route::middleware('is_supervisor')->prefix('supervisor')->name('supervisor.')->group(function () {
