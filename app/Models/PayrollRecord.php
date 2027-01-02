@@ -178,6 +178,7 @@ class PayrollRecord extends Model
             'date_from' => 'date',
             'date_to' => 'date',
             'approved_at' => 'datetime',
+            'rejected_at' => 'datetime',
             'registry_snapshot' => 'array',
         ];
     }
@@ -276,6 +277,49 @@ class PayrollRecord extends Model
         }
 
         return $user;
+    }
+
+    /**
+     * Get the user who rejected the payroll record.
+     */
+    public function rejectedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
+    }
+
+    public function RejectedByUser()
+    {
+        $user = User::find($this->rejected_by);
+
+        if (!$user) {
+            return User::defaultAttirbutes();
+        }
+
+        return $user;
+    }
+
+    /**
+     * Get calculated total gross pay across all entries.
+     */
+    public function getTotalGrossPayAttribute(): float
+    {
+        return (float) $this->entries->sum(fn ($entry) => $entry->gross_pay);
+    }
+
+    /**
+     * Get calculated total employee deductions across all entries.
+     */
+    public function getTotalDeductionsAttribute(): float
+    {
+        return (float) $this->entries->sum(fn ($entry) => $entry->total_employee_deductions);
+    }
+
+    /**
+     * Get calculated total net pay across all entries.
+     */
+    public function getTotalNetPayAttribute(): float
+    {
+        return (float) $this->entries->sum(fn ($entry) => $entry->net_pay);
     }
 
     /**

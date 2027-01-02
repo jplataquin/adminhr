@@ -20,6 +20,11 @@
             <a href="{{ route('payroll.print', $record->id) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-printer me-1"></i> Print
             </a>
+            @can('payroll.review')
+                <a href="/review/payroll/{{ $record->id }}" class="btn btn-outline-warning btn-sm">
+                    <i class="bi bi-shield-check me-1"></i> Review
+                </a>
+            @endcan
             @if(!$hasEntries && strtoupper($record->status) === 'DRAFT')
                 <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editPayrollRecordModal">
                     <i class="bi bi-pencil-square me-1"></i> Edit Filters

@@ -126,5 +126,13 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/employee-deduction/approve', [App\Http\Controllers\Review\EmployeeDeductionController::class, '_approve']);
             Route::post('/employee-deduction/reject', [App\Http\Controllers\Review\EmployeeDeductionController::class, '_reject']);
         });
+
+        //Payroll Review
+        Route::middleware('permission:payroll.review')->group(function () {
+            Route::get('/payrolls', [App\Http\Controllers\Review\PayrollController::class, '_list']);
+            Route::post('/payroll/approve', [App\Http\Controllers\Review\PayrollController::class, '_approve']);
+            Route::post('/payroll/reject', [App\Http\Controllers\Review\PayrollController::class, '_reject']);
+            Route::post('/payroll/revert', [App\Http\Controllers\Review\PayrollController::class, '_revert']);
+        });
     });
 });

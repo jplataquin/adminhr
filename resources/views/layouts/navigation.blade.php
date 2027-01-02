@@ -19,7 +19,7 @@
                     </x-nav-link>
                 </li>
                 <li class="nav-item">
-                    <x-nav-link href="/review" :active="request()->routeIs('review')">
+                    <x-nav-link href="/review" :active="request()->routeIs('review*')">
                         Review
                     </x-nav-link>
                 </li>

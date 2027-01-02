@@ -22,6 +22,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'employees',
             'ledger',
             'alerts',
+            'payroll',
         ];
 
         $actions = [

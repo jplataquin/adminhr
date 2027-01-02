@@ -3,18 +3,24 @@
 ])
 
 <div class="clearfix" id="{{$namespace}}controls">
+    @php
+        $normalizedStatus = strtoupper($record->status ?? '');
+        $isPending = in_array($normalizedStatus, ['PEND', 'PENDING']);
+        $isRevertible = in_array($normalizedStatus, ['APRV', 'APPROVED', 'REJC', 'REJECTED']);
+        $isRequestDelete = $normalizedStatus === 'RDEL';
+    @endphp
     <div class="float-start">
         
-        @if($record->status == 'PEND')
+        @if($isPending)
             <x-primary-button class="me-2" id="{{$namespace}}rejectBtn">Reject</x-primary-button>
         @endif
 
         
-        @if($record->status == 'RDEL')
+        @if($isRequestDelete)
             <x-primary-button class="me-2" id="{{$namespace}}approveDeleteBtn">Approve Delete</x-primary-button>
         @endif
 
-        @if($record->status == 'APRV' || $record->status == 'REJC')
+        @if($isRevertible)
             <x-primary-button class="me-2" id="{{$namespace}}revertBtn">Revert</x-primary-button>
         @endif
 
@@ -27,12 +33,12 @@
             {{$left}}
         @endif
 
-        @if($record->status == 'PEND')
+        @if($isPending)
             <x-primary-button class="me-2" id="{{$namespace}}approveBtn">Approve</x-primary-button>
         @endif
 
         
-        @if($record->status == 'RDEL')
+        @if($isRequestDelete)
             <x-primary-button class="me-2" id="{{$namespace}}rejectDeleteBtn">Reject Delete</x-primary-button>
         @endif
         <x-secondary-button class="" id="{{$namespace}}cancelBtn">Cancel</x-secondary-button>

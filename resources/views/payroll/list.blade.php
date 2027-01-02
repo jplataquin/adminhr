@@ -69,6 +69,13 @@
                                         <span class="small">{{ $record->createdBy->name ?? 'System' }}</span>
                                     </td>
                                     <td class="text-end pe-4">
+                                        @can('payroll.review')
+                                            @if(strtoupper($record->status) === 'PENDING')
+                                                <a href="/review/payroll/{{ $record->id }}" class="btn btn-outline-warning btn-sm me-1" title="Review Payroll">
+                                                    <i class="bi bi-shield-check me-1"></i> Review
+                                                </a>
+                                            @endif
+                                        @endcan
                                         <a href="{{ route('payroll.display', $record->id) }}" class="btn btn-outline-primary btn-sm">
                                             <i class="bi bi-eye me-1"></i> View
                                         </a>
