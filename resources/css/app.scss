@@ -5,6 +5,7 @@
 
 // Primary Theme Color Override
 $primary: #8bbeff;
+$badge-color: #000000;
 
 // Import Bootstrap
 @import "bootstrap/scss/bootstrap";
@@ -14,6 +15,13 @@ $primary: #8bbeff;
     --bs-primary-rgb: 139, 190, 255;
     --bs-link-color: #8bbeff;
     --bs-link-hover-color: #b3d4ff;
+}
+
+/* Enforce black font color for all badges */
+.badge,
+.badge[class*="text-"],
+.badge * {
+    color: #000000 !important;
 }
 
 .drawer_modal_background{

@@ -27,6 +27,11 @@
             .text-deductions {
                 color: #f0afaf !important;
             }
+            .badge,
+            .badge[class*="text-"],
+            .badge * {
+                color: #000000 !important;
+            }
         </style>
 
         <script type="text/javascript">
