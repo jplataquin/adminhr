@@ -289,3 +289,76 @@ it('supports snapshot accessor, mutator, and deduction types / column flags help
     expect($allSnapTypes->pluck('name')->toArray())->toBe(['SSS', 'PhilHealth']);
 });
 
+it('shows print payslips 2x2 grid button on approved payroll record and renders batch print page', function () {
+    $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+
+    $record = PayrollRecord::create([
+        'date_from' => '2026-06-01',
+        'date_to' => '2026-06-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_APPROVED,
+        'approved_by' => $admin->id,
+        'approved_at' => now(),
+    ]);
+
+    // Create 5 employees with entries so it spans 2 pages (Page 1: 4, Page 2: 1)
+    for ($i = 1; $i <= 5; $i++) {
+        $emp = \App\Models\Employee::factory()->create([
+            'prefix'     => null,
+            'firstname'  => "Emp{$i}",
+            'middlename' => null,
+            'lastname'   => "Worker",
+        ]);
+
+        \App\Models\PayrollEntry::create([
+            'payroll_record_id' => $record->id,
+            'employee_id'       => $emp->id,
+            'gross_basic'       => 20000,
+            'gross_allowance'   => 1500,
+            'days'              => 0,
+            'net_basic'         => 20000,
+            'net_overtime'      => 0,
+            'net_allowance'     => 1500,
+        ]);
+    }
+
+    // Check display page shows the 2x2 print button
+    $displayResponse = $this->actingAs($admin)->get("/payroll/{$record->id}");
+    $displayResponse->assertOk();
+    $displayResponse->assertSee(route('payroll.payslips.print', $record->id));
+    $displayResponse->assertSee('Print Payslips (2x2)');
+
+    // Access the batch 2x2 payslips print page
+    $printResponse = $this->actingAs($admin)->get("/payroll/{$record->id}/payslips/print");
+    $printResponse->assertOk();
+
+    // Verify 2x2 grid container and page breakdown
+    $printResponse->assertSee('Batch Payslips Print Preview (A4 2x2 Grid)');
+    $printResponse->assertSee('5 Employees');
+    $printResponse->assertSee('2 Pages');
+    $printResponse->assertSee('a4-sheet', false);
+    $printResponse->assertSee('payslip-cell', false);
+
+    // Verify employee names are rendered on their respective 1/4 A4 quadrant slips
+    $printResponse->assertSee('Emp1 Worker');
+    $printResponse->assertSee('Emp5 Worker');
+    $printResponse->assertSee('NET TAKE-HOME PAY');
+});
+
+it('does not show print payslips 2x2 grid button on unapproved draft payroll records', function () {
+    $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+
+    $draftRecord = PayrollRecord::create([
+        'date_from' => '2026-06-01',
+        'date_to' => '2026-06-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_DRAFT,
+    ]);
+
+    $response = $this->actingAs($admin)->get("/payroll/{$draftRecord->id}");
+    $response->assertOk();
+    $response->assertDontSee('Print Payslips (2x2)');
+});
+

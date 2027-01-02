@@ -644,6 +644,25 @@ class PayrollController extends Controller
         ));
     }
 
+    public function printAllPayslips($id)
+    {
+        $record = PayrollRecord::with(['createdBy', 'approvedBy'])->findOrFail((int) $id);
+
+        $entries = $record->entries()->with([
+            'employee.department.division',
+            'employee.position',
+            'deductions.employeeDeduction.deductionType',
+        ])->get();
+
+        $pages = $entries->chunk(4);
+
+        return view('payroll.payslips_print', [
+            'record'  => $record,
+            'entries' => $entries,
+            'pages'   => $pages,
+        ]);
+    }
+
     public function displayRegular(
         PayrollRecord $record,
         ?bool $hasEntries = null,

@@ -77,6 +77,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/payroll', [App\Http\Controllers\PayrollController::class, 'list'])->name('payroll');
     Route::get('/payroll/{id}', [App\Http\Controllers\PayrollController::class, 'display'])->name('payroll.display');
     Route::get('/payroll/{id}/print', [App\Http\Controllers\PayrollController::class, 'print'])->name('payroll.print');
+    Route::get('/payroll/{id}/payslips/print', [App\Http\Controllers\PayrollController::class, 'printAllPayslips'])->name('payroll.payslips.print');
 
     // Organization Chart
     Route::get('/organization-chart', [App\Http\Controllers\OrgChartController::class, 'index'])->name('org-chart');

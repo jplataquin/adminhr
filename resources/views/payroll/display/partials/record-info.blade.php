@@ -18,8 +18,13 @@
         <h6 class="text-uppercase text-muted fw-bold small mb-0">Record Information</h6>
         <div class="d-flex gap-2">
             <a href="{{ route('payroll.print', $record->id) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-printer me-1"></i> Print
+                <i class="bi bi-printer me-1"></i> Print Sheet
             </a>
+            @if(strtoupper($record->status) === 'APPROVED')
+                <a href="{{ route('payroll.payslips.print', $record->id) }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-grid me-1"></i> Print Payslips (2x2)
+                </a>
+            @endif
             @if(!request()->routeIs('review.payroll.display'))
                 @can('payroll.review')
                     <a href="/review/payroll/{{ $record->id }}" class="btn btn-outline-warning btn-sm">

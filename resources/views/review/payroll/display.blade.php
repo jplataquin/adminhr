@@ -14,6 +14,11 @@
                 <a href="{{ route('payroll.print', $record->id) }}" class="btn btn-outline-secondary btn-sm" target="_blank">
                     <i class="bi bi-printer me-1"></i> Print Preview
                 </a>
+                @if(strtoupper($record->status) === 'APPROVED')
+                    <a href="{{ route('payroll.payslips.print', $record->id) }}" class="btn btn-outline-primary btn-sm" target="_blank">
+                        <i class="bi bi-grid me-1"></i> Print Payslips (2x2)
+                    </a>
+                @endif
                 @php
                     $statusBadgeClass = match(strtoupper($record->status)) {
                         'DRAFT'    => 'bg-secondary',
