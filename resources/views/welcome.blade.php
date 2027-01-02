@@ -144,18 +144,40 @@
                 font-weight: 800;
             }
 
-            /* Glassmorphic Hero Card */
-            .corporate-card {
+            /* Portal Cards */
+            .portal-card {
                 background: var(--card-bg);
                 backdrop-filter: blur(28px) saturate(180%);
                 -webkit-backdrop-filter: blur(28px) saturate(180%);
                 border: 1px solid var(--card-border);
-                border-radius: 24px;
-                padding: 3.5rem 3rem;
+                border-radius: 20px;
+                padding: 2.5rem 2rem;
                 box-shadow: 
-                    0 30px 80px -15px rgba(0, 0, 0, 0.65),
-                    0 0 50px -15px rgba(59, 130, 246, 0.15);
-                transition: transform 0.3s ease, box-shadow 0.3s ease;
+                    0 20px 60px -15px rgba(0, 0, 0, 0.65),
+                    0 0 40px -15px rgba(59, 130, 246, 0.12);
+                transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+            }
+
+            .portal-card:hover {
+                transform: translateY(-4px);
+                border-color: rgba(56, 189, 248, 0.35);
+                box-shadow: 
+                    0 30px 70px -15px rgba(0, 0, 0, 0.75),
+                    0 0 50px -10px rgba(56, 189, 248, 0.22);
+            }
+
+            .portal-icon-box {
+                width: 58px;
+                height: 58px;
+                border-radius: 16px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid rgba(255, 255, 255, 0.08);
             }
 
             .status-pill {
@@ -253,44 +275,12 @@
                 transform: translateY(-1px);
             }
 
-            .meta-divider {
-                width: 100%;
-                height: 1px;
-                background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
-                margin: 2rem 0 1.5rem 0;
-            }
-
-            .meta-tags {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 1.5rem;
-                font-size: 0.82rem;
-                color: #64748b;
-            }
-
-            .meta-tags span {
-                display: inline-flex;
-                align-items: center;
-                gap: 0.35rem;
-            }
-
             /* Footer */
             .corporate-footer {
                 border-top: 1px solid rgba(255, 255, 255, 0.04);
                 color: #64748b;
                 font-size: 0.8rem;
                 letter-spacing: 0.02em;
-            }
-
-            @media (max-width: 576px) {
-                .corporate-card {
-                    padding: 2.5rem 1.75rem;
-                }
-                .meta-tags {
-                    flex-direction: column;
-                    gap: 0.6rem;
-                }
             }
         </style>
     </head>
@@ -345,48 +335,112 @@
                 </div>
             </header>
 
-            <!-- Hero Section -->
-            <main class="flex-grow-1 d-flex align-items-center justify-content-center py-5">
-                <div class="container d-flex justify-content-center">
-                    <div class="corporate-card text-center w-100" style="max-width: 560px;">
-                        <div class="mb-4">
+            <!-- Hero Section with Dual Portal Cards -->
+            <main class="flex-grow-1 d-flex flex-column justify-content-center py-5">
+                <div class="container py-4">
+                    <!-- Heading -->
+                    <div class="text-center mb-5">
+                        <div class="mb-3">
                             <div class="status-pill">
                                 <span class="status-pulse"></span>
-                                Enterprise Portal
+                                Enterprise Workspace
                             </div>
                         </div>
 
                         <h1 class="hero-heading mb-3">
-                            Admin<span class="text-gradient">HR</span>
+                            Welcome to Admin<span class="text-gradient">HR</span>
                         </h1>
 
-                        <p class="hero-tagline mb-4">
-                            Workforce Management &amp; Financial Ledger Operations
+                        <p class="hero-tagline mx-auto" style="max-width: 620px;">
+                            Workforce Management, Financial Ledger Operations &amp; Employee Self-Service
                         </p>
+                    </div>
 
-                        <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
-                            @auth
-                                <a href="{{ url('/dashboard') }}" class="btn-corporate-primary">
-                                    <span>Access Dashboard</span>
-                                    <i class="bi bi-arrow-right"></i>
+                    <!-- Dual Portal Cards Section -->
+                    <div class="row g-4 justify-content-center">
+                        <!-- Employee Portal Card -->
+                        <div class="col-lg-5 col-md-6">
+                            <div class="portal-card h-100">
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div class="portal-icon-box">
+                                        <i class="bi bi-person-badge fs-3 text-info"></i>
+                                    </div>
+                                    <span class="badge bg-info-subtle text-info border border-info border-opacity-25 px-3 py-2 rounded-pill">
+                                        Self-Service
+                                    </span>
+                                </div>
+
+                                <h3 class="h4 fw-bold text-white mb-2">Employee Portal</h3>
+                                <p class="text-secondary small mb-4 flex-grow-1">
+                                    Submit leave applications, track real-time approval status, download payroll payslips, and manage subordinate requests.
+                                </p>
+
+                                <ul class="list-unstyled mb-4 small text-secondary">
+                                    <li class="d-flex align-items-center gap-2 mb-2">
+                                        <i class="bi bi-calendar-check text-info"></i>
+                                        <span>File &amp; Track Leave Applications</span>
+                                    </li>
+                                    <li class="d-flex align-items-center gap-2 mb-2">
+                                        <i class="bi bi-receipt text-info"></i>
+                                        <span>Digital Salary Payslips</span>
+                                    </li>
+                                    <li class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-people text-info"></i>
+                                        <span>Supervisor Approvals &amp; Actualization</span>
+                                    </li>
+                                </ul>
+
+                                <a href="{{ Auth::guard('employee')->check() ? route('portal.dashboard') : route('portal.login') }}" class="btn-corporate-primary w-100 py-3 justify-content-center">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i>
+                                    <span>{{ Auth::guard('employee')->check() ? 'Enter Employee Portal' : 'Access Employee Portal' }}</span>
                                 </a>
-                            @else
-                                <a href="{{ route('login') }}" class="btn-corporate-primary">
-                                    <i class="bi bi-box-arrow-in-right"></i>
-                                    <span>Admin Sign In</span>
-                                </a>
-                            @endauth
-                            <a href="{{ Auth::guard('employee')->check() ? route('portal.dashboard') : route('portal.login') }}" class="btn-corporate-ghost">
-                                <i class="bi bi-person-badge"></i>
-                                <span>Employee Portal</span>
-                            </a>
+                            </div>
                         </div>
 
-                        <div class="meta-divider"></div>
+                        <!-- Admin System Card -->
+                        <div class="col-lg-5 col-md-6">
+                            <div class="portal-card h-100">
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div class="portal-icon-box">
+                                        <i class="bi bi-shield-lock fs-3 text-primary"></i>
+                                    </div>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill">
+                                        Administrative
+                                    </span>
+                                </div>
 
-                        <div class="meta-tags">
-                            <span><i class="bi bi-shield-check text-primary"></i> Multi-tier Authorization</span>
-                            <span><i class="bi bi-journal-text text-info"></i> Audited Records</span>
+                                <h3 class="h4 fw-bold text-white mb-2">Admin System</h3>
+                                <p class="text-secondary small mb-4 flex-grow-1">
+                                    Comprehensive enterprise management for HR administrators, accountants, and executives with multi-tier review controls.
+                                </p>
+
+                                <ul class="list-unstyled mb-4 small text-secondary">
+                                    <li class="d-flex align-items-center gap-2 mb-2">
+                                        <i class="bi bi-person-lines-fill text-primary"></i>
+                                        <span>Personnel Records &amp; Compensation</span>
+                                    </li>
+                                    <li class="d-flex align-items-center gap-2 mb-2">
+                                        <i class="bi bi-journal-bookmark text-primary"></i>
+                                        <span>Organizational Ledgers &amp; Accounts</span>
+                                    </li>
+                                    <li class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-check2-circle text-primary"></i>
+                                        <span>Review &amp; Authorization Workflow</span>
+                                    </li>
+                                </ul>
+
+                                @auth
+                                    <a href="{{ url('/dashboard') }}" class="btn-corporate-ghost w-100 py-3 justify-content-center">
+                                        <span>Go to Admin Dashboard</span>
+                                        <i class="bi bi-arrow-right ms-1"></i>
+                                    </a>
+                                @else
+                                    <a href="{{ route('login') }}" class="btn-corporate-ghost w-100 py-3 justify-content-center">
+                                        <i class="bi bi-lock me-1"></i>
+                                        <span>Admin Sign In</span>
+                                    </a>
+                                @endauth
+                            </div>
                         </div>
                     </div>
                 </div>
