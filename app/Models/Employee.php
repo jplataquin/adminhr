@@ -577,4 +577,9 @@ class Employee extends Model implements AuthenticatableContract
             ->orderByDesc('approved_at')
             ->orderByDesc('id');
     }
+
+    public function leaveRequests()
+    {
+        return $this->hasMany(LeaveRequest::class, 'employee_id')->orderBy('id', 'desc');
+    }
 }

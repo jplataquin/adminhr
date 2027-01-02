@@ -32,6 +32,11 @@
                                 <i class="bi bi-speedometer2 me-1"></i> Dashboard
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('portal.leave.*') ? 'active fw-semibold' : '' }}" href="{{ route('portal.leave.index') }}">
+                                <i class="bi bi-calendar-range me-1"></i> My Leaves
+                            </a>
+                        </li>
                         @if(Auth::guard('employee')->user()?->isSupervisor())
                             <li class="nav-item">
                                 <a class="nav-link {{ request()->routeIs('supervisor.*') ? 'active fw-semibold text-primary' : '' }}" href="{{ route('supervisor.dashboard') }}">

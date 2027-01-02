@@ -119,7 +119,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/bulk-ledger-entry/reject', [App\Http\Controllers\Review\BulkLedgerEntryController::class, '_reject']);
         });
 
-        //Employee Compensations & Deductions
+        //Employee Compensations & Deductions & Leaves
         Route::middleware('permission:employees.review')->group(function () {
             Route::get('/employee-compensations', [App\Http\Controllers\Review\EmployeeCompensationController::class, '_list']);
             Route::post('/employee-compensation/approve', [App\Http\Controllers\Review\EmployeeCompensationController::class, '_approve']);
@@ -127,6 +127,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/employee-deductions', [App\Http\Controllers\Review\EmployeeDeductionController::class, '_list']);
             Route::post('/employee-deduction/approve', [App\Http\Controllers\Review\EmployeeDeductionController::class, '_approve']);
             Route::post('/employee-deduction/reject', [App\Http\Controllers\Review\EmployeeDeductionController::class, '_reject']);
+            
+            // Leave Requests
+            Route::get('/leave-requests', [App\Http\Controllers\Review\LeaveRequestController::class, '_list']);
+            Route::post('/leave-request/approve', [App\Http\Controllers\Review\LeaveRequestController::class, '_approve']);
+            Route::post('/leave-request/reject', [App\Http\Controllers\Review\LeaveRequestController::class, '_reject']);
+            Route::post('/leave-request/actualize', [App\Http\Controllers\Review\LeaveRequestController::class, '_actualize']);
         });
 
         //Payroll Review

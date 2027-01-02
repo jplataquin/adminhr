@@ -7,6 +7,7 @@
         $pendingEmployeeCompensations = $pendingEmployeeCompensations ?? \App\Models\EmployeeCompensation::where('status', \App\Models\EmployeeCompensation::STATUS_PENDING)->count();
         $pendingEmployeeDeductions = $pendingEmployeeDeductions ?? \App\Models\EmployeeDeduction::where('status', \App\Models\EmployeeDeduction::STATUS_PENDING)->count();
         $pendingPayrolls = $pendingPayrolls ?? \App\Models\PayrollRecord::where('status', \App\Models\PayrollRecord::STATUS_PENDING)->count();
+        $pendingLeaveRequests = $pendingLeaveRequests ?? \App\Models\LeaveRequest::whereIn('status', [\App\Models\LeaveRequest::STATUS_PENDING_ADMIN, \App\Models\LeaveRequest::STATUS_PENDING_SUPERVISOR])->count();
     @endphp
 
     <div id="pageDoc" class="card shadow-sm border-0 m-4">
@@ -21,6 +22,7 @@
                 <a href="/review/bulk-ledger-entries" class="list-group-item list-group-item-action">Bulk Ledger Entries ({{ $pendingBulkLedgerEntries }})</a>
                 <a href="/review/employee-compensations" class="list-group-item list-group-item-action">Employee Compensation ({{ $pendingEmployeeCompensations }})</a>
                 <a href="/review/employee-deductions" class="list-group-item list-group-item-action">Employee Deductions ({{ $pendingEmployeeDeductions }})</a>
+                <a href="/review/leave-requests" class="list-group-item list-group-item-action">Leave Applications ({{ $pendingLeaveRequests }})</a>
                 <a href="/review/payrolls" class="list-group-item list-group-item-action">Payroll ({{ $pendingPayrolls }})</a>
             </div>
         </div>

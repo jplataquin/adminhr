@@ -167,12 +167,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/bulk-ledger-entry/{id}', [App\Http\Controllers\Review\BulkLedgerEntryController::class, 'display'])->name('review.bulk-ledger-entry');
         });
 
-        //Employee Compensations & Deductions
+        //Employee Compensations & Deductions & Leaves
         Route::middleware('permission:employees.review')->group(function () {
             Route::get('/employee-compensations', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'list'])->name('review.employee-compensations');
             Route::get('/employee-compensation/{id}', [App\Http\Controllers\Review\EmployeeCompensationController::class, 'display'])->name('review.employee-compensation');
             Route::get('/employee-deductions', [App\Http\Controllers\Review\EmployeeDeductionController::class, 'list'])->name('review.employee-deductions');
             Route::get('/employee-deduction/{id}', [App\Http\Controllers\Review\EmployeeDeductionController::class, 'display'])->name('review.employee-deduction');
+            Route::get('/leave-requests', [App\Http\Controllers\Review\LeaveRequestController::class, 'list'])->name('review.leave-requests');
+            Route::get('/leave-request/{id}', [App\Http\Controllers\Review\LeaveRequestController::class, 'display'])->name('review.leave-request');
         });
 
         //Payroll Review
@@ -346,9 +348,26 @@ Route::middleware('auth:employee')->group(function () {
     Route::get('/portal/payslip/{id}', [App\Http\Controllers\Portal\PayslipController::class, 'show'])->name('portal.payslip.show');
     Route::get('/portal/payslip/{id}/print', [App\Http\Controllers\Portal\PayslipController::class, 'print'])->name('portal.payslip.print');
 
+    // Employee Leave Management
+    Route::prefix('portal/leave')->name('portal.leave.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Portal\LeaveRequestController::class, 'index'])->name('index');
+        Route::get('/create', [App\Http\Controllers\Portal\LeaveRequestController::class, 'create'])->name('create');
+        Route::post('/', [App\Http\Controllers\Portal\LeaveRequestController::class, 'store'])->name('store');
+        Route::get('/{id}', [App\Http\Controllers\Portal\LeaveRequestController::class, 'show'])->name('show');
+    });
+
     // Dedicated Supervisor Routes
     Route::middleware('is_supervisor')->prefix('supervisor')->name('supervisor.')->group(function () {
         Route::get('/dashboard', [App\Http\Controllers\Supervisor\DashboardController::class, 'index'])->name('dashboard');
+        
+        // Supervisor Leave Management
+        Route::prefix('leave')->name('leave.')->group(function () {
+            Route::get('/', [App\Http\Controllers\Supervisor\LeaveRequestController::class, 'index'])->name('index');
+            Route::get('/{id}', [App\Http\Controllers\Supervisor\LeaveRequestController::class, 'show'])->name('show');
+            Route::post('/{id}/approve', [App\Http\Controllers\Supervisor\LeaveRequestController::class, 'approve'])->name('approve');
+            Route::post('/{id}/reject', [App\Http\Controllers\Supervisor\LeaveRequestController::class, 'reject'])->name('reject');
+            Route::post('/{id}/actualize', [App\Http\Controllers\Supervisor\LeaveRequestController::class, 'actualize'])->name('actualize');
+        });
     });
 });
 

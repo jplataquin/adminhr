@@ -14,7 +14,11 @@
                                 Subordinates under supervision: <span class="badge bg-secondary">{{ $subordinates->count() }}</span>
                             </p>
                         </div>
-                        <div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ route('supervisor.leave.index') }}" class="btn btn-primary d-flex align-items-center gap-2">
+                                <i class="bi bi-calendar-check"></i>
+                                <span>Leave Approvals</span>
+                            </a>
                             <a href="{{ route('portal.dashboard') }}" class="btn btn-outline-secondary d-flex align-items-center gap-2">
                                 <i class="bi bi-arrow-left"></i>
                                 <span>Switch to Employee View</span>

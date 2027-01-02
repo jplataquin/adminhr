@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             AlertDocumentTypeSeeder::class,
             SystemRegistrySeeder::class,
+            LeaveTypeSeeder::class,
         ]);
     }
 }

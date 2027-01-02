@@ -27,14 +27,24 @@
         <div class="col-md-4">
             <div class="card border h-100">
                 <div class="card-body">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-circle p-3 border bg-body d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                            <i class="bi bi-calendar2-check text-primary fs-5"></i>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle p-3 border bg-body d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                <i class="bi bi-calendar2-check text-primary fs-5"></i>
+                            </div>
+                            <div>
+                                <span class="text-secondary small">Leave Credits</span>
+                                <h4 class="mb-0 fw-bold">{{ $employee->yearly_leave_credits_formatted ?? '0' }} days</h4>
+                            </div>
                         </div>
-                        <div>
-                            <span class="text-secondary small">Leave Credits</span>
-                            <h4 class="mb-0 fw-bold">{{ $employee->yearly_leave_credits_formatted ?? '0' }} days</h4>
-                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-3 pt-2 border-top">
+                        <a href="{{ route('portal.leave.create') }}" class="btn btn-sm btn-outline-primary flex-fill">
+                            <i class="bi bi-plus-circle me-1"></i> Apply
+                        </a>
+                        <a href="{{ route('portal.leave.index') }}" class="btn btn-sm btn-outline-secondary flex-fill">
+                            <i class="bi bi-clock-history me-1"></i> History
+                        </a>
                     </div>
                 </div>
             </div>
