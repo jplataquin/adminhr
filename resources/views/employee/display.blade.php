@@ -21,7 +21,12 @@
                         <c-tab default tab-id="data" target="#employee_data_display_view" class="nav-link {{ $currentTab === 'data' ? 'active' : '' }}">Data</c-tab>
                     </li>
                     <li class="nav-item">
-                        <c-tab tab-id="compensation" target="#employee_compensation_display_view" class="nav-link {{ $currentTab === 'compensation' ? 'active' : '' }}">Compensation</c-tab>
+                        <c-tab tab-id="compensation" target="#employee_compensation_display_view" class="nav-link {{ $currentTab === 'compensation' ? 'active' : '' }}">
+                            Compensation
+                            @if(isset($compensations) && $compensations->count() > 0)
+                                <span class="badge bg-secondary ms-1">{{ $compensations->count() }}</span>
+                            @endif
+                        </c-tab>
                     </li>
                     <li class="nav-item">
                         <c-tab tab-id="deductions" target="#employee_deductions_display_view" class="nav-link {{ $currentTab === 'deductions' ? 'active' : '' }}">

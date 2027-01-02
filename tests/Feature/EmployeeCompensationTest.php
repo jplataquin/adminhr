@@ -421,6 +421,27 @@ test('compensation views render deduction types checkboxes and badges', function
     $employeeTableResponse->assertSee('width: max-content; min-width: 100%;', false);
 });
 
+test('employee display view renders compensation tab with count badge', function () {
+    // When no compensations exist
+    $response = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
+    $response->assertOk();
+    $response->assertSee('tab-id="compensation"', false);
+    $response->assertDontSee('<span class="badge bg-secondary ms-1">', false);
+
+    // Create a compensation package
+    EmployeeCompensation::factory()->create([
+        'employee_id' => $this->employee->id,
+        'basic' => 25000.00,
+        'status' => EmployeeCompensation::STATUS_ACTIVE,
+        'approved_at' => now(),
+    ]);
+
+    $responseWithComp = $this->actingAs($this->user)->get("/employee/{$this->employee->id}");
+    $responseWithComp->assertOk();
+    $responseWithComp->assertSee('Compensation', false);
+    $responseWithComp->assertSee('<span class="badge bg-secondary ms-1">1</span>', false);
+});
+
 test('compensation table shows edit button only for pending packages and view button opens modal in view mode', function () {
     // 1. Create a pending compensation
     $pendingComp = EmployeeCompensation::create([
