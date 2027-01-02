@@ -17,6 +17,12 @@
         @vite(['resources/css/app.scss', 'resources/js/app.js'])
 
         <style>
+            :root, [data-bs-theme="dark"], [data-bs-theme="light"] {
+                --bs-primary: #8bbeff;
+                --bs-primary-rgb: 139, 190, 255;
+                --bs-link-color: #8bbeff;
+                --bs-link-hover-color: #b3d4ff;
+            }
             .text-deduction,
             .text-deductions {
                 color: #f0afaf !important;
