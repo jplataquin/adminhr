@@ -27,9 +27,11 @@
             .text-deductions {
                 color: #f0afaf !important;
             }
-            .badge,
-            .badge[class*="text-"],
-            .badge * {
+            .badge.bg-primary,
+            .badge.bg-primary-subtle,
+            .badge.text-bg-primary,
+            .badge[class*="bg-primary"],
+            .badge[class*="bg-primary"] * {
                 color: #000000 !important;
             }
         </style>

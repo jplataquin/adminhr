@@ -5,7 +5,6 @@
 
 // Primary Theme Color Override
 $primary: #8bbeff;
-$badge-color: #000000;
 
 // Import Bootstrap
 @import "bootstrap/scss/bootstrap";
@@ -17,10 +16,12 @@ $badge-color: #000000;
     --bs-link-hover-color: #b3d4ff;
 }
 
-/* Enforce black font color for all badges */
-.badge,
-.badge[class*="text-"],
-.badge * {
+/* Enforce black font color specifically for bg-primary badges */
+.badge.bg-primary,
+.badge.bg-primary-subtle,
+.badge.text-bg-primary,
+.badge[class*="bg-primary"],
+.badge[class*="bg-primary"] * {
     color: #000000 !important;
 }
 
