@@ -1698,6 +1698,59 @@ it('displays approved payroll entries in the payslip tab on employee record', fu
     $response->assertDontSee('May 16, 2026 - May 31, 2026');
 });
 
+it('opens a dedicated page showing employee payslip in vertical table format', function () {
+    $employee = createTestEmployee($this->user);
+
+    $approvedRecord = \App\Models\PayrollRecord::create([
+        'date_from' => '2026-05-01',
+        'date_to' => '2026-05-15',
+        'rate_type' => 'monthly',
+        'pay_type' => 'Regular',
+        'status' => \App\Models\PayrollRecord::STATUS_APPROVED,
+    ]);
+
+    $payslip = \App\Models\PayrollEntry::create([
+        'payroll_record_id' => $approvedRecord->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => 30000,
+        'gross_allowance' => 2500,
+        'days' => 0,
+        'net_basic' => 30000,
+        'net_overtime' => 1500,
+        'net_allowance' => 2500,
+    ]);
+
+    // Check link in the employee display page payslip tab
+    $listResponse = $this->actingAs($this->user)->get("/employee/{$employee->id}?tab=payslip");
+    $listResponse->assertOk();
+    $listResponse->assertSee(route('employee.payslip', [$employee->id, $payslip->id]));
+    $listResponse->assertSee('View Payslip');
+
+    // Access dedicated payslip page
+    $response = $this->actingAs($this->user)->get("/employee/{$employee->id}/payslip/{$payslip->id}");
+    $response->assertOk();
+
+    // Verify vertical table format and sections
+    $response->assertSee('EMPLOYEE PAYSLIP');
+    $response->assertSee('Employee Information');
+    $response->assertSee('Earnings &amp; Compensation', false);
+    $response->assertSee('Itemized Deductions');
+    $response->assertSee('Net Pay Summary');
+
+    // Verify employee & payroll data rendered in vertical format
+    $response->assertSee($employee->full_name);
+    $response->assertSee('May 01, 2026 — May 15, 2026');
+    $response->assertSee('₱ 30,000.00'); // Basic salary
+    $response->assertSee('₱ 1,500.00');  // Overtime
+    $response->assertSee('₱ 2,500.00');  // Allowance
+    $response->assertSee('₱ 34,000.00'); // Gross pay: 30000 + 1500 + 2500
+    $response->assertSee('NET TAKE-HOME PAY');
+
+    // Verify 404 if accessing another employee's payslip
+    $otherEmployee = createTestEmployee($this->user);
+    $this->actingAs($this->user)->get("/employee/{$otherEmployee->id}/payslip/{$payslip->id}")->assertNotFound();
+});
+
 
 
 

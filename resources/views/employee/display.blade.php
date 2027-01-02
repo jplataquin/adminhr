@@ -540,8 +540,9 @@
                                 @php
                                     $record = $payslip->payrollRecord;
                                     $period = $record ? ($record->date_from->format('M d, Y') . ' - ' . $record->date_to->format('M d, Y')) : 'N/A';
+                                    $payslipUrl = route('employee.payslip', [$employee->id, $payslip->id]);
                                 @endphp
-                                <tr>
+                                <tr class="cursor-pointer" onclick="window.location.href='{{ $payslipUrl }}'">
                                     <td>{{ $payslip->id }}</td>
                                     <td>
                                         <div class="fw-semibold">{{ $period }}</div>
@@ -555,13 +556,14 @@
                                     <td class="text-end fw-semibold text-primary">₱ {{ number_format($payslip->gross_pay, 2) }}</td>
                                     <td class="text-end text-danger">₱ {{ number_format($payslip->total_employee_deductions, 2) }}</td>
                                     <td class="text-end fw-bold text-success">₱ {{ number_format($payslip->net_pay, 2) }}</td>
-                                    <td class="text-center">
+                                    <td class="text-center" onclick="event.stopPropagation()">
+                                        <a href="{{ $payslipUrl }}" class="btn btn-sm btn-outline-primary me-1">
+                                            <i class="bi bi-file-earmark-text me-1"></i> View Payslip
+                                        </a>
                                         @if($record)
-                                            <a href="{{ route('payroll.display', $record->id) }}" class="btn btn-sm btn-outline-primary">
-                                                <i class="bi bi-eye me-1"></i> View Payroll Record
+                                            <a href="{{ route('payroll.display', $record->id) }}" class="btn btn-sm btn-outline-secondary" title="View Full Payroll Record" target="_blank">
+                                                <i class="bi bi-table"></i>
                                             </a>
-                                        @else
-                                            <span class="text-muted">-</span>
                                         @endif
                                     </td>
                                 </tr>

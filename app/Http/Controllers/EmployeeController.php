@@ -103,6 +103,35 @@ class EmployeeController extends Controller
         ]);
     }
 
+    public function payslip($employeeId, $payslipId)
+    {
+        $employee = Employee::with(['department.division', 'position'])->findOrFail((int) $employeeId);
+
+        $payslip = PayrollEntry::with([
+            'payrollRecord.createdBy',
+            'payrollRecord.approvedBy',
+            'deductions.employeeDeduction.deductionType',
+            'employeeCompensation',
+        ])
+        ->where('employee_id', $employee->id)
+        ->findOrFail((int) $payslipId);
+
+        $record = $payslip->payrollRecord;
+
+        return view('employee.payslip', [
+            'employee' => $employee,
+            'payslip'  => $payslip,
+            'record'   => $record,
+        ]);
+    }
+
+    public function payslipDirect($payslipId)
+    {
+        $payslip = PayrollEntry::findOrFail((int) $payslipId);
+
+        return redirect()->route('employee.payslip', [$payslip->employee_id, $payslip->id]);
+    }
+
 
     private function get_stats(){
         $counts = Employee::selectRaw('employment_status, count(*) as count')

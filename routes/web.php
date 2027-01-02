@@ -55,6 +55,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('permission:employees.view')->group(function () {
         Route::get('/employee/{id}', [App\Http\Controllers\EmployeeController::class, 'display'])->name('employees.display');
+        Route::get('/employee/{employeeId}/payslip/{payslipId}', [App\Http\Controllers\EmployeeController::class, 'payslip'])->name('employee.payslip');
+        Route::get('/employee/payslip/{payslipId}', [App\Http\Controllers\EmployeeController::class, 'payslipDirect'])->name('employee.payslip.direct');
         Route::get('/employee/template_id/{id}', [App\Http\Controllers\EmployeeController::class, 'employee_template_id'])->name('employees.template_id');
         Route::get('/employees', [App\Http\Controllers\EmployeeController::class, 'list'])->name('employees');
         Route::get('/employees/print', [App\Http\Controllers\EmployeeController::class, 'print'])->name('employees.print');

@@ -70,6 +70,14 @@ class PayrollEntry extends Model
     }
 
     /**
+     * Get the employee compensation package that was active when this entry was created.
+     */
+    public function employeeCompensation(): BelongsTo
+    {
+        return $this->belongsTo(EmployeeCompensation::class, 'employee_compensation_id');
+    }
+
+    /**
      * Get the deductions for the payroll entry.
      */
     public function deductions(): HasMany
