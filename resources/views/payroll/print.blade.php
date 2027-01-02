@@ -683,12 +683,14 @@
                                             $netBasic = round($dailyBasic * $basisDays, 2);
                                             $netAllowance = round($dailyAllowance * $basisDays, 2);
                                         }
-                                        $grossPay = round($netBasic + $netAllowance, 2);
                                     } else {
-                                        $netBasic = 0;
-                                        $netAllowance = 0;
-                                        $grossPay = 0;
+                                        $dailyBasic = $basic;
+                                        $dailyAllowance = $allowance;
+                                        $basisDays = max(0, (float) $calculatedRegularDays);
+                                        $netBasic = round($dailyBasic * $basisDays, 2);
+                                        $netAllowance = round($dailyAllowance * $basisDays, 2);
                                     }
+                                    $grossPay = round($netBasic + $netAllowance, 2);
 
                                     $totalPreTaxDeductions = 0.00;
                                     $sortedActiveDeductions = $emp->activeDeductions->sortBy(fn($d) => $d->deductionType?->priority ?? 999);

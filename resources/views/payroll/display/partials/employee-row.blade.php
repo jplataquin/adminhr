@@ -23,8 +23,9 @@
     } else {
         $dailyBasic = $basic;
         $dailyAllowance = $allowance;
-        $netBasic = 0;
-        $netAllowance = 0;
+        $basisDays = max(0, (float) $calculatedRegularDays);
+        $netBasic = round($dailyBasic * $basisDays, 2);
+        $netAllowance = round($dailyAllowance * $basisDays, 2);
     }
 
     $hourlyBasic = $dailyBasic / 8;

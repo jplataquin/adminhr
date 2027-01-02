@@ -321,12 +321,12 @@ class PayrollController extends Controller
 
         $standardColumnFlags = [
             'days' => [
-                'label'   => $isMonthly ? 'Days Absent' : 'Days Worked',
+                'label'   => 'Days Absent',
                 'visible' => true,
             ],
             'regular_days' => [
                 'label'           => 'Regular Days',
-                'visible'         => $isMonthly,
+                'visible'         => true,
                 'calculated_days' => $record->calculateRegularDays(),
             ],
             'overtime_days' => [
@@ -431,10 +431,18 @@ class PayrollController extends Controller
                     ? (float) $overtimeDaysInput[$employee->id]
                     : 0;
 
-                // For daily records, $days input represents days worked
-                $netBasic = round($dailyBasic * $days, 2);
+                $defaultRegularDays = $record->calculateRegularDays();
+                $regularDays = isset($regularDaysInput[$employee->id]) && is_numeric($regularDaysInput[$employee->id])
+                    ? (float) $regularDaysInput[$employee->id]
+                    : (float) $defaultRegularDays;
+
+                $absentDays = $days;
+                $effectiveDays = max(0, $regularDays - $absentDays);
+
+                // Pro-rata daily calculation: Daily Rate * (Regular Days - Days Absent)
+                $netBasic = round($dailyBasic * $effectiveDays, 2);
                 $netOvertime = round($dailyBasic * $overtimeDays, 2);
-                $netAllowance = round($dailyAllowance * $days, 2);
+                $netAllowance = round($dailyAllowance * $effectiveDays, 2);
             }
 
             // Calculate gross pay
@@ -701,7 +709,7 @@ class PayrollController extends Controller
         $calculatedRegularDays = $record->calculateRegularDays();
 
         $isMonthly = strtolower($record->rate_type) === 'monthly';
-        $daysColumnLabel = $isMonthly ? 'Days Absent' : 'Days Worked';
+        $daysColumnLabel = 'Days Absent';
 
         return view('payroll.print', compact(
             'record',

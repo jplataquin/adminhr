@@ -6,7 +6,7 @@
     $isMonthly = strtolower($record->employee_rate_type ?? $record->rate_type) === 'monthly';
     $calcType = $record->calculation_type ?: \App\Models\PayrollRecord::CALC_PRO_RATA;
     $isBimonthly = $isMonthly && ($calcType === \App\Models\PayrollRecord::CALC_BIMONTHLY);
-    $daysColumnLabel = $isMonthly ? 'Days Absent' : 'Days Worked';
+    $daysColumnLabel = 'Days Absent';
     $calculatedRegularDays = $record->calculateRegularDays();
     $activeDeductionTypes = $activeDeductionTypes ?? \App\Models\DeductionType::active()->ordered()->get();
 @endphp
@@ -570,9 +570,10 @@
                                                         $na = round($dailyAllowance * $basisDays, 2);
                                                     }
                                                 } else {
-                                                    $nb = 0;
-                                                    $no = 0;
-                                                    $na = 0;
+                                                    $basisDays = max(0, (float) $calculatedRegularDays);
+                                                    $nb = round($b * $basisDays, 2);
+                                                    $no = 0.0;
+                                                    $na = round($a * $basisDays, 2);
                                                 }
 
                                                 $gp = round($nb + $no + $na, 2);
@@ -704,12 +705,14 @@
                     netAllowance = Math.round((dailyAllowance * effectiveDays) * 100) / 100;
                 }
             } else {
-                // Daily: Daily Rate * Days Worked
-                const days = parseFloat(daysInput?.value) || 0;
+                // Daily pro-rata: Daily Rate * (Regular Days - Absent Days)
+                const regularDays = parseFloat(regularDaysInput?.value) || 0;
+                const absentDays = parseFloat(daysInput?.value) || 0;
                 const overtimeDays = parseFloat(overtimeDaysInput?.value) || 0;
-                netBasic = Math.round((dailyBasic * days) * 100) / 100;
+                const effectiveDays = Math.max(0, regularDays - absentDays);
+                netBasic = Math.round((dailyBasic * effectiveDays) * 100) / 100;
                 netOvertime = Math.round((dailyBasic * overtimeDays) * 100) / 100;
-                netAllowance = Math.round((dailyAllowance * days) * 100) / 100;
+                netAllowance = Math.round((dailyAllowance * effectiveDays) * 100) / 100;
             }
 
             const grossPay = Math.round((netBasic + netOvertime + netAllowance) * 100) / 100;
@@ -1401,9 +1404,10 @@
                         $no = 0.0;
                         $na = round($dailyAllowance * $basisDays, 2);
                     } else {
-                        $nb = 0;
-                        $no = 0;
-                        $na = 0;
+                        $basisDays = max(0, (float) $calculatedRegularDays);
+                        $nb = round($b * $basisDays, 2);
+                        $no = 0.0;
+                        $na = round($a * $basisDays, 2);
                     }
                     $gp = round($nb + $no + $na, 2);
                     $overallNetBasic += $nb;

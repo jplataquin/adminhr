@@ -1090,7 +1090,7 @@ it('can generate payroll entries with custom days submitted from input fields fo
 
     $payload = [
         'days' => [
-            $employee->id => 12.5,
+            $employee->id => 0.5,
         ],
     ];
 
@@ -1102,9 +1102,76 @@ it('can generate payroll entries with custom days submitted from input fields fo
         'employee_id' => $employee->id,
         'gross_basic' => '800.00',
         'gross_allowance' => '100.00',
-        'days' => '12.50',
+        'days' => '0.50',
         'net_basic' => '10000.00',
         'net_allowance' => '1250.00',
+    ]);
+});
+
+it('calculates net basic and net allowance for daily payroll pro-rata based on period excluding non-working days', function () {
+    \App\Models\SystemRegistry::set('NON_WORKING_DAYS', json_encode(['Sunday']), 'json');
+
+    $division = \App\Models\Division::first() ?? \App\Models\Division::create(['name' => 'Div 1', 'code' => 'D1']);
+    $department = \App\Models\Department::first() ?? \App\Models\Department::create(['division_id' => $division->id, 'name' => 'Operations', 'code' => 'OPS']);
+    $position = \App\Models\Position::first() ?? \App\Models\Position::create(['department_id' => $department->id, 'name' => 'Technician', 'code' => 'TECH']);
+
+    $employee = \App\Models\Employee::create([
+        'firstname' => 'Pedro',
+        'lastname' => 'Penduko',
+        'birthdate' => '1995-01-01',
+        'gender' => 'M',
+        'marital_status' => 'SING',
+        'current_address' => '123 St',
+        'permanent_address' => '123 St',
+        'educational_attainment' => 'BD',
+        'division_id' => $division->id,
+        'department_id' => $department->id,
+        'position_id' => $position->id,
+        'employment_status' => 'REGU',
+        'duty_status' => 'ONDU',
+        'employment_start_date' => '2020-01-01',
+        'created_by' => $this->user->id,
+    ]);
+
+    \App\Models\EmployeeCompensation::create([
+        'employee_id' => $employee->id,
+        'type' => 'Daily',
+        'basic' => 600,
+        'allowance' => 50,
+        'status' => \App\Models\EmployeeCompensation::STATUS_ACTIVE,
+        'approved_by' => $this->user->id,
+        'approved_at' => now(),
+    ]);
+
+    // Period: Monday Jan 04, 2027 to Sunday Jan 10, 2027 (7 calendar days, 1 Sunday excluded -> 6 regular days)
+    $record = PayrollRecord::create([
+        'date_from' => '2027-01-04',
+        'date_to' => '2027-01-10',
+        'employee_rate_type' => 'daily',
+        'pay_type' => 'Regular',
+        'status' => PayrollRecord::STATUS_DRAFT,
+    ]);
+
+    expect($record->calculateRegularDays())->toBe(6);
+
+    // Case 1: 0 absences -> full 6 days paid (600 * 6 = 3600 basic, 50 * 6 = 300 allowance)
+    $payload = [
+        'days' => [
+            $employee->id => 0,
+        ],
+    ];
+
+    $response = $this->actingAs($this->user)->postJson("/api/payroll/{$record->id}/generate-entries", $payload);
+    $response->assertOk();
+
+    $this->assertDatabaseHas('payroll_entries', [
+        'payroll_record_id' => $record->id,
+        'employee_id' => $employee->id,
+        'gross_basic' => '600.00',
+        'gross_allowance' => '50.00',
+        'days' => '0.00',
+        'net_basic' => '3600.00',
+        'net_allowance' => '300.00',
     ]);
 });
 
