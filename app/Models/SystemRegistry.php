@@ -27,6 +27,7 @@ class SystemRegistry extends Model
         'LEAVES_PER_YEAR',
         'WORKING_DAYS_PER_YEAR',
         'NON_WORKING_DAYS',
+        'DAILY_RATE_MONTH_FACTOR',
     ];
 
     /**

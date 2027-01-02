@@ -196,6 +196,7 @@ it('seeds default keys LEAVES_PER_YEAR, WORKING_DAYS_PER_YEAR, and NON_WORKING_D
     expect(SystemRegistry::get('LEAVES_PER_YEAR'))->toBe(5.0);
     expect(SystemRegistry::get('WORKING_DAYS_PER_YEAR'))->toBe(313);
     expect(SystemRegistry::get('NON_WORKING_DAYS'))->toBe(['Sunday']);
+    expect(SystemRegistry::get('DAILY_RATE_MONTH_FACTOR'))->toBe(26.0);
 
     $this->assertDatabaseHas('system_registries', [
         'key' => 'LEAVES_PER_YEAR',
@@ -207,6 +208,12 @@ it('seeds default keys LEAVES_PER_YEAR, WORKING_DAYS_PER_YEAR, and NON_WORKING_D
         'key' => 'WORKING_DAYS_PER_YEAR',
         'value' => '313',
         'type' => 'integer',
+    ]);
+
+    $this->assertDatabaseHas('system_registries', [
+        'key' => 'DAILY_RATE_MONTH_FACTOR',
+        'value' => '26.0',
+        'type' => 'float',
     ]);
 
     $this->assertDatabaseHas('system_registries', [

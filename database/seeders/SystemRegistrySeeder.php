@@ -34,6 +34,12 @@ class SystemRegistrySeeder extends Seeder
                 'type' => 'json',
                 'description' => 'Default non-working days in a week (e.g. ["Sunday"]).',
             ],
+            [
+                'key' => 'DAILY_RATE_MONTH_FACTOR',
+                'value' => '26.0',
+                'type' => 'float',
+                'description' => 'Standard monthly multiplier factor used to project daily basic rate to monthly salary credit.',
+            ],
         ];
 
         foreach ($defaults as $item) {
